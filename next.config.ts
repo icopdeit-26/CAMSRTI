@@ -27,6 +27,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  experimental: { cpus: 2 },
   output: 'standalone',
   poweredByHeader: false,
   reactStrictMode: true,
