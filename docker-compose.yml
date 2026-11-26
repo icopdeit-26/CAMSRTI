@@ -36,6 +36,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      clamav:
+        condition: service_healthy
     environment:
       LMS_PRIVATE_MEDIA_DIR: /var/lib/rti-lms-media
       LMS_CLAMD_CONFIG: /app/ops/clamd-client.conf
