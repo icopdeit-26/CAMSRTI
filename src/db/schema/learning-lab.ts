@@ -219,3 +219,21 @@ export const lmsSubmissions = pgTable('lms_submissions',{
  submittedAt: timestamp('submitted_at',{withTimezone:true}).defaultNow().notNull(),
  gradedAt: timestamp('graded_at',{withTimezone:true})
 },t=>[uniqueIndex('uq_lms_submission').on(t.activityId,t.studentId)]);
+
+export const lmsQuestionBank = pgTable('lms_question_bank',{
+ id:uuid('id').defaultRandom().primaryKey(),tenantId:uuid('tenant_id').notNull().references(()=>tenants.id),
+ category:varchar('category',{length:100}).notNull(),difficulty:varchar('difficulty',{length:20}).notNull(),
+ question:jsonb('question').$type<{id:string;prompt:string;options:string[];correctIndex:number}>().notNull(),
+ previousId:uuid('previous_id'),version:integer('version').notNull().default(1),
+ createdBy:uuid('created_by').notNull().references(()=>users.id),createdAt:timestamp('created_at',{withTimezone:true}).defaultNow().notNull()
+});
+export const lmsDocuments=pgTable('lms_documents',{
+ id:uuid('id').defaultRandom().primaryKey(),tenantId:uuid('tenant_id').notNull().references(()=>tenants.id),cohortId:uuid('cohort_id').notNull().references(()=>cohorts.id),
+ title:varchar('title',{length:220}).notNull(),filename:varchar('filename',{length:160}).notNull(),body:text('body').notNull(),
+ createdBy:uuid('created_by').notNull().references(()=>users.id),createdAt:timestamp('created_at',{withTimezone:true}).defaultNow().notNull()
+});
+export const lmsDiscussion=pgTable('lms_discussion',{
+ id:uuid('id').defaultRandom().primaryKey(),tenantId:uuid('tenant_id').notNull().references(()=>tenants.id),cohortId:uuid('cohort_id').notNull().references(()=>cohorts.id),
+ parentId:uuid('parent_id'),body:text('body').notNull(),authorId:uuid('author_id').notNull().references(()=>users.id),
+ hidden:boolean('hidden').notNull().default(false),createdAt:timestamp('created_at',{withTimezone:true}).defaultNow().notNull()
+},t=>[index('idx_lms_discussion_scope').on(t.tenantId,t.cohortId,t.createdAt)]);
