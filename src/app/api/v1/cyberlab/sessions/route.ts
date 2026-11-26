@@ -78,7 +78,7 @@ export async function POST(request: Request) {
     const db = getDb();
     if (parsed.data.action === 'expire_local_sessions') {
       assertPermission(session, 'cyberlab:shutdown');
-      const expired = await db.update(labSessions).set({ status: 'expired', terminatedAt: new Date(), terminationReason: 'Local control-plane expiry' }).where(and(eq(labSessions.tenantId, session.tenantId), inArray(labSessions.status, ['reserved','active','provisioned']), lte(labSessions.expiresAt, new Date()))).returning({ id: labSessions.id });
+      const expired = await db.update(labSessions).set({ status: 'expired', terminatedAt: new Date(), terminationReason: 'Local control-plane expiry' }).where(and(eq(labSessions.tenantId, session.tenantId), inArray(labSessions.status, ['reserved','active','provisioned']), lte(labSessions.expiresAt, new Date()))).returning();
       return apiSuccess({ expired: expired.length, remoteShutdownVerified: false }, 200, corrId);
     }
     if (parsed.data.action === 'provision') {
