@@ -3,6 +3,7 @@ import type { AppDatabase } from './client';
 import { organizations, tenants, users, roles, permissions, rolePermissions, tenantMemberships, featureFlags } from './schema';
 import { ROLE_DEFINITIONS, PERMISSION_DEFINITIONS, rolePermMap } from './rbac-catalog';
 import { hashPassword, verifyTotpCode } from '../lib/security/auth';
+import { externalIntegrationFlags } from '../lib/security/integration-gates';
 import { recordAuditEvent } from '../lib/security/audit';
 export interface BootstrapInput {email:string;fullName:string;legalName:string;password:string;mfaSecret:string;mfaCode:string}
 export async function bootstrapProduction(db:AppDatabase,input:BootstrapInput){
@@ -21,14 +22,14 @@ export async function bootstrapProduction(db:AppDatabase,input:BootstrapInput){
   const roleList=await tx.insert(roles).values(ROLE_DEFINITIONS.map(r=>({code:r.code,name:r.name,portalKey:r.portalKey,isPrivileged:r.isPrivileged,canApproveFinance:r.canApproveFinance,approvalAuthorityLimit:r.limit}))).returning();
   const permList=await tx.insert(permissions).values(PERMISSION_DEFINITIONS.map(p=>({code:p.code,moduleCode:p.moduleCode,action:p.action}))).returning();
   for(const [code,grants] of Object.entries(rolePermMap)){
-   const role=roleList.find(r=>r.code===code);if(!role)continue;
-   for(const grant of grants){const permission=permList.find(p=>p.code===grant);if(permission)await tx.insert(rolePermissions).values({roleId:role.id,permissionId:permission.id});}
+   const role=roleList.find(r=>r.code===code);if(!role)throw new Error('Unknown catalog role');
+   for(const grant of grants){const permission=permList.find(p=>p.code===grant);if(!permission)throw new Error('Unknown catalog permission');await tx.insert(rolePermissions).values({roleId:role.id,permissionId:permission.id});}
   }
   const admin=roleList.find(r=>r.code==='super_admin');
   if(!admin||admin.canApproveFinance||!admin.isPrivileged)throw new Error('Invalid administrator role');
   const [user]=await tx.insert(users).values({email,fullName:input.fullName,passwordHash,mfaEnabled:true,mfaSecret:input.mfaSecret,defaultTenantId:tenant!.id}).returning();
   await tx.insert(tenantMemberships).values({userId:user!.id,tenantId:tenant!.id,roleId:admin.id});
-  await tx.insert(featureFlags).values(['FEATURE_TRAINLIVE_INTEGRATION','FEATURE_RTICORE_FINANCE_SYNC','FEATURE_PAYMENT_GATEWAY','FEATURE_WHATSAPP_BUSINESS_API','FEATURE_EMAIL_SMTP','FEATURE_CYBER_LAB_REMOTE_PROVISIONER','FEATURE_AI_ORCHESTRATION'].map(flagKey=>({flagKey,name:flagKey,isEnabled:false})));
+  await tx.insert(featureFlags).values(externalIntegrationFlags.map(flagKey=>({flagKey,name:flagKey,isEnabled:false})));
   await recordAuditEvent(tx,{tenantId:tenant!.id,actorUserId:user!.id,actorRole:'super_admin',action:'system.production.bootstrap',entityType:'user',entityId:user!.id,payload:{catalogRoles:roleList.length,catalogPermissions:permList.length}});
   return {userId:user!.id,tenantId:tenant!.id};
  });

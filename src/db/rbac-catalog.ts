@@ -32,7 +32,7 @@ export const ROLE_DEFINITIONS = [
   { code: 'system_operator', name: 'System Operator', portalKey: 'governance_admin', isPrivileged: false, canApproveFinance: false, limit: '0.00' },
 ] as const;
 
-export export const PERMISSION_DEFINITIONS = [
+export const PERMISSION_DEFINITIONS = [
   { code: 'executive:view', moduleCode: 'M01', action: 'view' },
   { code: 'organization:configure', moduleCode: 'M02', action: 'configure' },
   { code: 'partner:view', moduleCode: 'M03', action: 'view' },
