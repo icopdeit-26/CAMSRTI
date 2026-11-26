@@ -1,0 +1,2 @@
+# Maker-checker UI activation
+Added real record selection, trainer submission, refund request, independent approval/rejection buttons, busy-state guard and server error reporting, bound to existing APIs. UI permissions are convenience only; backend authorization remains mandatory. Browser E2E, actual account onboarding, financial partial-refund policy and formal UAT remain pending. Previous bootstrap CI failed all six jobs with unavailable raw logs and steps; rerun requested. No production approval.

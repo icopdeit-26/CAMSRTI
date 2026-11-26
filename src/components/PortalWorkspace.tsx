@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { ApprovalWorkspace } from './ApprovalWorkspace';
 import { LearningResourcesWorkspace } from './LearningResourcesWorkspace';
 import { LearningAnalyticsWorkspace } from './LearningAnalyticsWorkspace';
 import { LearningActivityWorkspace } from './LearningActivityWorkspace';
@@ -334,6 +335,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       {/* 6 & 7. Trainer & Faculty Portals */}
       {(portalKey === 'trainer_faculty' || portalKey === 'trainer_manager') && (
         <div className="space-y-6">
+          <ApprovalWorkspace kind="timesheet" session={session} data={data} reload={loadPortalData}/>
           <DataTable
             title="Faculty Directory (Sensitive Bank/NPWP Redacted for Unauthorized Roles)"
             columns={['trainerCode', 'fullName', 'grade', 'engagementType', 'bankAccountNumber', 'status']}
@@ -474,6 +476,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       {/* 9. Finance & Settlement Portal */}
       {portalKey === 'finance_settlement' && (
         <div className="space-y-6">
+          <ApprovalWorkspace kind="refund" session={session} data={data} reload={loadPortalData}/>
           <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
             <h3 className="font-bold text-sm text-[#2B124C]">Program Pricing & Break-Even Simulator (E11)</h3>
             <div className="grid md:grid-cols-3 gap-3 text-xs">
