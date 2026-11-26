@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { eq, desc } from 'drizzle-orm';
+import { eq, desc, and } from 'drizzle-orm';
 import { getDb } from '@/db/client';
-import { labTemplates, labSessions, students } from '@/db/schema';
+import { labTemplates, labSessions, students, enrollments } from '@/db/schema';
 import {
   apiError,
   apiSuccess,
@@ -52,7 +52,7 @@ const labActionSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('provision'),
     templateId: z.string().uuid(),
-    studentId: z.string().uuid().optional(),
+    studentId: z.string().uuid(),
     cohortId: z.string().uuid().optional(),
     durationMinutes: z.number().int().min(15).max(240).optional(),
   }),
@@ -80,15 +80,13 @@ export async function POST(request: Request) {
     const db = getDb();
     if (parsed.data.action === 'provision') {
       assertPermission(session, 'cyberlab:provision');
-      let studentId = parsed.data.studentId;
-      if (!studentId) {
-        const [firstStudent] = await db.select().from(students).limit(1);
-        if (!firstStudent) {
-          throw new DomainValidationError('No student record available for lab provisioning.', 'STUDENT_REQUIRED');
-        }
-        studentId = firstStudent.id;
+      const studentId = parsed.data.studentId;
+      const [student] = await db.select().from(students).where(and(eq(students.id, studentId), eq(students.tenantId, session.tenantId)));
+      if (!student) throw new DomainValidationError('Student not found in tenant.', 'STUDENT_REQUIRED', 404);
+      if (parsed.data.cohortId) {
+        const [enrollment] = await db.select().from(enrollments).where(and(eq(enrollments.studentId, studentId), eq(enrollments.cohortId, parsed.data.cohortId), eq(enrollments.tenantId, session.tenantId), eq(enrollments.status, 'active')));
+        if (!enrollment) throw new DomainValidationError('Active cohort enrollment required.', 'ENROLLMENT_REQUIRED', 403);
       }
-
       const result = await provisionLabSession(db, {
         tenantId: session.tenantId,
         templateId: parsed.data.templateId,
@@ -108,6 +106,8 @@ export async function POST(request: Request) {
     }
 
     assertPermission(session, 'cyberlab:shutdown');
+    const [target] = await db.select().from(labSessions).where(and(eq(labSessions.id, parsed.data.sessionId), eq(labSessions.tenantId, session.tenantId)));
+    if (!target) throw new DomainValidationError('Lab session not found in tenant.', 'LAB_NOT_FOUND', 404);
     const updated = await emergencyShutdownLabSession(db, {
       sessionId: parsed.data.sessionId,
       reason: parsed.data.reason,

@@ -98,7 +98,7 @@ export function apiError(err: unknown, correlationId?: string) {
       correlationId: corrId,
       error: {
         code: 'INTERNAL_ERROR',
-        message,
+        message: 'Internal server error',
       },
     },
     { status: 500, headers: { 'x-correlation-id': corrId } }

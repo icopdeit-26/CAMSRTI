@@ -43,7 +43,8 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
     if (key === 'trainer_faculty' || key === 'trainer_manager') return '/api/v1/trainers';
     if (key === 'cyber_lab_ops') return '/api/v1/cyberlab/sessions';
     if (key === 'finance_settlement') return '/api/v1/finance';
-    if (key === 'career_alumni' || key === 'student_learning') return '/api/v1/graduation';
+    if (key === 'student_learning') return '/api/v1/learning';
+    if (key === 'career_alumni') return '/api/v1/graduation';
     if (key === 'governance_admin') return '/api/v1/governance';
     return '/api/v1/executive/kpis';
   }, []);
@@ -523,7 +524,19 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       )}
 
       {/* 10. Student & Career / Alumni Portals */}
-      {(portalKey === 'student_learning' || portalKey === 'career_alumni') && (
+      {portalKey === 'student_learning' && (
+        <div className="space-y-4">
+          <h3 className="font-bold text-lg text-[#2B124C]">My Learning Modules</h3>
+          {((data.modules as Array<{ id: string; title: string; contentType: string; estimatedMinutes: number; unlocked: boolean; contentBody: string | null; progressPct: number }>) ?? []).map(m => (
+            <article key={m.id} className="bg-white rounded-xl border border-slate-200 p-5">
+              <h4 className="font-bold">{m.title}</h4>
+              <p className="text-xs text-slate-600">{m.contentType} · {m.estimatedMinutes} min · {m.progressPct}%</p>
+              {m.unlocked ? <p className="mt-3 whitespace-pre-wrap text-sm">{m.contentBody ?? 'Content not yet available.'}</p> : <p className="mt-3 text-sm">Locked: complete prerequisite first.</p>}
+            </article>
+          ))}
+        </div>
+      )}
+      {portalKey === 'career_alumni' && (
         <div className="space-y-6">
           <DataTable
             title="Verified Competency Passports (Assessment Evidence Backed)"

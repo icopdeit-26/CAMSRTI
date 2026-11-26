@@ -56,7 +56,7 @@ export async function POST(request: Request) {
       throw new DomainValidationError('Invalid email or password.', 'INVALID_CREDENTIALS', 401);
     }
 
-    let mfaVerified = !user.mfaEnabled;
+    let mfaVerified = false;
     if (user.mfaEnabled) {
       if (!parsed.data.totpCode || !user.mfaSecret) {
         return NextResponse.json(
@@ -93,6 +93,9 @@ export async function POST(request: Request) {
       throw new DomainValidationError('Tenant or role configuration missing.', 'ROLE_CONFIG_ERROR', 500);
     }
 
+    if (role.isPrivileged && !mfaVerified) {
+      throw new DomainValidationError('Privileged accounts require MFA enrollment and verification.', 'MFA_REQUIRED', 403);
+    }
     const rpRows = await db
       .select({ code: permissions.code })
       .from(rolePermissions)

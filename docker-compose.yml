@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: rti_cams
       POSTGRES_USER: rti_cams_app
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_production}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -28,8 +28,8 @@ services:
       NODE_ENV: production
       APP_URL: https://academy.rtiinstitute.id
       APP_DOMAIN: academy.rtiinstitute.id
-      DATABASE_URL: postgresql://rti_cams_app:${POSTGRES_PASSWORD:-change_me_in_production}@postgres:5432/rti_cams
-      SESSION_SECRET: ${SESSION_SECRET}
+      DATABASE_URL: postgresql://rti_cams_app:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/rti_cams
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required}
     ports:
       - "127.0.0.1:3000:3000"
 
