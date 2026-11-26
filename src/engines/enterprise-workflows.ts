@@ -520,10 +520,17 @@ export async function generatePartnerSettlement(
     actorRole: string;
   }
 ) {
+  return db.transaction(async transaction => {
+    await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
+    const db = transaction as unknown as AppDatabase;
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(params.periodCode)) throw new DomainValidationError('Invalid settlement period.', 'INVALID_PERIOD');
+  if (!Number.isFinite(params.eligibleCollectionAmount) || D(params.eligibleCollectionAmount).lt(0) || !D(roundMoney(params.eligibleCollectionAmount)).eq(D(params.eligibleCollectionAmount))) throw new DomainValidationError('Invalid collection amount.', 'INVALID_COLLECTION_AMOUNT');
   const [partner] = await db.select().from(partners).where(eq(partners.id, params.partnerId));
   if (!partner) {
     throw new DomainValidationError('Partner not found.', 'PARTNER_NOT_FOUND');
   }
+  const existing = await db.select().from(partnerSettlements).where(and(eq(partnerSettlements.tenantId,partner.tenantId),eq(partnerSettlements.partnerId,partner.id),eq(partnerSettlements.periodCode,params.periodCode)));
+  if (existing.some(s=>s.status!=='reversed' && (!s.cohortId || !params.cohortId || s.cohortId===params.cohortId))) throw new DomainValidationError('Overlapping settlement already exists.', 'DUPLICATE_SETTLEMENT',409);
   const [contract] = await db
     .select()
     .from(partnerContracts)
@@ -571,6 +578,7 @@ export async function generatePartnerSettlement(
   });
 
   return settlement;
+  });
 }
 
 /**
