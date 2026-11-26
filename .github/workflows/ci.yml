@@ -49,3 +49,28 @@ jobs:
           SESSION_SECRET: ci-build-placeholder-secret-not-for-production-use-only
           DATABASE_URL: pglite://./data/ci_verify_pg
         run: npm run build
+
+  postgres-certification:
+    name: PostgreSQL 16 & RLS candidate certification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Isolated PostgreSQL certification
+        shell: bash
+        run: |
+          set -euo pipefail
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          docker run --rm -d --name cams-ci-pg -e POSTGRES_PASSWORD="$password" -e POSTGRES_DB=cams_ci -p 127.0.0.1:55432:5432 postgres:16-alpine
+          trap 'docker stop cams-ci-pg >/dev/null' EXIT
+          for i in {1..60}; do
+            if docker exec cams-ci-pg pg_isready -U postgres -d cams_ci; then break; fi
+            sleep 1
+          done
+          export CAMS_PG_TEST_URL="postgresql://postgres:$password@127.0.0.1:55432/cams_ci"
+          npx --no-install tsx ops/postgres-certification.ts
