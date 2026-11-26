@@ -1,19 +1,34 @@
+import { and, eq, isNull, gt } from 'drizzle-orm';
+import { getDb } from '@/db/client';
+import { userSessions } from '@/db/schema';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import {
   SESSION_COOKIE_NAME,
   verifySessionToken,
+  sha256Hex,
   checkRateLimit,
   type SessionPayload,
 } from '@/lib/security/auth';
 import { AuthorizationError } from '@/lib/security/rbac';
 import { logEvent } from '@/lib/security/logger';
 
+async function verifyActiveSession(token: string): Promise<SessionPayload | null> {
+  const session = await verifySessionToken(token);
+  if (!session || !session.sessionId) return null;
+  const [active] = await getDb().select({ id: userSessions.id }).from(userSessions).where(and(
+    eq(userSessions.id, session.sessionId), eq(userSessions.userId, session.sub),
+    eq(userSessions.tenantId, session.tenantId), eq(userSessions.tokenHash, sha256Hex(token)),
+    isNull(userSessions.revokedAt), gt(userSessions.expiresAt, new Date())
+  ));
+  return active ? session : null;
+}
+
 export async function getServerSession(): Promise<SessionPayload | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
-  return verifySessionToken(token);
+  return verifyActiveSession(token);
 }
 
 export async function getRequestSession(request: Request): Promise<SessionPayload | null> {
@@ -21,8 +36,7 @@ export async function getRequestSession(request: Request): Promise<SessionPayloa
   if (authHeader?.startsWith('Bearer ')) {
     const token = authHeader.slice(7).trim();
     if (token) {
-      const parsed = await verifySessionToken(token);
-      if (parsed) return parsed;
+      return verifyActiveSession(token);
     }
   }
   return getServerSession();

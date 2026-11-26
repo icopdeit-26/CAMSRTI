@@ -1,3 +1,4 @@
+import { canToggleFeature } from '@/lib/security/integration-gates';
 import { z } from 'zod';
 import { eq, desc } from 'drizzle-orm';
 import { getDb } from '@/db/client';
@@ -83,6 +84,8 @@ export async function POST(request: Request) {
 
     if (parsed.data.action === 'toggle_flag') {
       assertPermission(session, 'system:configure');
+      if (!session.isHeadquarters || !session.mfaVerified) throw new DomainValidationError('Verified headquarters administrator required.', 'FLAG_ACCESS_DENIED', 403);
+      if (!canToggleFeature(parsed.data.flagKey, parsed.data.isEnabled)) throw new DomainValidationError('External integration release gate has not passed.', 'INTEGRATION_GATE_BLOCKED', 409);
       const [updated] = await db
         .update(featureFlags)
         .set({
