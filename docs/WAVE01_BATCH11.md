@@ -1,0 +1,2 @@
+# Wave 01 Batch 11
+Baseline 2f4c9c6d both CI workflows PASS. Trainer list, certification, rate card, assignment, timesheet, credits, fee and payment reads now scope by tenant, personal trainer or explicitly authorized MFA HQ role. Personal missing/ambiguous profile fails closed. Fee and credits grants and assignment rate snapshot redaction applied. Scope helper regression added; endpoint-level isolation and cross-tenant trainer assignment policy remain pending. No production authorization.

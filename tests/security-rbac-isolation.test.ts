@@ -7,6 +7,7 @@ import {
   assertMfaIfPrivileged,
   assertNoSelfApproval,
   sanitizeTrainerForSession,
+  trainerReadScope,
 } from '@/lib/security/rbac';
 import { verifyAuditChain, recordAuditEvent } from '@/lib/security/audit';
 import { auditEvents, trainers, tenants } from '@/db/schema';
@@ -126,6 +127,13 @@ describe('Security, RBAC, SoD, Tenant Isolation & Audit Integrity', () => {
     });
     const visible = sanitizeTrainerForSession(financeMgr, trainer!);
     expect(visible.bankAccountNumber).toBe(trainer!.bankAccountNumber);
+  });
+
+  it('restricts national trainer consolidation to explicitly authorized MFA roles',()=>{
+    expect(trainerReadScope(makeSession({isHeadquarters:true,roleCode:'partner_administrator'}))).toBe('tenant');
+    expect(trainerReadScope(makeSession({isHeadquarters:true,roleCode:'faculty_manager',mfaVerified:false}))).toBe('tenant');
+    expect(trainerReadScope(makeSession({isHeadquarters:true,roleCode:'faculty_manager',mfaVerified:true}))).toBe('national');
+    expect(trainerReadScope(makeSession({isHeadquarters:true,roleCode:'trainer',mfaVerified:true}))).toBe('personal');
   });
 
   it('serializes concurrent audit append operations', async () => {

@@ -1816,10 +1816,11 @@
       "id": "UAT-202",
       "domain": "TRAINER",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Trainer read scope requires authorized HQ role and MFA; personal roles remain personal",
+      "requirement": "V2-WP01-SEC03-SEC15",
+      "test": "tests/security-rbac-isolation.test.ts :: restricts national trainer consolidation to explicitly authorized MFA roles",
+      "evidence": null,
+      "expected": "tenant/tenant/national/personal"
     },
     {
       "id": "UAT-203",

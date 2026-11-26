@@ -178,3 +178,9 @@ export function sanitizeTrainerForSession<
     taxIdNpwp: null,
   };
 }
+
+export function trainerReadScope(session:SessionPayload): 'personal'|'national'|'tenant' {
+  if(session.portalKey==='trainer_faculty'||['trainer','lead_trainer','lab_instructor','teaching_assistant','mentor','assessor','examination_proctor','co_trainer','sme','associate_trainer','external_trainer'].includes(session.roleCode)) return 'personal';
+  if(session.isHeadquarters && session.mfaVerified && ['academy_director','faculty_manager','national_academic_manager','national_finance_manager','national_finance_staff','internal_auditor'].includes(session.roleCode))return 'national';
+  return 'tenant';
+}
