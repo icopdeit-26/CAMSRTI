@@ -292,6 +292,15 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
       actorRole: 'national_finance_manager',
     });
     expect(payRes.deduplicated).toBe(false);
+    const replay = await recordTuitionPaymentAndActivateEnrollment(db, {
+      invoiceId: invoice!.id, amount: Number(invoice!.totalAmount),
+      idempotencyKey: `E2E-TUITION-${invoice!.id}`, actorUserId: financeMgrId, actorRole: 'national_finance_manager',
+    });
+    expect(replay.deduplicated).toBe(true);
+    await expect(recordTuitionPaymentAndActivateEnrollment(db, {
+      invoiceId: invoice!.id, amount: 1, idempotencyKey: `E2E-TUITION-${invoice!.id}`,
+      actorUserId: financeMgrId, actorRole: 'national_finance_manager',
+    })).rejects.toThrow(/Idempotency key conflict/);
 
     const [activeEnr] = await db
       .select()

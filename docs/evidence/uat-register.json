@@ -3516,19 +3516,21 @@
       "id": "UAT-391",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Identical tuition payment replay returns existing payment",
+      "requirement": "V2-WP03-SEC13",
+      "test": "tests/trainer-lifecycle.integration.test.ts :: executes Lead -> Admission -> Enrollment -> Payment -> Graduation -> Public Certificate -> Refund Reversal",
+      "evidence": null,
+      "expected": "deduplicated true"
     },
     {
       "id": "UAT-392",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Reused payment key with different amount is rejected",
+      "requirement": "V2-WP03-SEC13",
+      "test": "tests/trainer-lifecycle.integration.test.ts :: executes Lead -> Admission -> Enrollment -> Payment -> Graduation -> Public Certificate -> Refund Reversal",
+      "evidence": null,
+      "expected": "Idempotency key conflict"
     },
     {
       "id": "UAT-393",

@@ -1,4 +1,4 @@
-import { eq, and } from 'drizzle-orm';
+import { eq, and, sql } from 'drizzle-orm';
 import type { AppDatabase } from '@/db/client';
 import {
   organizations,
@@ -407,6 +407,9 @@ export async function processStudentRefund(
     actorRole: string;
   }
 ) {
+  return db.transaction(async transaction => {
+    await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
+    const db = transaction as unknown as AppDatabase;
   if (params.requestedBy === params.approvedBy) {
     throw new DomainValidationError(
       'Maker-checker violation: refund requester cannot approve their own refund.',
@@ -418,6 +421,8 @@ export async function processStudentRefund(
   if (!invoice) {
     throw new DomainValidationError('Invoice not found.', 'INVOICE_NOT_FOUND');
   }
+  if (invoice.invoiceStatus === 'refunded' || invoice.invoiceStatus === 'void') throw new DomainValidationError('Invoice already refunded or void.', 'INVALID_INVOICE_STATUS', 409);
+  if (!Number.isFinite(params.refundAmount) || !D(roundMoney(params.refundAmount)).eq(D(params.refundAmount))) throw new DomainValidationError('Invalid refund precision.', 'INVALID_REFUND_AMOUNT');
   if (D(params.refundAmount).lte(0) || D(params.refundAmount).gt(D(invoice.paidAmount))) {
     throw new DomainValidationError(
       `Refund amount (${params.refundAmount}) must be > 0 and <= paid amount (${invoice.paidAmount}).`,
@@ -496,6 +501,7 @@ export async function processStudentRefund(
   });
 
   return refund;
+  });
 }
 
 /**
