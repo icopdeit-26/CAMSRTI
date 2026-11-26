@@ -13,13 +13,21 @@ RUN npm run build
 
 FROM base AS runner
 ENV NODE_ENV=production
-RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
+RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs \
+    && apk add --no-cache python3 py3-pip font-dejavu clamav \
+    && python3 -m venv /opt/lms-pdf \
+    && /opt/lms-pdf/bin/pip install --no-cache-dir reportlab==4.4.4 \
+    && mkdir -p /var/lib/rti-lms-media /app/ops \
+    && chown nextjs:nodejs /var/lib/rti-lms-media \
+    && chmod 0700 /var/lib/rti-lms-media
 
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/drizzle ./drizzle
 
+COPY --from=builder /app/ops/render-transcript.py ./ops/render-transcript.py
+COPY --from=builder /app/ops/clamd-client.conf ./ops/clamd-client.conf
 USER nextjs
 EXPOSE 3000
 ENV PORT=3000

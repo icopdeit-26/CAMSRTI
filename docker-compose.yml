@@ -15,6 +15,18 @@ services:
       timeout: 5s
       retries: 5
 
+  clamav:
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    volumes:
+      - clamav_data:/var/lib/clamav
+    healthcheck:
+      test: ["CMD-SHELL", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 180s
+
   app:
     build:
       context: .
@@ -25,13 +37,19 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      LMS_PRIVATE_MEDIA_DIR: /var/lib/rti-lms-media
+      LMS_CLAMD_CONFIG: /app/ops/clamd-client.conf
       NODE_ENV: production
       APP_URL: https://academy.rtiinstitute.id
       APP_DOMAIN: academy.rtiinstitute.id
       DATABASE_URL: postgresql://rti_cams_app:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/rti_cams
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required}
+    volumes:
+      - lms_media:/var/lib/rti-lms-media
     ports:
       - "127.0.0.1:3000:3000"
 
 volumes:
   pgdata:
+  lms_media:
+  clamav_data:

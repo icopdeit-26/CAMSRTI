@@ -26,7 +26,7 @@ async function root(){
 async function location(key:string){if(!/^[a-f0-9-]{36}$/.test(key))throw new Error('Invalid storage key');return path.join(await root(),key);}
 export async function saveScannedMedia(key:string,bytes:Buffer){
  const filename=await location(key);await writeFile(filename,bytes,{flag:'wx',mode:0o600});
- try{await run('clamdscan',['--no-summary','--fdpass',filename],{timeout:60000,maxBuffer:65536});}
+ try{await run('clamdscan',['--no-summary',...(process.env.LMS_CLAMD_CONFIG?['--config-file='+process.env.LMS_CLAMD_CONFIG,'--stream']:['--fdpass']),filename],{timeout:60000,maxBuffer:65536});}
  catch{await unlink(filename).catch(()=>{});throw new Error('Media scan failed or file rejected');}
 }
 export async function readMedia(key:string,digest:string){const b=await readFile(await location(key));if(b.length>MAX_MEDIA||mediaDigest(b)!==digest)throw new Error('Media integrity failure');return b;}
