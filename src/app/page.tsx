@@ -7,11 +7,21 @@ import { formatIDR } from '@/lib/money';
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const db = getDb();
-  const [programList, officeList] = await Promise.all([
-    db.select().from(programs),
-    db.select().from(regionalOffices),
-  ]);
+  const data = await (async () => {
+    try {
+      const db = getDb();
+      const [programList, officeList] = await Promise.all([
+        db.select().from(programs),
+        db.select().from(regionalOffices),
+      ]);
+      return { programList, officeList };
+    } catch {
+      console.error('[home] Public catalog unavailable; check database configuration and migrations.');
+      return null;
+    }
+  })();
+  const programList = data?.programList ?? [];
+  const officeList = data?.officeList ?? [];
 
   const tracks = [
     {
@@ -89,7 +99,7 @@ export default async function HomePage() {
         <div className="mx-auto max-w-7xl px-6 py-20 lg:py-24 grid lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-7 space-y-6">
             <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1 text-xs font-semibold text-[#F2A640] border border-white/15">
-              National Cybersecurity Profession School · {officeList.length} Regional Campuses
+              National Cybersecurity Profession School · {data ? `${officeList.length} Regional Campuses` : "Regional Network"}
             </span>
             <h1 className="text-4xl lg:text-5xl font-bold tracking-tight leading-tight">
               Build Verified Cybersecurity Competency Across Indonesia.
@@ -104,7 +114,7 @@ export default async function HomePage() {
                 href="/programs"
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#F2A640] text-[#111827] font-semibold text-sm hover:bg-[#e59830] transition-colors"
               >
-                Explore {programList.length} Academic Programs
+                Explore {data ? programList.length : ""} Academic Programs
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
@@ -123,7 +133,7 @@ export default async function HomePage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="rounded-xl bg-white/5 p-4 border border-white/10">
-                  <div className="text-2xl font-bold">{programList.length}</div>
+                  <div className="text-2xl font-bold">{data ? programList.length : "—"}</div>
                   <div className="text-xs text-slate-300 mt-1">Structured Programs</div>
                 </div>
                 <div className="rounded-xl bg-white/5 p-4 border border-white/10">
@@ -148,6 +158,7 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {!data && <p role="status" className="mx-auto max-w-7xl px-6 py-4 text-sm text-slate-700">Live catalog information is temporarily unavailable. Please try again later.</p>}
       {/* 3 Specialization Tracks */}
       <section className="mx-auto max-w-7xl px-6 py-16 w-full">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
@@ -192,7 +203,7 @@ export default async function HomePage() {
             <div>
               <h4 className="font-bold text-sm">Regional Partner Network</h4>
               <p className="text-xs text-slate-600 mt-1">
-                Operating across {officeList.map((o) => o.city).join(', ')} with strict HQ academic governance and multi-tenant data isolation.
+                {data && officeList.length ? `Operating across ${officeList.map((o) => o.city).join(', ')} with strict HQ academic governance and multi-tenant data isolation.` : 'Regional network information is temporarily unavailable.'}
               </p>
             </div>
           </div>
@@ -213,7 +224,7 @@ export default async function HomePage() {
             <div>
               <h4 className="font-bold text-sm">Featured Program Tuition</h4>
               <p className="text-xs text-slate-600 mt-1">
-                Starting from {formatIDR(programList[0]?.tuitionFee ?? '6500000')} for Common Cybersecurity Foundation (CF-001).
+                {programList.find((p) => p.code === 'CF-001') ? formatIDR(programList.find((p) => p.code === 'CF-001')!.tuitionFee) : 'Contact RTI Institute for current tuition information.'}
               </p>
             </div>
           </div>
@@ -224,7 +235,7 @@ export default async function HomePage() {
       <footer className="mt-auto bg-[#111827] text-slate-400 py-8 text-xs">
         <div className="mx-auto max-w-7xl px-6 flex flex-col sm:flex-row justify-between items-center gap-4">
           <div>
-            © {new Date().getFullYear()} RTI Institute — RTI CyberAcademy (RTI CAMS). Target Domain: academy.rtiinstitute.id
+            © {new Date().getFullYear()} RTI Institute — RTI CyberAcademy (RTI CAMS). Target Domain: cams.rtiinstitute.id
           </div>
           <div className="flex gap-6">
             <Link href="/programs" className="hover:text-white">
