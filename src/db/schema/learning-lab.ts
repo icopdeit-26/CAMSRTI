@@ -191,3 +191,31 @@ export const learningReleases = pgTable('learning_releases', {
   publishedBy: uuid('published_by').notNull().references(() => users.id),
   publishedAt: timestamp('published_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+export const lmsActivities = pgTable('lms_activities', {
+ id: uuid('id').defaultRandom().primaryKey(),
+ tenantId: uuid('tenant_id').notNull().references(()=>tenants.id),
+ cohortId: uuid('cohort_id').notNull().references(()=>cohorts.id),
+ title: varchar('title',{length:220}).notNull(),
+ kind: varchar('kind',{length:24}).notNull(),
+ questions: jsonb('questions').$type<Array<{id:string;prompt:string;options:string[];correctIndex:number}>>().notNull().default([]),
+ instructions: text('instructions').notNull(),
+ opensAt: timestamp('opens_at',{withTimezone:true}).notNull(),
+ closesAt: timestamp('closes_at',{withTimezone:true}).notNull(),
+ createdBy: uuid('created_by').notNull().references(()=>users.id),
+ publishedBy: uuid('published_by').references(()=>users.id),
+ createdAt: timestamp('created_at',{withTimezone:true}).defaultNow().notNull()
+});
+export const lmsSubmissions = pgTable('lms_submissions',{
+ id: uuid('id').defaultRandom().primaryKey(),
+ tenantId: uuid('tenant_id').notNull().references(()=>tenants.id),
+ activityId: uuid('activity_id').notNull().references(()=>lmsActivities.id),
+ studentId: uuid('student_id').notNull().references(()=>students.id),
+ answers: jsonb('answers').$type<Record<string,number>>().notNull().default({}),
+ response: text('response').notNull().default(''),
+ score: integer('score'),
+ feedback: text('feedback'),
+ gradedBy: uuid('graded_by').references(()=>users.id),
+ submittedAt: timestamp('submitted_at',{withTimezone:true}).defaultNow().notNull(),
+ gradedAt: timestamp('graded_at',{withTimezone:true})
+},t=>[uniqueIndex('uq_lms_submission').on(t.activityId,t.studentId)]);
