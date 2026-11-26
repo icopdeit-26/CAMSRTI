@@ -15,7 +15,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx src/db/seed.ts",
-    "db:verify": "tsx src/db/verify.ts"
+    "db:verify": "tsx src/db/verify.ts",
+    "prebuild": "node -e \"require('node:fs').rmSync('.next',{recursive:true,force:true})\""
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.0",
@@ -48,6 +49,6 @@
     "vitest": "^5.1.2"
   },
   "engines": {
-    "node": ">=20.18.0"
+    "node": ">=22.12.0 <23"
   }
 }

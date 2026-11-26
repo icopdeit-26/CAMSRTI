@@ -11,7 +11,7 @@ trap 'docker compose down -v --remove-orphans' EXIT
 docker compose config --quiet
 docker compose build app migrate
 # Actual clean database and one-shot migration; no seed or customer records.
-docker compose up -d postgres
+docker compose up -d --wait postgres
 docker compose run --rm migrate
 docker compose run --rm migrate
 # Start application without waiting on ClamAV signature downloads in ephemeral CI.
