@@ -20,7 +20,11 @@ const globalForDb = globalThis as unknown as {
 };
 
 export function createDatabase(databaseUrl?: string): DbContainer {
-  const url = databaseUrl ?? process.env.DATABASE_URL ?? 'pglite://./data/rti_cams_pg';
+  const configuredUrl = databaseUrl ?? process.env.DATABASE_URL;
+  if (process.env.NODE_ENV === 'production' && !configuredUrl) {
+    throw new Error('DATABASE_URL is required in production');
+  }
+  const url = configuredUrl ?? 'pglite://./data/rti_cams_pg';
 
   if (url.startsWith('pglite://')) {
     const target = url.slice('pglite://'.length);
