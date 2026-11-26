@@ -30,7 +30,8 @@ export async function GET(request: Request) {
     assertPermission(session, 'cyberlab:view');
 
     const db = getDb();
-    const templates = await db.select().from(labTemplates);
+    const templates = await db.select().from(labTemplates).where(eq(labTemplates.isActive, true));
+    const eligibleStudents = await db.select({ id: students.id, fullName: students.fullName }).from(students).where(eq(students.tenantId, session.tenantId));
     const sessions = session.isHeadquarters
       ? await db.select().from(labSessions).orderBy(desc(labSessions.startedAt))
       : await db
@@ -42,7 +43,7 @@ export async function GET(request: Request) {
     // Strip ephemeralTokenHash before returning
     const safeSessions = sessions.map(({ ephemeralTokenHash: _h, ...rest }) => rest);
 
-    return apiSuccess({ templates, sessions: safeSessions }, 200, corrId);
+    return apiSuccess({ templates, sessions: safeSessions, eligibleStudents }, 200, corrId);
   } catch (err) {
     return apiError(err, corrId);
   }

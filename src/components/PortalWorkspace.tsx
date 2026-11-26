@@ -32,6 +32,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
   const [partnerBrand, setPartnerBrand] = useState('');
   const [partnerCity, setPartnerCity] = useState('Bandung');
 
+  const [labStudentId, setLabStudentId] = useState('');
   const [labProvisionedToken, setLabProvisionedToken] = useState<string | null>(null);
   const [aiAdvisory, setAiAdvisory] = useState<Record<string, unknown> | null>(null);
 
@@ -399,6 +400,13 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
 
           <div className="bg-white rounded-xl border border-slate-200 p-6">
             <h3 className="font-bold text-sm text-[#2B124C]">Isolated Cyber Range Templates</h3>
+            <label className="block text-sm mt-3">Student
+              <select value={labStudentId} onChange={e => setLabStudentId(e.target.value)} className="block w-full border rounded p-2">
+                <option value="">Select student in your tenant</option>
+                {((data.eligibleStudents as Array<{id: string; fullName: string}>) ?? []).map(s => <option key={s.id} value={s.id}>{s.fullName}</option>)}
+              </select>
+            </label>
+            <p className="text-xs text-slate-600 mt-2">Control-plane reservation only; remote infrastructure is not verified.</p>
             <div className="mt-4 grid md:grid-cols-3 gap-4">
               {((data.templates as Array<Record<string, unknown>>) ?? []).map((tpl) => (
                 <div key={String(tpl.id)} className="rounded-lg border border-slate-200 p-4 space-y-2">
@@ -407,10 +415,11 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
                   <div className="text-xs text-slate-500">Isolation: {String(tpl.isolationProfile)}</div>
                   <button
                     type="button"
+                    disabled={!labStudentId}
                     onClick={() =>
                       void postAction(
                         '/api/v1/cyberlab/sessions',
-                        { action: 'provision', templateId: tpl.id, durationMinutes: 60 },
+                        { action: 'provision', templateId: tpl.id, studentId: labStudentId, durationMinutes: 60 },
                         (res) => setLabProvisionedToken((res as { ephemeralAccessToken: string }).ephemeralAccessToken)
                       )
                     }
@@ -532,6 +541,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
               <h4 className="font-bold">{m.title}</h4>
               <p className="text-xs text-slate-600">{m.contentType} · {m.estimatedMinutes} min · {m.progressPct}%</p>
               {m.unlocked ? <p className="mt-3 whitespace-pre-wrap text-sm">{m.contentBody ?? 'Content not yet available.'}</p> : <p className="mt-3 text-sm">Locked: complete prerequisite first.</p>}
+              {m.unlocked && m.contentBody && m.progressPct < 100 && ['lesson','reading','video'].includes(m.contentType) && <button type="button" onClick={() => void postAction('/api/v1/learning', { moduleId: m.id })} className="mt-3 rounded bg-[#2B124C] text-white px-4 py-2 text-sm">Mark as studied</button>}
             </article>
           ))}
         </div>

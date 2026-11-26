@@ -1,7 +1,7 @@
-# P12 / P13 / P19 / P20 completion gates
-This batch is partial, not production sign-off.
-- P12: tenant- and student-scoped learning read API and workspace. Remaining: progress writes with concurrency protection, content versioning, assessments, E2E.
-- P13: explicit student selection, tenant-scoped provisioning/shutdown, cohort enrollment validation. Remaining: update provisioning form, real isolated provisioner, expiry reconciliation, quota concurrency.
-- P19: external adapters remain OFF. Require authenticated endpoints, delivery idempotency, retry/dead-letter handling and sandbox tests before activation.
-- P20: mandatory compose credentials, fail-closed production signing secret, non-mutating readiness and generic HTTP 500. Remaining: migration job, backup/restore, load test, independent security review and Hostinger staging.
-Do not merge or deploy until CI and security regression gates pass. Existing security findings remain open unless verified.
+# Phase completion gates
+Partial implementation; no production sign-off.
+- P12: student-scoped learning read and self-attested progress for lessons/readings/videos with prerequisite check and unique ledger scope. Assessment, curriculum snapshots, transaction-level authorization, migration metadata alignment and browser UAT remain open.
+- P13: explicit tenant-local student selection and scoped shutdown. Remote provisioning, expiry reconciliation and concurrency-safe quotas remain open.
+- P19: all external adapters remain OFF; require credentials, authenticated delivery, idempotency and sandbox verification.
+- P20: mandatory secrets and MFA, non-mutating readiness. Remaining: backup/restore, load testing, security remediation and Hostinger staging.
+Do not merge or deploy until security and CI gates pass.

@@ -9,6 +9,7 @@ import {
   integer,
   jsonb,
   index,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { tenants, users } from './org-security';
 import { programs, cohorts, students } from './academic';
@@ -50,7 +51,7 @@ export const learningProgress = pgTable(
     completedAt: timestamp('completed_at', { withTimezone: true }),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
-  (t) => [index('idx_learning_progress_student').on(t.studentId)]
+  (t) => [index('idx_learning_progress_student').on(t.studentId), uniqueIndex('uq_learning_progress_scope').on(t.tenantId, t.studentId, t.moduleId)]
 );
 
 export const assessments = pgTable(
