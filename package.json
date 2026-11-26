@@ -5,7 +5,7 @@
   "description": "RTI CyberAcademy (RTI CAMS) — Enterprise Cybersecurity Academy Management, Learning, Partnership, Trainer & Financial Ecosystem",
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "next build",
+    "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
@@ -15,7 +15,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx src/db/seed.ts",
-    "db:verify": "tsx src/db/verify.ts"
+    "db:verify": "tsx src/db/verify.ts",
+    "prebuild": "node -e \"require('node:fs').rmSync('.next',{recursive:true,force:true})\""
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.0",
@@ -48,6 +49,6 @@
     "vitest": "^5.1.2"
   },
   "engines": {
-    "node": ">=20.18.0"
+    "node": ">=22.0.0 <23"
   }
 }
