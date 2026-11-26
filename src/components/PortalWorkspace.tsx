@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { LearningResourcesWorkspace } from './LearningResourcesWorkspace';
+import { LearningAnalyticsWorkspace } from './LearningAnalyticsWorkspace';
 import { LearningActivityWorkspace } from './LearningActivityWorkspace';
 import { ContentDraftStudio } from './ContentDraftStudio';
 import { formatIDR } from '@/lib/money';
@@ -327,7 +329,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
         </div>
       )}
 
-      {(portalKey === 'academic_management' || portalKey === 'trainer_faculty' || portalKey === 'student_learning') && <LearningActivityWorkspace/>}
+      {(portalKey === 'academic_management' || portalKey === 'trainer_faculty' || portalKey === 'student_learning') && <><LearningActivityWorkspace/><LearningResourcesWorkspace/><LearningAnalyticsWorkspace/></>}
       {/* 6 & 7. Trainer & Faculty Portals */}
       {(portalKey === 'trainer_faculty' || portalKey === 'trainer_manager') && (
         <div className="space-y-6">
