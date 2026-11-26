@@ -2514,10 +2514,11 @@
       "id": "UAT-279",
       "domain": "FEE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Reject trainer fee exceeding approved cohort budget",
+      "requirement": "V2-WP03-SEC13",
+      "test": "tests/trainer-lifecycle.integration.test.ts :: prevents trainer fee generation when cohort budget is exceeded",
+      "evidence": null,
+      "expected": "BUDGET_OVERRUN"
     },
     {
       "id": "UAT-280",

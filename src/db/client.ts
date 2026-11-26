@@ -23,6 +23,8 @@ const globalForDb = globalThis as unknown as {
 export function createDatabase(databaseUrl?: string): DbContainer {
   const url = databaseUrl ?? process.env.DATABASE_URL ?? 'pglite://./data/rti_cams_pg';
 
+  if (process.env.NODE_ENV === 'production' && !/^postgres(?:ql)?:\/\//.test(url)) throw new Error('Production requires an explicit PostgreSQL database URL.');
+
   if (url.startsWith('pglite://')) {
     const target = url.slice('pglite://'.length);
     let client: PGlite;
