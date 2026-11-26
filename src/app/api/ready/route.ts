@@ -6,7 +6,9 @@ export async function GET() {
   try {
     const container = getDbContainer();
     if (process.env.NODE_ENV === 'production' && container.dialect !== 'postgres') throw new Error('Production requires PostgreSQL');
-    await container.db.execute(sql`SELECT 1 FROM _rti_schema_migrations LIMIT 1`);
+    const result = await container.db.execute(sql`SELECT filename FROM _rti_schema_migrations WHERE filename IN ('0000_initial_enterprise_schema.sql','0001_learning_progress_scope.sql','0002_learning_content_drafts.sql')`);
+    const rows = Array.isArray(result) ? result : (result as { rows?: unknown[] }).rows ?? [];
+    if (rows.length !== 3) throw new Error('Required migrations are missing');
     return NextResponse.json({ ready: true, service: 'rti-cyberacademy' });
   } catch {
     return NextResponse.json({ ready: false }, { status: 503 });

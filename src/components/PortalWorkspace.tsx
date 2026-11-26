@@ -591,6 +591,9 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             <ShieldAlert className="h-8 w-8 text-[#2B124C]" />
           </div>
 
+          <section className="bg-white rounded-xl border p-5"><h3 className="font-bold">System Operations Snapshot</h3><p className="text-xs text-slate-600">Database control-plane counts, not external service telemetry. Sampled: {String(data.sampledAt ?? "Unavailable")}</p></section>
+          <DataTable title="Integration Outbox Summary" columns={["targetSystem","status","total"]} rows={(data.integrationSummary as Array<Record<string, unknown>>) ?? []}/>
+          <DataTable title="Local Lab Lifecycle Summary" columns={["status","total"]} rows={(data.labSummary as Array<Record<string, unknown>>) ?? []}/>
           <DataTable
             title="Ecosystem Feature Flags"
             columns={['flagKey', 'name', 'moduleCode', 'isEnabled']}

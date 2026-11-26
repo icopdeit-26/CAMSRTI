@@ -1,7 +1,11 @@
-# Phase completion gates
-Partial implementation; no production sign-off.
-- P12: student-scoped learning read and self-attested progress for lessons/readings/videos with prerequisite check and unique ledger scope. Assessment, curriculum snapshots, transaction-level authorization, migration metadata alignment and browser UAT remain open.
-- P13: explicit tenant-local student selection and scoped shutdown. Remote provisioning, expiry reconciliation and concurrency-safe quotas remain open.
-- P19: all external adapters remain OFF; require credentials, authenticated delivery, idempotency and sandbox verification.
-- P20: mandatory secrets and MFA, non-mutating readiness. Remaining: backup/restore, load testing, security remediation and Hostinger staging.
-Do not merge or deploy until security and CI gates pass.
+# Completion gates: P12, P13, P19, P20
+This feature branch is a partial implementation, not a production sign-off.
+- B01–B03: prior CI passed. Revalidate all controls against final SHA.
+- B04: HQ content draft studio; publishing, immutable curriculum snapshots, media storage and approval pending.
+- B05: student-scoped assessment display; exam submission, question bank and grading workflows pending.
+- B06: local lab expiry reconciliation and scope checks; real provider, quota concurrency and isolation evidence pending.
+- B07: outbox status summary only; delivery, retry/dead-letter, reconciliation and authenticated sandbox adapters pending. All external flags remain OFF.
+- B08: operations snapshot from database; external metrics, alerting, scheduler pending.
+- B09: partial scope remediation; full security regression, migration metadata alignment, browser UAT and independent security testing pending.
+- B10: staging smoke script and migration-aware readiness; Hostinger credentials, production-equivalent database tests, backup restore drill and load testing pending.
+Do not merge or deploy until remaining security and release gates pass. No external integration activation.
