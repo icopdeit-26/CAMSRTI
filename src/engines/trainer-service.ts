@@ -275,6 +275,7 @@ export async function submitAndApproveTimesheet(
   }
 
   assertNoSelfApproval(params.approverUserId, trainer.userId, 'timesheet');
+  if (assignment.tenantId !== params.tenantId) throw new DomainValidationError('Tenant mismatch.','TENANT_MISMATCH',403);
 
   const mandays = calculateTrainerMandays({
     rawActualHours: params.rawActualHours,
@@ -283,7 +284,9 @@ export async function submitAndApproveTimesheet(
     roundingRule: 'exact',
   });
 
-  const [timesheet] = await db
+  const [pending] = params.timesheetId ? await db.select().from(trainerTimesheets).where(eq(trainerTimesheets.id,params.timesheetId)) : [];
+  if(params.timesheetId && (!pending || pending.status!=='submitted' || pending.tenantId!==params.tenantId || pending.assignmentId!==assignment.id || !pending.submittedBy || pending.submittedBy===params.approverUserId)) throw new DomainValidationError('Independent submitted timesheet required.','INVALID_TIMESHEET_APPROVAL',403);
+  const [timesheet] = pending ? await db.update(trainerTimesheets).set({status:'approved',verifiedBy:params.approverUserId,verifiedAt:new Date()}).where(eq(trainerTimesheets.id,pending.id)).returning() : await db
     .insert(trainerTimesheets)
     .values({
       tenantId: params.tenantId,

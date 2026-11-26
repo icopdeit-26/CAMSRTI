@@ -170,6 +170,7 @@ export const trainerTimesheets = pgTable(
     evidenceNotes: text('evidence_notes'),
     status: varchar('status', { length: 32 }).notNull().default('submitted'),
     // draft | submitted | approved | rejected
+    submittedBy: uuid('submitted_by').references(() => users.id),
     verifiedBy: uuid('verified_by').references(() => users.id),
     verifiedAt: timestamp('verified_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
