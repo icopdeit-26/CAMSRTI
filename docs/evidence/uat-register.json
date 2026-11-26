@@ -1806,10 +1806,11 @@
       "id": "UAT-201",
       "domain": "TRAINER",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Overlapping trainer assignments",
+      "requirement": "V2-WP03-SEC13",
+      "test": "tests/trainer-lifecycle.integration.test.ts :: prevents Trainer double-booking and preserves immutable Rate Card snapshot",
+      "evidence": null,
+      "expected": "Double booking rejected"
     },
     {
       "id": "UAT-202",
@@ -2166,19 +2167,21 @@
       "id": "UAT-241",
       "domain": "CREDITS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Eight approved hours converted to mandays",
+      "requirement": "V2-WP03-SEC13",
+      "test": "tests/trainer-lifecycle.integration.test.ts :: prevents Trainer double-booking and preserves immutable Rate Card snapshot",
+      "evidence": null,
+      "expected": "1.0000 mandays"
     },
     {
       "id": "UAT-242",
       "domain": "CREDITS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Trainer credit reversal",
+      "requirement": "V2-WP03-SEC13",
+      "test": "tests/trainer-lifecycle.integration.test.ts :: prevents Trainer double-booking and preserves immutable Rate Card snapshot",
+      "evidence": null,
+      "expected": "-15.0000 credits"
     },
     {
       "id": "UAT-243",
@@ -2481,28 +2484,31 @@
       "id": "UAT-276",
       "domain": "FEE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Trainer payment replay with changed amount",
+      "requirement": "V2-WP03-SEC13",
+      "test": "tests/trainer-lifecycle.integration.test.ts :: prevents Trainer double-booking and preserves immutable Rate Card snapshot",
+      "evidence": null,
+      "expected": "Idempotency conflict"
     },
     {
       "id": "UAT-277",
       "domain": "FEE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Concurrent identical trainer payment",
+      "requirement": "V2-WP03-SEC13",
+      "test": "tests/trainer-lifecycle.integration.test.ts :: prevents Trainer double-booking and preserves immutable Rate Card snapshot",
+      "evidence": null,
+      "expected": "Same payment ID"
     },
     {
       "id": "UAT-278",
       "domain": "FEE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Trainer payment exceeding payable",
+      "requirement": "V2-WP03-SEC13",
+      "test": "tests/trainer-lifecycle.integration.test.ts :: prevents Trainer double-booking and preserves immutable Rate Card snapshot",
+      "evidence": null,
+      "expected": "Overpayment prevented"
     },
     {
       "id": "UAT-279",

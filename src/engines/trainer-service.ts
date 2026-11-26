@@ -1,4 +1,4 @@
-import { eq, and, lte, desc } from 'drizzle-orm';
+import { eq, and, lte, desc, sql } from 'drizzle-orm';
 import type { AppDatabase } from '@/db/client';
 import {
   trainers,
@@ -47,6 +47,9 @@ export async function assignTrainerToCohort(
     actorRole: string;
   }
 ) {
+  return db.transaction(async transaction => {
+    await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
+    const db = transaction as unknown as AppDatabase;
   if (params.endAt <= params.startAt) {
     throw new DomainValidationError('Assignment endAt must be after startAt.', 'INVALID_DATE_RANGE');
   }
@@ -231,6 +234,7 @@ export async function assignTrainerToCohort(
   });
 
   return created;
+  });
 }
 
 /**
@@ -252,6 +256,9 @@ export async function submitAndApproveTimesheet(
     creditWeight?: number;
   }
 ) {
+  return db.transaction(async transaction => {
+    await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
+    const db = transaction as unknown as AppDatabase;
   const [assignment] = await db
     .select()
     .from(trainerAssignments)
@@ -349,6 +356,7 @@ export async function submitAndApproveTimesheet(
   });
 
   return { timesheet, creditEntry };
+  });
 }
 
 /**
@@ -363,6 +371,9 @@ export async function reverseTrainerCreditEntry(
     reason: string;
   }
 ) {
+  return db.transaction(async transaction => {
+    await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
+    const db = transaction as unknown as AppDatabase;
   const [original] = await db
     .select()
     .from(trainerCreditLedger)
@@ -417,6 +428,7 @@ export async function reverseTrainerCreditEntry(
   });
 
   return reversal;
+  });
 }
 
 /**
@@ -436,6 +448,9 @@ export async function generateTrainerFeeFromAssignment(
     checkBudget?: boolean;
   }
 ) {
+  return db.transaction(async transaction => {
+    await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
+    const db = transaction as unknown as AppDatabase;
   const [assignment] = await db
     .select()
     .from(trainerAssignments)
@@ -555,6 +570,7 @@ export async function generateTrainerFeeFromAssignment(
   });
 
   return created;
+  });
 }
 
 /**
@@ -570,6 +586,9 @@ export async function transitionTrainerFeeStatus(
     disputeReason?: string;
   }
 ) {
+  return db.transaction(async transaction => {
+    await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
+    const db = transaction as unknown as AppDatabase;
   const [fee] = await db
     .select()
     .from(trainerFeeCalculations)
@@ -619,6 +638,7 @@ export async function transitionTrainerFeeStatus(
   });
 
   return updated;
+  });
 }
 
 /**
@@ -635,11 +655,15 @@ export async function recordTrainerPayment(
     actorRole: string;
   }
 ) {
+  return db.transaction(async transaction => {
+    await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
+    const db = transaction as unknown as AppDatabase;
   const existing = await db
     .select()
     .from(trainerPayments)
     .where(eq(trainerPayments.idempotencyKey, params.idempotencyKey));
   if (existing[0]) {
+    if (existing[0].feeCalculationId !== params.feeCalculationId || !D(existing[0].amountPaid).eq(D(params.amountPaid))) throw new DomainValidationError('Idempotency key conflict.', 'IDEMPOTENCY_CONFLICT', 409);
     return existing[0]; // Idempotent return
   }
 
@@ -657,6 +681,7 @@ export async function recordTrainerPayment(
     );
   }
 
+  if (!Number.isFinite(params.amountPaid) || D(params.amountPaid).lte(0) || !D(roundMoney(params.amountPaid)).eq(D(params.amountPaid))) throw new DomainValidationError('Invalid payment amount.', 'INVALID_PAYMENT_AMOUNT');
   const priorPayments = await db
     .select()
     .from(trainerPayments)
@@ -715,4 +740,5 @@ export async function recordTrainerPayment(
   });
 
   return payment;
+  });
 }

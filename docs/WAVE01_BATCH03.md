@@ -1,0 +1,2 @@
+# Wave 01 Batch 03
+Baseline 91a86972: runs 45859635519 and 45859627439 PASS. Trainer assignment, timesheet posting, reversal, fee calculation, fee transition and payment now run inside serialized transactions. This does not separate timesheet maker/checker or certify aggregate budget controls. Two new payment assertions and six candidate UAT mappings added. PostgreSQL runtime and full RLS still pending. No release authorization.

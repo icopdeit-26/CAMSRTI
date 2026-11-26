@@ -185,6 +185,15 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
       actorRole: 'national_finance_manager',
     });
     expect(pay1Duplicate?.id).toBe(pay1?.id);
+    await expect(recordTrainerPayment(db, {
+      feeCalculationId: feeCalc!.id, idempotencyKey: `PAY-IDEM-1-${feeCalc!.id}`, amountPaid: 1,
+      actorUserId: financeMgrId, actorRole: 'national_finance_manager',
+    })).rejects.toThrow(/Idempotency key conflict/);
+    const concurrent = await Promise.all(Array.from({length:2},()=>recordTrainerPayment(db,{
+      feeCalculationId:feeCalc!.id,idempotencyKey:`PAY-CONCURRENT-${feeCalc!.id}`,amountPaid:1,
+      actorUserId:financeMgrId,actorRole:'national_finance_manager',
+    })));
+    expect(concurrent[0]?.id).toBe(concurrent[1]?.id);
 
     await expect(
       recordTrainerPayment(db, {
