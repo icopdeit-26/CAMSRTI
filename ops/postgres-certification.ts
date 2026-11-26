@@ -3,6 +3,7 @@ import { Pool } from 'pg';
 import assert from 'node:assert/strict';
 import { createDatabase, runSqlMigrations } from '../src/db/client';
 import { seedEnterpriseDatabase } from '../src/db/seed-data';
+import { consumeSharedLimit } from '../src/lib/security/shared-rate-limit';
 import { recordAuditEvent, verifyAuditChain } from '../src/lib/security/audit';
 async function main() {
   const url = process.env.CAMS_PG_TEST_URL;
@@ -17,6 +18,8 @@ async function main() {
     assert.equal(Math.floor(Number(version.rows[0].server_version_num)/10000),16);
     await Promise.all(Array.from({length:12},(_,i)=>recordAuditEvent(db.db,{action:'ci.concurrent',entityType:'test',payload:{i}})));
     assert.equal((await verifyAuditChain(db.db)).valid,true);
+    const limits=await Promise.all(Array.from({length:12},()=>consumeSharedLimit(db.db,'ci-shared-limit',5,60000)));
+    assert.equal(limits.filter(Boolean).length,5);
     const c = await pool.connect();
     try {
       await c.query('BEGIN');

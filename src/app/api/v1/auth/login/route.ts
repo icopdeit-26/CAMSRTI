@@ -22,7 +22,7 @@ import { recordAuditEvent } from '@/lib/security/audit';
 import {
   apiError,
   apiSuccess,
-  enforceRateLimit,
+  enforceSharedLoginLimit,
   getClientIp,
   getCorrelationId,
   DomainValidationError,
@@ -37,7 +37,7 @@ const loginSchema = z.object({
 export async function POST(request: Request) {
   const corrId = getCorrelationId(request);
   try {
-    enforceRateLimit(request, 'auth:login');
+    await enforceSharedLoginLimit('ip:'+getClientIp(request),120);
     const body = await request.json();
     const parsed = loginSchema.safeParse(body);
     if (!parsed.success) {
@@ -46,6 +46,7 @@ export async function POST(request: Request) {
 
     const db = getDb();
     const normalizedEmail = parsed.data.email.trim().toLowerCase();
+    await enforceSharedLoginLimit('account:'+normalizedEmail,10);
     const [user] = await db.select().from(users).where(eq(users.email, normalizedEmail));
     if (!user || !user.isActive) {
       throw new DomainValidationError('Invalid email or password.', 'INVALID_CREDENTIALS', 401);

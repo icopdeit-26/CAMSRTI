@@ -3,6 +3,8 @@ import { getDb } from '@/db/client';
 import { userSessions, users, tenants, tenantMemberships, roles, rolePermissions, permissions } from '@/db/schema';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
+import { isIP } from 'node:net';
+import { consumeSharedLimit } from '@/lib/security/shared-rate-limit';
 import {
   SESSION_COOKIE_NAME,
   verifySessionToken,
@@ -61,11 +63,19 @@ export function getCorrelationId(request: Request): string {
 }
 
 export function getClientIp(request: Request): string {
-  const forwarded = request.headers.get('x-forwarded-for');
-  if (forwarded) {
-    return forwarded.split(',')[0]?.trim() ?? '127.0.0.1';
+  const candidate=process.env.TRUST_PROXY_REAL_IP==='true'?request.headers.get('x-real-ip')?.trim():undefined;
+  return candidate && isIP(candidate) ? candidate : 'unknown';
+}
+
+export async function enforceSharedLoginLimit(key:string,max:number):Promise<void>{
+  const digest=sha256Hex('login:'+key);
+  let allowed:boolean;
+  try {
+    allowed=process.env.NODE_ENV==='production' ? await consumeSharedLimit(getDb(),digest,max,60000) : checkRateLimit(digest,max,60000).allowed;
+  } catch {
+    throw new AuthorizationError('Rate limit service unavailable.',503,'RATE_LIMIT_UNAVAILABLE');
   }
-  return request.headers.get('x-real-ip') ?? '127.0.0.1';
+  if(!allowed)throw new AuthorizationError('Rate limit exceeded. Please retry later.',429,'RATE_LIMITED');
 }
 
 export function enforceRateLimit(request: Request, bucketPrefix = 'api'): void {
