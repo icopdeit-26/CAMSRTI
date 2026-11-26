@@ -399,6 +399,7 @@ export async function convertAdmissionToEnrollment(
 export async function processStudentRefund(
   db: AppDatabase,
   params: {
+    refundId?: string;
     invoiceId: string;
     refundAmount: number;
     reason: string;
@@ -430,8 +431,11 @@ export async function processStudentRefund(
     );
   }
 
-  const refundNumber = `REF-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`;
-  const [refund] = await db
+  const [pending] = params.refundId ? await db.select().from(refunds).where(eq(refunds.id,params.refundId)) : [];
+  if(params.refundId && (!pending || pending.status!=='requested' || pending.tenantId!==invoice.tenantId || pending.invoiceId!==invoice.id || pending.requestedBy!==params.requestedBy || pending.reason!==params.reason || !D(pending.refundAmount).eq(params.refundAmount)))throw new DomainValidationError('Persisted refund request mismatch.','INVALID_REFUND_APPROVAL',403);
+  if(!pending && process.env.NODE_ENV==='production')throw new DomainValidationError('Persisted refund required.','REFUND_REQUEST_REQUIRED',403);
+  const refundNumber = pending?.refundNumber ?? `REF-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`;
+  const [refund] = pending ? await db.update(refunds).set({status:'processed',approvedBy:params.approvedBy,processedAt:new Date()}).where(eq(refunds.id,pending.id)).returning() : await db
     .insert(refunds)
     .values({
       tenantId: invoice.tenantId,

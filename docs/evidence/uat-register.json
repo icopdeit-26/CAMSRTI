@@ -3544,10 +3544,11 @@
       "id": "UAT-393",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Explicit refund processing requires persisted request",
+      "requirement": "V2-WP03-SEC13",
+      "test": "tests/trainer-lifecycle.integration.test.ts :: executes Lead -> Admission -> Enrollment -> Payment -> Graduation -> Public Certificate -> Refund Reversal",
+      "evidence": null,
+      "expected": "INVALID_REFUND_APPROVAL"
     },
     {
       "id": "UAT-394",

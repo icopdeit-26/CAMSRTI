@@ -361,6 +361,7 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
     expect(verified?.recipientName).toBe('Bima Sakti');
 
     // Refund & Journal Reversal (maker-checker enforced)
+    await expect(processStudentRefund(db,{refundId:crypto.randomUUID(),invoiceId:invoice!.id,refundAmount:1000000,reason:'Missing refund request',requestedBy:directorId,approvedBy:financeMgrId,actorRole:'national_finance_manager'})).rejects.toThrow(/Persisted refund request mismatch/);
     const refund = await processStudentRefund(db, {
       invoiceId: invoice!.id,
       refundAmount: 1000000,
