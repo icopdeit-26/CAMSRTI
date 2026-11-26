@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createDatabase, runSqlMigrations, type AppDatabase } from '@/db/client';
 import { seedEnterpriseDatabase } from '@/db/seed-data';
 import {
+  assertPermission,
   assertTenantAccess,
   assertFinanceApprovalAuthority,
   assertMfaIfPrivileged,
@@ -134,6 +135,11 @@ describe('Security, RBAC, SoD, Tenant Isolation & Audit Integrity', () => {
     expect(trainerReadScope(makeSession({isHeadquarters:true,roleCode:'faculty_manager',mfaVerified:false}))).toBe('tenant');
     expect(trainerReadScope(makeSession({isHeadquarters:true,roleCode:'faculty_manager',mfaVerified:true}))).toBe('national');
     expect(trainerReadScope(makeSession({isHeadquarters:true,roleCode:'trainer',mfaVerified:true}))).toBe('personal');
+  });
+
+  it('requires a dedicated AI advisory permission beyond audit access',()=>{
+    expect(()=>assertPermission(makeSession({permissions:['governance:audit']}),'ai:advisory')).toThrow();
+    expect(()=>assertPermission(makeSession({permissions:['governance:audit','ai:advisory']}),'ai:advisory')).not.toThrow();
   });
 
   it('serializes concurrent audit append operations', async () => {
