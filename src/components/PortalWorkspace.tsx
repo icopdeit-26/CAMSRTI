@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { ContentDraftStudio } from './ContentDraftStudio';
 import { formatIDR } from '@/lib/money';
 import type { SessionPayload } from '@/lib/security/auth';
 import { AlertCircle, CheckCircle2, ShieldAlert, Cpu, RefreshCw } from 'lucide-react';
@@ -311,6 +312,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       {/* 5. Academic Management Portal */}
       {portalKey === 'academic_management' && (
         <div className="space-y-6">
+          {session.isHeadquarters && session.mfaVerified && ['national_academic_manager','academy_director','super_admin'].includes(session.roleCode) && <ContentDraftStudio programs={(data.programs as Array<{id:string;name:string}>) ?? []}/>}
           <DataTable
             title="Program Catalog (Versioned)"
             columns={['code', 'name', 'currentVersion', 'durationWeeks', 'academicCredits', 'tuitionFee']}

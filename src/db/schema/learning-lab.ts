@@ -170,3 +170,13 @@ export const labSessions = pgTable(
     index('idx_lab_sessions_student').on(t.studentId),
   ]
 );
+
+export const learningContentDrafts = pgTable('learning_content_drafts', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  programId: uuid('program_id').notNull().references(() => programs.id),
+  title: varchar('title', { length: 220 }).notNull(),
+  contentType: varchar('content_type', { length: 32 }).notNull(),
+  contentBody: text('content_body').notNull(),
+  createdBy: uuid('created_by').notNull().references(() => users.id),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
