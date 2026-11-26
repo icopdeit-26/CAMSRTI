@@ -252,6 +252,7 @@ export const lmsTranscripts=pgTable('lms_transcripts',{
 export const lmsMedia=pgTable('lms_media',{
  id:uuid('id').defaultRandom().primaryKey(),tenantId:uuid('tenant_id').notNull().references(()=>tenants.id),cohortId:uuid('cohort_id').notNull().references(()=>cohorts.id),
  title:varchar('title',{length:220}).notNull(),filename:varchar('filename',{length:160}).notNull(),mime:varchar('mime',{length:80}).notNull(),
+ previousId:uuid('previous_id'),version:integer('version').notNull().default(1),
  bytes:integer('bytes').notNull(),digest:varchar('digest',{length:64}).notNull(),storageKey:varchar('storage_key',{length:80}).notNull().unique(),
  createdBy:uuid('created_by').notNull().references(()=>users.id),createdAt:timestamp('created_at',{withTimezone:true}).defaultNow().notNull()
 });
