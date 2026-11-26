@@ -27,6 +27,18 @@ services:
       retries: 10
       start_period: 180s
 
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: migrator
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://rti_cams_app:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/rti_cams
+
   app:
     build:
       context: .
@@ -38,12 +50,15 @@ services:
         condition: service_healthy
       clamav:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
       LMS_PRIVATE_MEDIA_DIR: /var/lib/rti-lms-media
       LMS_CLAMD_CONFIG: /app/ops/clamd-client.conf
       NODE_ENV: production
-      APP_URL: https://academy.rtiinstitute.id
-      APP_DOMAIN: academy.rtiinstitute.id
+      APP_URL: ${APP_URL:?Set HTTPS application URL}
+      APP_DOMAIN: ${APP_DOMAIN:?Set application domain}
+      TRUST_PROXY_REAL_IP: ${TRUST_PROXY_REAL_IP:-false}
       DATABASE_URL: postgresql://rti_cams_app:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/rti_cams
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required}
     volumes:
