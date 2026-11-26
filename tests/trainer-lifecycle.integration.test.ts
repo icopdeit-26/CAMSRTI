@@ -206,6 +206,12 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
     ).rejects.toThrow(/Overpayment prevented/);
   });
 
+  it('rejects missing persisted timesheet on explicit approval', async () => {
+    const {trainerAssignments}=await import('@/db/schema');
+    const [assignment]=await db.select().from(trainerAssignments).limit(1);
+    await expect(submitAndApproveTimesheet(db,{timesheetId:crypto.randomUUID(),tenantId:assignment!.tenantId,assignmentId:assignment!.id,activityType:'teaching_delivery',workDate:assignment!.startAt,rawActualHours:1,eligibleHours:1,approverUserId:directorId,approverRole:'academy_director'})).rejects.toThrow(/Independent submitted timesheet required/);
+  });
+
   it('blocks trainer with expired certifications from new assignments', async () => {
     const [expiredTrainer] = await db
       .insert(trainers)

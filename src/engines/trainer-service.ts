@@ -286,6 +286,8 @@ export async function submitAndApproveTimesheet(
 
   const [pending] = params.timesheetId ? await db.select().from(trainerTimesheets).where(eq(trainerTimesheets.id,params.timesheetId)) : [];
   if(params.timesheetId && (!pending || pending.status!=='submitted' || pending.tenantId!==params.tenantId || pending.assignmentId!==assignment.id || !pending.submittedBy || pending.submittedBy===params.approverUserId)) throw new DomainValidationError('Independent submitted timesheet required.','INVALID_TIMESHEET_APPROVAL',403);
+  if(pending && (pending.activityType!==params.activityType || pending.workDate.getTime()!==params.workDate.getTime() || !D(pending.rawActualHours).eq(params.rawActualHours) || !D(pending.eligibleHours).eq(params.eligibleHours) || pending.trainerId!==trainer.id)) throw new DomainValidationError('Submitted timesheet values cannot be changed.','TIMESHEET_IMMUTABLE',409);
+  if(!pending && process.env.NODE_ENV==='production') throw new DomainValidationError('Persisted submission required.','TIMESHEET_SUBMISSION_REQUIRED',403);
   const [timesheet] = pending ? await db.update(trainerTimesheets).set({status:'approved',verifiedBy:params.approverUserId,verifiedAt:new Date()}).where(eq(trainerTimesheets.id,pending.id)).returning() : await db
     .insert(trainerTimesheets)
     .values({

@@ -1,3 +1,4 @@
+import { recordAuditEvent } from '@/lib/security/audit';
 import { z } from 'zod';
 import { getDb, type AppDatabase } from '@/db/client';
 import {
@@ -141,6 +142,8 @@ export async function POST(request: Request) {
           if(existing.some(t=>t.status!=='rejected' && t.activityType===data.activityType && t.workDate.toISOString().slice(0,10)===day.toISOString().slice(0,10)))throw new DomainValidationError('Timesheet already submitted for activity and day.','DUPLICATE_TIMESHEET',409);
           const m=calculateTrainerMandays({rawActualHours:data.rawActualHours,eligibleHours:data.eligibleHours,hoursPerManday:assignment.hoursPerManday,roundingRule:'exact'});
           const [row]=await tx.insert(trainerTimesheets).values({tenantId:session.tenantId,assignmentId:assignment.id,trainerId:trainer.id,activityType:data.activityType,workDate:day,rawActualHours:m.rawActualHours,eligibleHours:m.eligibleHours,computedMandays:m.computedMandays,evidenceNotes:data.evidenceNotes,status:'submitted',submittedBy:session.sub}).returning();
+          if(!row)throw new Error('Timesheet insert failed');
+          await recordAuditEvent(tx,{tenantId:session.tenantId,actorUserId:session.sub,actorRole:session.roleCode,action:'trainer.timesheet.submitted',entityType:'trainer_timesheet',entityId:row.id,payload:{assignmentId:assignment.id}});
           return row;
         });
         return apiSuccess(result,201,corrId);
@@ -160,6 +163,7 @@ export async function POST(request: Request) {
           const [row]=await tx.select().from(trainerTimesheets).where(and(eq(trainerTimesheets.id,data.timesheetId),eq(trainerTimesheets.tenantId,session.tenantId)));
           if(!row || row.status!=='submitted' || !row.submittedBy || row.submittedBy===session.sub)throw new DomainValidationError('Independent submitted timesheet required.','INVALID_TIMESHEET_APPROVAL',403);
           const [updated]=await tx.update(trainerTimesheets).set({status:'rejected',verifiedBy:session.sub,verifiedAt:new Date()}).where(eq(trainerTimesheets.id,row.id)).returning();
+          await recordAuditEvent(tx,{tenantId:session.tenantId,actorUserId:session.sub,actorRole:session.roleCode,action:'trainer.timesheet.rejected',entityType:'trainer_timesheet',entityId:row.id,payload:{assignmentId:row.assignmentId}});
           return updated;
         });
         return apiSuccess(result,200,corrId);

@@ -2187,10 +2187,11 @@
       "id": "UAT-243",
       "domain": "CREDITS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Explicit approval requires persisted submitted timesheet",
+      "requirement": "V2-WP01-SEC04",
+      "test": "tests/trainer-lifecycle.integration.test.ts :: rejects missing persisted timesheet on explicit approval",
+      "evidence": null,
+      "expected": "INVALID_TIMESHEET_APPROVAL"
     },
     {
       "id": "UAT-244",
