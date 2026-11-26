@@ -59,7 +59,8 @@ export async function getRequestSession(request: Request): Promise<SessionPayloa
 }
 
 export function getCorrelationId(request: Request): string {
-  return request.headers.get('x-correlation-id') ?? crypto.randomUUID();
+  const supplied = request.headers.get('x-correlation-id');
+  return supplied && /^[a-zA-Z0-9._-]{1,128}$/.test(supplied) ? supplied : crypto.randomUUID();
 }
 
 export function getClientIp(request: Request): string {
