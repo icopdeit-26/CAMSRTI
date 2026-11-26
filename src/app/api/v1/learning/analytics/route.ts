@@ -7,8 +7,8 @@ import { summarizeLearning } from '@/lib/learning/analytics';
 export async function GET(request:Request){
  const id=getCorrelationId(request);
  try{
-  const s=await learningSession(request),scope=await learningScope(s),db=getDb();const ids=scope.classes.map(c=>c.id);
-  const enrollment=ids.length?await db.select().from(enrollments).where(and(eq(enrollments.tenantId,s.tenantId),inArray(enrollments.cohortId,ids),scope.studentId?eq(enrollments.studentId,scope.studentId):undefined,eq(enrollments.status,'active'))):[];
+  const s=await learningSession(request),scope=await learningScope(s,true),db=getDb();const ids=scope.classes.map(c=>c.id);
+  const enrollment=ids.length?await db.select().from(enrollments).where(and(eq(enrollments.tenantId,s.tenantId),inArray(enrollments.cohortId,ids),scope.studentId?eq(enrollments.studentId,scope.studentId):undefined,inArray(enrollments.status,['active','completed']))):[];
   const studentIds=[...new Set(enrollment.map(e=>e.studentId))],programIds=[...new Set(enrollment.map(e=>e.programId))];
   const [modules,releases,progress,activities,studentRows,programRows,competencies]=await Promise.all([
    programIds.length?db.select().from(learningModules).where(inArray(learningModules.programId,programIds)):[],
@@ -26,7 +26,7 @@ export async function GET(request:Request){
    const completed=eligible.filter(m=>progress.some(p=>p.studentId===e.studentId&&p.moduleId===m.id&&p.status==='completed'));
    const exams=published.filter(a=>a.cohortId===e.cohortId);
    const grades=exams.map(a=>({title:a.title,kind:a.kind,score:results.find(r=>r.activityId===a.id&&r.studentId===e.studentId)?.score??null}));
-   return {enrollmentId:e.id,studentNumber:studentRows.find(x=>x.id===e.studentId)?.studentNumber??'',name:studentRows.find(x=>x.id===e.studentId)?.fullName??'',program:programRows.find(x=>x.id===e.programId)?.name??'',cohort:scope.classes.find(c=>c.id===e.cohortId)?.name??'',modules:eligible.map(m=>({title:m.title,completed:completed.some(c=>c.id===m.id)})),grades,...summarizeLearning(eligible.length,completed.length,grades.map(g=>g.score))};
+   return {enrollmentId:e.id,status:e.status,studentNumber:studentRows.find(x=>x.id===e.studentId)?.studentNumber??'',name:studentRows.find(x=>x.id===e.studentId)?.fullName??'',program:programRows.find(x=>x.id===e.programId)?.name??'',cohort:scope.classes.find(c=>c.id===e.cohortId)?.name??'',modules:eligible.map(m=>({title:m.title,completed:completed.some(c=>c.id===m.id)})),grades,...summarizeLearning(eligible.length,completed.length,grades.map(g=>g.score))};
   });
   if(new URL(request.url).searchParams.get('format')==='csv'){
    if(scope.staff)throw new DomainValidationError('Personal transcript export only.','EXPORT_DENIED',403);

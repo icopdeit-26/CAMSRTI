@@ -237,3 +237,14 @@ export const lmsDiscussion=pgTable('lms_discussion',{
  parentId:uuid('parent_id'),body:text('body').notNull(),authorId:uuid('author_id').notNull().references(()=>users.id),
  hidden:boolean('hidden').notNull().default(false),createdAt:timestamp('created_at',{withTimezone:true}).defaultNow().notNull()
 },t=>[index('idx_lms_discussion_scope').on(t.tenantId,t.cohortId,t.createdAt)]);
+
+export const lmsTranscripts=pgTable('lms_transcripts',{
+ id:uuid('id').defaultRandom().primaryKey(),tenantId:uuid('tenant_id').notNull().references(()=>tenants.id),
+ enrollmentId:uuid('enrollment_id').notNull().unique(),studentId:uuid('student_id').notNull().references(()=>students.id),
+ cohortId:uuid('cohort_id').notNull().references(()=>cohorts.id),
+ snapshot:jsonb('snapshot').$type<Record<string,unknown>>().notNull(),
+ digest:varchar('digest',{length:64}).notNull(),verificationCode:varchar('verification_code',{length:64}).notNull().unique(),
+ createdBy:uuid('created_by').notNull().references(()=>users.id),approvedBy:uuid('approved_by').references(()=>users.id),
+ issuedAt:timestamp('issued_at',{withTimezone:true}),revokedAt:timestamp('revoked_at',{withTimezone:true}),revokedBy:uuid('revoked_by').references(()=>users.id),
+ createdAt:timestamp('created_at',{withTimezone:true}).defaultNow().notNull()
+});
