@@ -55,7 +55,7 @@ export async function signSessionToken(payload: SessionPayload): Promise<string>
 
 export async function verifySessionToken(token: string): Promise<SessionPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, getSecretKey());
+    const { payload } = await jwtVerify(token, getSecretKey(), { algorithms: ['HS256'], requiredClaims: ['sub', 'iat', 'exp'] });
     if (!payload.sub || !payload.tenantId || !payload.roleCode) {
       return null;
     }
