@@ -6,21 +6,23 @@ export function ContentDraftStudio({ programs }: { programs: Array<{ id: string;
   const [title, setTitle] = useState('');
   const [contentType, setContentType] = useState('lesson');
   const [contentBody, setContentBody] = useState('');
-  const [drafts, setDrafts] = useState<Array<{id:string; title:string; contentType:string}>>([]);
+  const [drafts, setDrafts] = useState<Array<{id:string; title:string; contentType:string;programId:string;publishedAt?:string|null}>>([]);
+  const [cohorts,setCohorts] = useState<Array<{id:string;name:string;programId:string}>>([]);
+  const [selected,setSelected] = useState<Record<string,string>>({});
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let active = true;
     fetch('/api/v1/learning/drafts').then(async r => {
       const j = await r.json();
-      if (active && r.ok) setDrafts(j.data.drafts);
+      if (active && r.ok) { setDrafts(j.data.drafts); setCohorts(j.data.availableCohorts); }
       else if (active) setMessage('Draft access unavailable.');
     }).catch(() => { if (active) setMessage('Unable to load drafts.'); });
     return () => { active = false; };
   }, []);
   return <section className="bg-white rounded-xl border p-5 space-y-3">
     <h3 className="font-bold">Learning Content Draft Studio</h3>
-    <p className="text-sm">Drafts are private to authorized headquarters staff and are not published to students.</p>
+    <p className="text-sm">Drafts require an independent publisher and are released to one matching open cohort.</p>
     <form className="grid gap-2" onSubmit={async e => {
       e.preventDefault(); setBusy(true); setMessage('');
       try {
@@ -37,6 +39,6 @@ export function ContentDraftStudio({ programs }: { programs: Array<{ id: string;
       <button disabled={busy} className="bg-[#2B124C] text-white rounded p-2">{busy?'Saving...':'Save draft'}</button>
     </form>
     <p role="status">{message}</p>
-    <ul>{drafts.map(d=><li key={d.id} className="border-b py-2">{d.title} · {d.contentType}</li>)}</ul>
+    <ul>{drafts.map(d=><li key={d.id} className="border-b py-2 space-y-2"><p>{d.title} · {d.contentType}</p>{d.publishedAt ? <p>Published</p> : <><select aria-label="Release cohort" value={selected[d.id]??''} onChange={e=>setSelected(old=>({...old,[d.id]:e.target.value}))}><option value="">Select cohort</option>{cohorts.filter(c=>c.programId===d.programId).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><button type="button" disabled={busy||!selected[d.id]} onClick={async()=>{setBusy(true);try{const r=await fetch('/api/v1/learning/drafts',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({draftId:d.id,cohortId:selected[d.id],estimatedMinutes:60})});const j=await r.json();if(!r.ok)throw new Error(j.error?.message??'Release failed');setDrafts(old=>old.map(x=>x.id===d.id?{...x,publishedAt:new Date().toISOString()}:x));setMessage('Released to cohort.');}catch(e){setMessage(e instanceof Error?e.message:'Release failed');}finally{setBusy(false);}}}>Approve &amp; publish</button></>}</li>)}</ul>
   </section>;
 }

@@ -178,5 +178,16 @@ export const learningContentDrafts = pgTable('learning_content_drafts', {
   contentType: varchar('content_type', { length: 32 }).notNull(),
   contentBody: text('content_body').notNull(),
   createdBy: uuid('created_by').notNull().references(() => users.id),
+  publishedBy: uuid('published_by').references(() => users.id),
+  publishedAt: timestamp('published_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const learningReleases = pgTable('learning_releases', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  draftId: uuid('draft_id').notNull().unique().references(() => learningContentDrafts.id),
+  cohortId: uuid('cohort_id').notNull().references(() => cohorts.id),
+  moduleId: uuid('module_id').notNull().unique().references(() => learningModules.id),
+  publishedBy: uuid('published_by').notNull().references(() => users.id),
+  publishedAt: timestamp('published_at', { withTimezone: true }).defaultNow().notNull(),
 });

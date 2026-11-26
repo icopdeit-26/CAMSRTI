@@ -1,9 +1,9 @@
 import { and, eq, asc, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '@/db/client';
-import { students, enrollments, learningModules, learningProgress, assessments, assessmentResults } from '@/db/schema';
+import { students, enrollments, learningModules, learningProgress, assessments, assessmentResults, learningReleases } from '@/db/schema';
 import { apiSuccess, apiError, getRequestSession, getCorrelationId, enforceRateLimit, DomainValidationError } from '@/lib/http/api';
-import { assertAuthenticated, assertMfaIfPrivileged } from '@/lib/security/rbac';
+import { assertAuthenticated, assertMfaIfPrivileged, assertPermission } from '@/lib/security/rbac';
 
 export async function GET(request: Request) {
   const correlationId = getCorrelationId(request);
@@ -12,12 +12,15 @@ export async function GET(request: Request) {
     const session = await getRequestSession(request);
     assertAuthenticated(session);
     assertMfaIfPrivileged(session);
+    assertPermission(session, 'learning:view');
     const db = getDb();
     const [student] = await db.select().from(students).where(and(eq(students.userId, session.sub), eq(students.tenantId, session.tenantId)));
     if (!student) throw new DomainValidationError('Student profile required.', 'STUDENT_REQUIRED', 403);
     const active = await db.select().from(enrollments).where(and(eq(enrollments.studentId, student.id), eq(enrollments.tenantId, session.tenantId), eq(enrollments.status, 'active')));
     const ids = [...new Set(active.map(e => e.programId))];
-    const modules = ids.length ? await db.select().from(learningModules).where(inArray(learningModules.programId, ids)).orderBy(asc(learningModules.sequenceOrder)) : [];
+    const allModules = ids.length ? await db.select().from(learningModules).where(inArray(learningModules.programId, ids)).orderBy(asc(learningModules.sequenceOrder)) : [];
+    const releases = await db.select().from(learningReleases);
+    const modules = allModules.filter(m => { const release = releases.find(r=>r.moduleId===m.id); return !release || active.some(e=>e.cohortId===release.cohortId); });
     const progress = await db.select().from(learningProgress).where(and(eq(learningProgress.studentId, student.id), eq(learningProgress.tenantId, session.tenantId)));
     const completed = new Set(progress.filter(p => p.status === 'completed').map(p => p.moduleId));
     const cohortIds = [...new Set(active.map(e => e.cohortId))];
@@ -39,6 +42,7 @@ export async function POST(request: Request) {
     const session = await getRequestSession(request);
     assertAuthenticated(session);
     assertMfaIfPrivileged(session);
+    assertPermission(session, 'learning:view');
     const parsed = progressInput.safeParse(await request.json());
     if (!parsed.success) throw new DomainValidationError('Invalid module.', 'INVALID_MODULE');
     const db = getDb();
@@ -48,6 +52,11 @@ export async function POST(request: Request) {
     if (!module || !['lesson', 'reading', 'video'].includes(module.contentType) || !module.contentBody?.trim()) throw new DomainValidationError('Self-attested completion is unavailable.', 'MODULE_NOT_ELIGIBLE', 403);
     const [enrollment] = await db.select().from(enrollments).where(and(eq(enrollments.studentId, student.id), eq(enrollments.tenantId, session.tenantId), eq(enrollments.programId, module.programId), eq(enrollments.status, 'active')));
     if (!enrollment) throw new DomainValidationError('Active enrollment required.', 'ENROLLMENT_REQUIRED', 403);
+    const [release] = await db.select().from(learningReleases).where(eq(learningReleases.moduleId,module.id));
+    if (release) {
+      const [eligible] = await db.select().from(enrollments).where(and(eq(enrollments.studentId,student.id),eq(enrollments.tenantId,session.tenantId),eq(enrollments.cohortId,release.cohortId),eq(enrollments.programId,module.programId),eq(enrollments.status,'active')));
+      if (!eligible) throw new DomainValidationError('Cohort release not available.', 'RELEASE_DENIED',403);
+    }
     if (module.prerequisiteModuleId) {
       const [previous] = await db.select().from(learningProgress).where(and(eq(learningProgress.tenantId, session.tenantId), eq(learningProgress.studentId, student.id), eq(learningProgress.moduleId, module.prerequisiteModuleId), eq(learningProgress.status, 'completed')));
       if (!previous) throw new DomainValidationError('Complete prerequisite first.', 'PREREQUISITE_REQUIRED', 409);
