@@ -4,7 +4,7 @@ export const questionsSchema=z.array(questionSchema).min(1).max(100).refine(q=>n
 export type Question=z.infer<typeof questionSchema>;
 export function publicQuestions(questions:Question[]){return questions.map(q=>({id:q.id,prompt:q.prompt,options:q.options}));}
 export function scoreExam(questions:Question[],answers:Record<string,number>):number {
- if(!questions.length || Object.keys(answers).length!==questions.length || questions.some(q=>!Number.isInteger(answers[q.id])||answers[q.id]<0||answers[q.id]>=q.options.length)) throw new Error('Complete all valid answers.');
+ if(!questions.length || Object.keys(answers).length!==questions.length || questions.some(q=>{const answer=answers[q.id];return answer===undefined||!Number.isInteger(answer)||answer<0||answer>=q.options.length;})) throw new Error('Complete all valid answers.');
  return Math.round(100*questions.filter(q=>answers[q.id]===q.correctIndex).length/questions.length);
 }
 export function isOpen(opens:Date,closes:Date,now:Date){return now>=opens && now<closes;}
