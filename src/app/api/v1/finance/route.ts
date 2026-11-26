@@ -63,7 +63,7 @@ export async function GET(request: Request) {
         session.isHeadquarters
           ? db.select().from(journalEntries).orderBy(desc(journalEntries.createdAt))
           : db.select().from(journalEntries).where(eq(journalEntries.tenantId, session.tenantId)),
-        db.select().from(journalLines),
+        session.isHeadquarters ? db.select().from(journalLines) : db.select({ id: journalLines.id, journalEntryId: journalLines.journalEntryId, accountCode: journalLines.accountCode, costCenterId: journalLines.costCenterId, debitAmount: journalLines.debitAmount, creditAmount: journalLines.creditAmount, memo: journalLines.memo }).from(journalLines).innerJoin(journalEntries, eq(journalLines.journalEntryId, journalEntries.id)).where(eq(journalEntries.tenantId, session.tenantId)),
         session.isHeadquarters
           ? db.select().from(integrationOutbox).orderBy(desc(integrationOutbox.createdAt))
           : db
@@ -175,7 +175,7 @@ export async function POST(request: Request) {
         assertPermission(session, 'finance:post');
         const [inv] = await db.select().from(invoices).where(eq(invoices.id, data.invoiceId));
         if (!inv) throw new DomainValidationError('Invoice not found.', 'INVOICE_NOT_FOUND');
-        assertTenantAccess(session, inv.tenantId, { allowHqReadConsolidation: true });
+        assertTenantAccess(session, inv.tenantId);
         const result = await recordTuitionPaymentAndActivateEnrollment(db, {
           invoiceId: data.invoiceId,
           amount: data.amount,
@@ -191,6 +191,9 @@ export async function POST(request: Request) {
       case 'process_refund': {
         assertPermission(session, 'refund:approve');
         assertFinanceApprovalAuthority(session, data.refundAmount);
+        const [invoice] = await db.select().from(invoices).where(eq(invoices.id, data.invoiceId));
+        if (!invoice) throw new DomainValidationError('Invoice not found.', 'INVOICE_NOT_FOUND', 404);
+        assertTenantAccess(session, invoice.tenantId);
         const result = await processStudentRefund(db, {
           invoiceId: data.invoiceId,
           refundAmount: data.refundAmount,

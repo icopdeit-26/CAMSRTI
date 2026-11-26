@@ -436,6 +436,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
 
           <div className="bg-white rounded-xl border border-slate-200 p-6">
             <h3 className="font-bold text-sm text-[#2B124C] mb-3">Active & Historical Lab Sessions</h3>
+            <button type="button" onClick={()=>void postAction("/api/v1/cyberlab/sessions",{action:"expire_local_sessions"})} className="mb-3 rounded border px-3 py-2 text-xs">Reconcile expired local reservations</button>
             <div className="space-y-2">
               {((data.sessions as Array<Record<string, unknown>>) ?? []).map((s) => (
                 <div key={String(s.id)} className="flex items-center justify-between border border-slate-100 rounded-lg p-3 text-xs">
@@ -538,6 +539,10 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       {portalKey === 'student_learning' && (
         <div className="space-y-4">
           <h3 className="font-bold text-lg text-[#2B124C]">My Learning Modules</h3>
+          <section className="bg-white rounded-xl border p-5">
+            <h4 className="font-bold">My Assessments & Results</h4>
+            {((data.assessments as Array<{id:string;title:string;assessmentType:string;scheduledAt:string|null;maxScore:string;result:{score:string;passed:boolean;feedback:string|null}|null}>) ?? []).map(a => <article key={a.id} className="border-b py-3 text-sm"><strong>{a.title}</strong><p>{a.assessmentType} · {a.scheduledAt ? new Date(a.scheduledAt).toLocaleString() : 'Schedule pending'}</p><p>{a.result ? `${a.result.score}/${a.maxScore} · ${a.result.passed?'Passed':'Not passed'}` : 'Not graded'}</p>{a.result?.feedback && <p>{a.result.feedback}</p>}</article>)}
+          </section>
           {((data.modules as Array<{ id: string; title: string; contentType: string; estimatedMinutes: number; unlocked: boolean; contentBody: string | null; progressPct: number }>) ?? []).map(m => (
             <article key={m.id} className="bg-white rounded-xl border border-slate-200 p-5">
               <h4 className="font-bold">{m.title}</h4>

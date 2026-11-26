@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { eq, desc, and } from 'drizzle-orm';
+import { eq, desc, and, inArray, lte } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { labTemplates, labSessions, students, enrollments } from '@/db/schema';
 import {
@@ -31,14 +31,10 @@ export async function GET(request: Request) {
 
     const db = getDb();
     const templates = await db.select().from(labTemplates).where(eq(labTemplates.isActive, true));
-    const eligibleStudents = await db.select({ id: students.id, fullName: students.fullName }).from(students).where(eq(students.tenantId, session.tenantId));
-    const sessions = session.isHeadquarters
-      ? await db.select().from(labSessions).orderBy(desc(labSessions.startedAt))
-      : await db
-          .select()
-          .from(labSessions)
-          .where(eq(labSessions.tenantId, session.tenantId))
-          .orderBy(desc(labSessions.startedAt));
+    const operator = ['super_admin','lab_administrator','lab_instructor','lead_trainer','security_administrator'].includes(session.roleCode);
+    const eligibleStudents = operator ? await db.select({ id: students.id, fullName: students.fullName }).from(students).where(eq(students.tenantId, session.tenantId)) : [];
+    const [ownStudent] = operator ? [] : await db.select({ id: students.id }).from(students).where(and(eq(students.tenantId, session.tenantId), eq(students.userId, session.sub)));
+    const sessions = operator || ownStudent ? await db.select().from(labSessions).where(and(eq(labSessions.tenantId, session.tenantId), operator ? undefined : eq(labSessions.studentId, ownStudent!.id))).orderBy(desc(labSessions.startedAt)).limit(200) : [];
 
     // Strip ephemeralTokenHash before returning
     const safeSessions = sessions.map(({ ephemeralTokenHash: _h, ...rest }) => rest);
@@ -57,6 +53,7 @@ const labActionSchema = z.discriminatedUnion('action', [
     cohortId: z.string().uuid().optional(),
     durationMinutes: z.number().int().min(15).max(240).optional(),
   }),
+  z.object({ action: z.literal('expire_local_sessions') }),
   z.object({
     action: z.literal('emergency_shutdown'),
     sessionId: z.string().uuid(),
@@ -79,6 +76,11 @@ export async function POST(request: Request) {
     }
 
     const db = getDb();
+    if (parsed.data.action === 'expire_local_sessions') {
+      assertPermission(session, 'cyberlab:shutdown');
+      const expired = await db.update(labSessions).set({ status: 'expired', terminatedAt: new Date(), terminationReason: 'Local control-plane expiry' }).where(and(eq(labSessions.tenantId, session.tenantId), inArray(labSessions.status, ['reserved','active','provisioned']), lte(labSessions.expiresAt, new Date()))).returning({ id: labSessions.id });
+      return apiSuccess({ expired: expired.length, remoteShutdownVerified: false }, 200, corrId);
+    }
     if (parsed.data.action === 'provision') {
       assertPermission(session, 'cyberlab:provision');
       const studentId = parsed.data.studentId;
@@ -115,7 +117,8 @@ export async function POST(request: Request) {
       actorUserId: session.sub,
       actorRole: session.roleCode,
     });
-    return apiSuccess(updated, 200, corrId);
+    const { ephemeralTokenHash: _h, ...safe } = updated!;
+    return apiSuccess(safe, 200, corrId);
   } catch (err) {
     return apiError(err, corrId);
   }

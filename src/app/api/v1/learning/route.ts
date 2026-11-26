@@ -1,7 +1,7 @@
 import { and, eq, asc, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '@/db/client';
-import { students, enrollments, learningModules, learningProgress } from '@/db/schema';
+import { students, enrollments, learningModules, learningProgress, assessments, assessmentResults } from '@/db/schema';
 import { apiSuccess, apiError, getRequestSession, getCorrelationId, enforceRateLimit, DomainValidationError } from '@/lib/http/api';
 import { assertAuthenticated, assertMfaIfPrivileged } from '@/lib/security/rbac';
 
@@ -20,7 +20,11 @@ export async function GET(request: Request) {
     const modules = ids.length ? await db.select().from(learningModules).where(inArray(learningModules.programId, ids)).orderBy(asc(learningModules.sequenceOrder)) : [];
     const progress = await db.select().from(learningProgress).where(and(eq(learningProgress.studentId, student.id), eq(learningProgress.tenantId, session.tenantId)));
     const completed = new Set(progress.filter(p => p.status === 'completed').map(p => p.moduleId));
-    return apiSuccess({ modules: modules.map(m => {
+    const cohortIds = [...new Set(active.map(e => e.cohortId))];
+    const exams = cohortIds.length ? await db.select({ id: assessments.id, title: assessments.title, assessmentType: assessments.assessmentType, scheduledAt: assessments.scheduledAt, maxScore: assessments.maxScore, passingScore: assessments.passingScore }).from(assessments).where(and(eq(assessments.tenantId, session.tenantId), inArray(assessments.cohortId, cohortIds))) : [];
+    const examIds = exams.map(e => e.id);
+    const results = examIds.length ? await db.select({ assessmentId: assessmentResults.assessmentId, score: assessmentResults.score, passed: assessmentResults.passed, feedback: assessmentResults.feedback }).from(assessmentResults).where(and(eq(assessmentResults.tenantId, session.tenantId), eq(assessmentResults.studentId, student.id), inArray(assessmentResults.assessmentId, examIds))) : [];
+    return apiSuccess({ assessments: exams.map(e => ({...e, result: results.find(r => r.assessmentId === e.id) ?? null})), modules: modules.map(m => {
       const unlocked = !m.prerequisiteModuleId || completed.has(m.prerequisiteModuleId);
       return { id: m.id, title: m.title, moduleCode: m.moduleCode, contentType: m.contentType, estimatedMinutes: m.estimatedMinutes, unlocked, contentBody: unlocked ? m.contentBody : null, progressPct: progress.find(p => p.moduleId === m.id)?.progressPct ?? 0 };
     }) }, 200, correlationId);

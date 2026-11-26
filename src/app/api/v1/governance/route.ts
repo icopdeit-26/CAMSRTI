@@ -28,6 +28,7 @@ export async function GET(request: Request) {
     assertMfaIfPrivileged(session);
     assertPermission(session, 'governance:audit');
 
+    if (!session.isHeadquarters || !session.mfaVerified) throw new DomainValidationError('HQ audit scope required.', 'AUDIT_SCOPE_DENIED', 403);
     const db = getDb();
     const [audits, chainStatus, flags, findings, roleList] = await Promise.all([
       db.select().from(auditEvents).orderBy(desc(auditEvents.sequenceNumber)).limit(50),
