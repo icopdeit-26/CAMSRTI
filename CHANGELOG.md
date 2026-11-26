@@ -1,0 +1,10 @@
+# Changelog
+
+## [0.1.0] - 2026-11-26
+
+### Added
+- **P01–P03 Foundation:** Next.js 16 + TypeScript strict modular monolith, Drizzle PostgreSQL schema (61 tables), SQL migration `drizzle/0000_initial_enterprise_schema.sql`, idempotent seed (`src/db/seed-data.ts`), RTI visual identity (`#2B124C`, `#111827`, `#7047EB`, `#F2A640`), public website (`/`, `/programs`, `/register`, `/verify`), and 12-Portal shell (`/login`, `/portal`, `/portal/[portalKey]`).
+- **P02 Security & Tenancy:** Centralized JWT/cookie auth, TOTP MFA for privileged roles, 31 RBAC roles, Segregation of Duties blocking Technical Super Admin from financial approvals, field-level PII redaction for trainer bank/NPWP data, and tamper-evident SHA-256 hash-chained `audit_events`.
+- **P04–P11 Partner, CRM, Academic & Trainer Engines:** Partner onboarding & tenant provisioning (`onboardRegionalPartner`), lead deduplication & scoring (`registerLeadWithDedup`), admission-to-enrollment & invoice generation (`convertAdmissionToEnrollment`), double-booking & cert-expiry-safe trainer assignment (`assignTrainerToCohort`), rate card immutable snapshots, mandays engine (`calculateTrainerMandays`), immutable Trainer Credits ledger + reversal (`trainerCreditLedger`), Trainer Fee calculation + Team Pool rounding reconciliation (`allocateTeamFeePool`), and idempotent Trainer Payments (`recordTrainerPayment`).
+- **P12–P19 Lab, Finance, Graduation & Governance:** Isolated Cyber Lab control plane with ephemeral SHA-256-hashed tokens and emergency shutdown (`provisionLabSession`, `emergencyShutdownLabSession`), Pricing & Break-Even simulator (`simulateProgramPricing`), Class P&L (`calculateClassProfitability`), balanced subledger journals (`postBalancedJournalEntry`), RTICore Finance outbox (`integrationOutbox`), Graduation & RTI certificate registry (`issueGraduationCertificate`), public verification (`verifyCertificatePublic`), and Human-in-the-Loop AI advisory (`generateAiAdvisory`).
+- **CI/CD & Deployment:** GitHub Actions workflow (`.github/workflows/ci.yml`), `Dockerfile`, `docker-compose.yml`, and full enterprise documentation under `docs/`.

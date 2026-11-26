@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+:root {
+  --rti-deep-purple: #2B124C;
+  --rti-midnight-navy: #111827;
+  --rti-cyber-violet: #7047EB;
+  --rti-orange-gold: #F2A640;
+  --rti-silver-grey: #C0C0C0;
+  --rti-soft-bg: #F8FAFC;
+  --rti-white: #FFFFFF;
+}
+
+body {
+  background-color: var(--rti-soft-bg);
+  color: var(--rti-midnight-navy);
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}

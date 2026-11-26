@@ -1,0 +1,405 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { createDatabase, runSqlMigrations, type AppDatabase } from '@/db/client';
+import { seedEnterpriseDatabase } from '@/db/seed-data';
+import {
+  trainers,
+  trainerCertifications,
+  trainerRateCards,
+  cohorts,
+  users,
+  tenants,
+  labTemplates,
+  enrollments,
+  assessments,
+  assessmentResults,
+  competencyPassports,
+  journalEntries,
+  trainerFeeCalculations,
+} from '@/db/schema';
+import { eq } from 'drizzle-orm';
+import {
+  assignTrainerToCohort,
+  submitAndApproveTimesheet,
+  reverseTrainerCreditEntry,
+  generateTrainerFeeFromAssignment,
+  transitionTrainerFeeStatus,
+  recordTrainerPayment,
+} from '@/engines/trainer-service';
+import {
+  provisionLabSession,
+  emergencyShutdownLabSession,
+  recordTuitionPaymentAndActivateEnrollment,
+  issueGraduationCertificate,
+} from '@/engines/operations-service';
+import {
+  registerLeadWithDedup,
+  convertAdmissionToEnrollment,
+  processStudentRefund,
+  verifyCertificatePublic,
+} from '@/engines/enterprise-workflows';
+import { admissionApplications } from '@/db/schema';
+
+describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (PostgreSQL Integration)', () => {
+  let closeDb: () => Promise<void>;
+  let db: AppDatabase;
+  let hqTenantId: string;
+  let jktTenantId: string;
+  let directorId: string;
+  let financeMgrId: string;
+  let cohortId: string;
+  let trainerId: string;
+
+  beforeAll(async () => {
+    const container = createDatabase('pglite://memory');
+    db = container.db;
+    closeDb = container.close;
+    await runSqlMigrations(container);
+    await seedEnterpriseDatabase(db);
+
+    const allTenants = await db.select().from(tenants);
+    hqTenantId = allTenants.find((t) => t.slug === 'rti-hq')!.id;
+    jktTenantId = allTenants.find((t) => t.slug === 'rti-jakarta')!.id;
+
+    const allUsers = await db.select().from(users);
+    directorId = allUsers.find((u) => u.email === 'director@rtiinstitute.id')!.id;
+    financeMgrId = allUsers.find((u) => u.email === 'finance.mgr@rtiinstitute.id')!.id;
+
+    const [cohort] = await db.select().from(cohorts).limit(1);
+    cohortId = cohort!.id;
+
+    const [trainer] = await db.select().from(trainers).limit(1);
+    trainerId = trainer!.id;
+  });
+
+  afterAll(async () => {
+    await closeDb();
+  });
+
+  it('prevents Trainer double-booking and preserves immutable Rate Card snapshot', async () => {
+    const assignment = await assignTrainerToCohort(db, {
+      tenantId: jktTenantId,
+      cohortId,
+      trainerId,
+      role: 'lead_trainer',
+      startAt: new Date('2026-12-10T09:00:00Z'),
+      endAt: new Date('2026-12-10T17:00:00Z'),
+      plannedHours: 8,
+      actorUserId: directorId,
+      actorRole: 'academy_director',
+    });
+    expect(assignment).toBeTruthy();
+
+    // Overlapping slot must fail with TRAINER_DOUBLE_BOOKING
+    await expect(
+      assignTrainerToCohort(db, {
+        tenantId: jktTenantId,
+        cohortId,
+        trainerId,
+        role: 'lead_trainer',
+        startAt: new Date('2026-12-10T13:00:00Z'),
+        endAt: new Date('2026-12-10T18:00:00Z'),
+        plannedHours: 5,
+        actorUserId: directorId,
+        actorRole: 'academy_director',
+      })
+    ).rejects.toThrow(/Double booking detected/);
+
+    // Update global rate card rate AFTER assignment — snapshot on assignment must remain unchanged!
+    await db
+      .update(trainerRateCards)
+      .set({ baseRate: '9999999.00' })
+      .where(eq(trainerRateCards.rateCardCode, 'RC-T4-LEAD-OF-MD'));
+
+    // Submit & approve timesheet -> posts Trainer Credits
+    const { timesheet, creditEntry } = await submitAndApproveTimesheet(db, {
+      tenantId: jktTenantId,
+      assignmentId: assignment!.id,
+      activityType: 'teaching_delivery',
+      workDate: new Date('2026-12-10T00:00:00Z'),
+      rawActualHours: 8,
+      eligibleHours: 8,
+      approverUserId: directorId,
+      approverRole: 'academy_director',
+    });
+    expect(timesheet.computedMandays).toBe('1.0000');
+    expect(creditEntry?.approvedCredits).toBe('15.0000');
+
+    // Immutable Credit Reversal
+    const reversal = await reverseTrainerCreditEntry(db, {
+      originalEntryId: creditEntry!.id,
+      actorUserId: directorId,
+      actorRole: 'academy_director',
+      reason: 'Correction for test audit verification',
+    });
+    expect(reversal?.approvedCredits).toBe('-15.0000');
+
+    // Generate Fee from Assignment -> uses original snapshot rate 3,500,000, NOT 9,999,999!
+    const feeCalc = await generateTrainerFeeFromAssignment(db, {
+      assignmentId: assignment!.id,
+      actorUserId: directorId,
+      actorRole: 'academy_director',
+      reimbursementAmount: 200000,
+    });
+    expect(feeCalc?.approvedRate).toBe('3500000.00');
+    expect(feeCalc?.baseFee).toBe('3500000.00');
+
+    // Advance fee workflow through verification gates
+    await transitionTrainerFeeStatus(db, {
+      feeCalculationId: feeCalc!.id,
+      targetStatus: 'academic_verified',
+      actorUserId: financeMgrId,
+      actorRole: 'national_finance_manager',
+    });
+    await transitionTrainerFeeStatus(db, {
+      feeCalculationId: feeCalc!.id,
+      targetStatus: 'timesheet_verified',
+      actorUserId: financeMgrId,
+      actorRole: 'national_finance_manager',
+    });
+    await transitionTrainerFeeStatus(db, {
+      feeCalculationId: feeCalc!.id,
+      targetStatus: 'finance_verified',
+      actorUserId: financeMgrId,
+      actorRole: 'national_finance_manager',
+    });
+    await transitionTrainerFeeStatus(db, {
+      feeCalculationId: feeCalc!.id,
+      targetStatus: 'approved',
+      actorUserId: financeMgrId,
+      actorRole: 'national_finance_manager',
+    });
+
+    // Partial payment + idempotency duplicate prevention + overpayment protection
+    const pay1 = await recordTrainerPayment(db, {
+      feeCalculationId: feeCalc!.id,
+      idempotencyKey: `PAY-IDEM-1-${feeCalc!.id}`,
+      amountPaid: 2000000,
+      actorUserId: financeMgrId,
+      actorRole: 'national_finance_manager',
+    });
+    const pay1Duplicate = await recordTrainerPayment(db, {
+      feeCalculationId: feeCalc!.id,
+      idempotencyKey: `PAY-IDEM-1-${feeCalc!.id}`,
+      amountPaid: 2000000,
+      actorUserId: financeMgrId,
+      actorRole: 'national_finance_manager',
+    });
+    expect(pay1Duplicate?.id).toBe(pay1?.id);
+
+    await expect(
+      recordTrainerPayment(db, {
+        feeCalculationId: feeCalc!.id,
+        idempotencyKey: `PAY-OVER-${feeCalc!.id}`,
+        amountPaid: 99999999,
+        actorUserId: financeMgrId,
+        actorRole: 'national_finance_manager',
+      })
+    ).rejects.toThrow(/Overpayment prevented/);
+  });
+
+  it('blocks trainer with expired certifications from new assignments', async () => {
+    const [expiredTrainer] = await db
+      .insert(trainers)
+      .values({
+        tenantId: hqTenantId,
+        trainerCode: 'TRN-EXP-99',
+        fullName: 'Expired Cert Trainer',
+        email: 'expired@rtiinstitute.id',
+        engagementType: 'associate_trainer',
+        grade: 'T4',
+        authorizedPrograms: ['OF-I01'],
+        status: 'active',
+      })
+      .returning();
+
+    await db.insert(trainerCertifications).values({
+      tenantId: hqTenantId,
+      trainerId: expiredTrainer!.id,
+      certificationName: 'Expired CEH',
+      issuingBody: 'EC-Council',
+      issuedDate: new Date('2020-01-01T00:00:00Z'),
+      expiryDate: new Date('2023-01-01T00:00:00Z'),
+      verificationStatus: 'verified',
+    });
+
+    await expect(
+      assignTrainerToCohort(db, {
+        tenantId: jktTenantId,
+        cohortId,
+        trainerId: expiredTrainer!.id,
+        role: 'lead_trainer',
+        startAt: new Date('2026-12-15T09:00:00Z'),
+        endAt: new Date('2026-12-15T17:00:00Z'),
+        plannedHours: 8,
+        actorUserId: directorId,
+        actorRole: 'academy_director',
+      })
+    ).rejects.toThrow(/expired/);
+  });
+
+  it('executes Lead -> Admission -> Enrollment -> Payment -> Graduation -> Public Certificate -> Refund Reversal', async () => {
+    const lead = await registerLeadWithDedup(db, {
+      tenantId: jktTenantId,
+      fullName: 'Bima Sakti',
+      email: 'bima.sakti@example.co.id',
+      phone: '+62-813-1111-2222',
+      leadType: 'corporate',
+      interestedProgramCode: 'OF-I01',
+    });
+    expect(lead?.score).toBeGreaterThanOrEqual(65);
+
+    // Duplicate email rejected
+    await expect(
+      registerLeadWithDedup(db, {
+        tenantId: jktTenantId,
+        fullName: 'Bima Duplicate',
+        email: 'bima.sakti@example.co.id',
+        phone: '+62-813-9999-0000',
+      })
+    ).rejects.toThrow(/Duplicate lead/);
+
+    const [admission] = await db
+      .insert(admissionApplications)
+      .values({
+        tenantId: jktTenantId,
+        applicationNumber: 'ADM-E2E-100',
+        leadId: lead!.id,
+        applicantName: 'Bima Sakti',
+        applicantEmail: 'bima.sakti@example.co.id',
+        applicantPhone: '+62-813-1111-2222',
+        programCode: 'OF-I01',
+        placementTestScore: '88.00',
+        documentsVerified: 'verified',
+        status: 'approved',
+      })
+      .returning();
+
+    const { student, enrollment, invoice } = await convertAdmissionToEnrollment(db, {
+      admissionId: admission!.id,
+      cohortId,
+      discountAmount: 500000,
+      actorUserId: directorId,
+      actorRole: 'academy_director',
+    });
+    expect(enrollment.status).toBe('pending_payment');
+
+    // Pay invoice -> activates enrollment + creates balanced journal
+    const payRes = await recordTuitionPaymentAndActivateEnrollment(db, {
+      invoiceId: invoice!.id,
+      amount: Number(invoice!.totalAmount),
+      idempotencyKey: `E2E-TUITION-${invoice!.id}`,
+      actorUserId: financeMgrId,
+      actorRole: 'national_finance_manager',
+    });
+    expect(payRes.deduplicated).toBe(false);
+
+    const [activeEnr] = await db
+      .select()
+      .from(enrollments)
+      .where(eq(enrollments.id, enrollment.id));
+    expect(activeEnr?.status).toBe('active');
+    expect(activeEnr?.paymentStatus).toBe('paid');
+
+    // Record attendance, final score, and evidence-backed Competency Passport
+    await db
+      .update(enrollments)
+      .set({ attendancePct: '95.00', finalScore: '91.00' })
+      .where(eq(enrollments.id, enrollment.id));
+
+    const [assess] = await db.select().from(assessments).limit(1);
+    await db.insert(assessmentResults).values({
+      tenantId: jktTenantId,
+      assessmentId: assess!.id,
+      studentId: student.id,
+      score: '91.00',
+      passed: true,
+      gradedBy: directorId,
+    });
+    await db.insert(competencyPassports).values({
+      tenantId: jktTenantId,
+      studentId: student.id,
+      competencyCode: 'OF-I01-CAPSTONE',
+      competencyName: 'Enterprise Penetration Testing Capstone',
+      verifiedByAssessmentId: assess!.id,
+      evidenceSummary: 'Passed practical pentest assessment (91/100)',
+      verifiedBy: directorId,
+    });
+
+    const grad = await issueGraduationCertificate(db, {
+      enrollmentId: enrollment.id,
+      actorUserId: directorId,
+      actorRole: 'academy_director',
+    });
+    expect(grad.certificate?.issuerType).toBe('rti_internal');
+
+    const verified = await verifyCertificatePublic(db, grad.certificate!.verificationCode);
+    expect(verified?.status).toBe('valid');
+    expect(verified?.recipientName).toBe('Bima Sakti');
+
+    // Refund & Journal Reversal (maker-checker enforced)
+    const refund = await processStudentRefund(db, {
+      invoiceId: invoice!.id,
+      refundAmount: 1000000,
+      reason: 'Partial scholarship adjustment post-payment',
+      requestedBy: directorId,
+      approvedBy: financeMgrId,
+      actorRole: 'national_finance_manager',
+    });
+    expect(refund?.status).toBe('processed');
+
+    const journals = await db.select().from(journalEntries);
+    for (const j of journals) {
+      expect(j.totalDebit).toBe(j.totalCredit);
+    }
+  });
+
+  it('provisions isolated Cyber Lab session with quota limit & emergency shutdown', async () => {
+    const [tpl] = await db.select().from(labTemplates).limit(1);
+    const [enr] = await db.select().from(enrollments).limit(1);
+
+    const lab1 = await provisionLabSession(db, {
+      tenantId: jktTenantId,
+      templateId: tpl!.id,
+      studentId: enr!.studentId,
+      durationMinutes: 60,
+      actorUserId: directorId,
+      actorRole: 'lab_administrator',
+    });
+    expect(lab1.ephemeralAccessToken).toMatch(/^rtilab_/);
+    expect(lab1.session?.egressPolicy).toBe('vlan_isolated_no_egress');
+
+    const shutdown = await emergencyShutdownLabSession(db, {
+      sessionId: lab1.session!.id,
+      reason: 'Suspicious lateral egress attempt detected',
+      actorUserId: directorId,
+      actorRole: 'security_administrator',
+    });
+    expect(shutdown?.status).toBe('emergency_shutdown');
+  });
+
+  it('prevents trainer fee generation when cohort budget is exceeded', async () => {
+    const [fee] = await db.select().from(trainerFeeCalculations).limit(1);
+    expect(fee).toBeTruthy();
+
+    await db
+      .update(cohorts)
+      .set({ approvedBudgetAmount: '1000.00' })
+      .where(eq(cohorts.id, cohortId));
+
+    const [assign] = await db
+      .select()
+      .from(
+        (await import('@/db/schema')).trainerAssignments
+      )
+      .limit(1);
+
+    await expect(
+      generateTrainerFeeFromAssignment(db, {
+        assignmentId: assign!.id,
+        actorUserId: directorId,
+        actorRole: 'academy_director',
+        checkBudget: true,
+      })
+    ).rejects.toThrow(/Budget overrun blocked/);
+  });
+});

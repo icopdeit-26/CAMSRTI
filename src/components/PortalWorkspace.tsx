@@ -1,0 +1,641 @@
+'use client';
+
+import { useState, useEffect, useCallback } from 'react';
+import { formatIDR } from '@/lib/money';
+import type { SessionPayload } from '@/lib/security/auth';
+import { AlertCircle, CheckCircle2, ShieldAlert, Cpu, RefreshCw } from 'lucide-react';
+
+interface PortalWorkspaceProps {
+  portalKey: string;
+  session: SessionPayload;
+}
+
+export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
+  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<Record<string, unknown>>({});
+  const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
+
+  // Interactive form states
+  const [simStudents, setSimStudents] = useState(20);
+  const [simTuition, setSimTuition] = useState(16500000);
+  const [simTrainerFee, setSimTrainerFee] = useState(40000000);
+  const [simResult, setSimResult] = useState<Record<string, unknown> | null>(null);
+
+  const [poolAmount, setPoolAmount] = useState(10000000);
+  const [poolResult, setPoolResult] = useState<Array<{ trainerId: string; weight: string; allocatedAmount: string }> | null>(null);
+
+  const [leadName, setLeadName] = useState('');
+  const [leadEmail, setLeadEmail] = useState('');
+  const [leadPhone, setLeadPhone] = useState('');
+
+  const [partnerCode, setPartnerCode] = useState('');
+  const [partnerBrand, setPartnerBrand] = useState('');
+  const [partnerCity, setPartnerCity] = useState('Bandung');
+
+  const [labProvisionedToken, setLabProvisionedToken] = useState<string | null>(null);
+  const [aiAdvisory, setAiAdvisory] = useState<Record<string, unknown> | null>(null);
+
+  const getEndpoint = useCallback((key: string) => {
+    if (key === 'regional_partner') return '/api/v1/partners';
+    if (key === 'sales_marketing') return '/api/v1/leads';
+    if (key === 'admission_student') return '/api/v1/admissions';
+    if (key === 'academic_management') return '/api/v1/programs';
+    if (key === 'trainer_faculty' || key === 'trainer_manager') return '/api/v1/trainers';
+    if (key === 'cyber_lab_ops') return '/api/v1/cyberlab/sessions';
+    if (key === 'finance_settlement') return '/api/v1/finance';
+    if (key === 'career_alumni' || key === 'student_learning') return '/api/v1/graduation';
+    if (key === 'governance_admin') return '/api/v1/governance';
+    return '/api/v1/executive/kpis';
+  }, []);
+
+  const loadPortalData = useCallback(async () => {
+    setLoading(true);
+    setFeedback(null);
+    try {
+      const res = await fetch(getEndpoint(portalKey));
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        setFeedback({ type: 'err', msg: json.error?.message ?? 'Failed to load portal data.' });
+      } else {
+        setData(json.data ?? {});
+      }
+    } catch {
+      setFeedback({ type: 'err', msg: 'Network error fetching portal data.' });
+    } finally {
+      setLoading(false);
+    }
+  }, [getEndpoint, portalKey]);
+
+  useEffect(() => {
+    let active = true;
+    fetch(getEndpoint(portalKey))
+      .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
+      .then(({ ok, json }) => {
+        if (!active) return;
+        if (!ok || !json.ok) {
+          setFeedback({ type: 'err', msg: json.error?.message ?? 'Failed to load portal data.' });
+        } else {
+          setData(json.data ?? {});
+        }
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setFeedback({ type: 'err', msg: 'Network error fetching portal data.' });
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [getEndpoint, portalKey]);
+
+  async function postAction(url: string, body: Record<string, unknown>, onSuccess?: (d: unknown) => void) {
+    setFeedback(null);
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        setFeedback({ type: 'err', msg: json.error?.message ?? 'Action rejected.' });
+      } else {
+        setFeedback({ type: 'ok', msg: 'Operation completed and recorded in audit trail.' });
+        if (onSuccess) onSuccess(json.data);
+        await loadPortalData();
+      }
+    } catch {
+      setFeedback({ type: 'err', msg: 'Network error executing operation.' });
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="p-8 text-sm text-slate-500 flex items-center gap-2">
+        <RefreshCw className="h-4 w-4 animate-spin" /> Loading live enterprise data...
+      </div>
+    );
+  }
+
+  const businessKpis = (data.businessKpis as Record<string, string | number>) ?? {};
+  const academicKpis = (data.academicKpis as Record<string, string | number>) ?? {};
+  const trainerKpis = (data.trainerKpis as Record<string, string | number>) ?? {};
+
+  return (
+    <div className="space-y-6 max-w-7xl">
+      {feedback && (
+        <div
+          className={`rounded-xl p-4 text-sm flex items-center gap-3 border ${
+            feedback.type === 'ok'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+              : 'bg-red-50 border-red-200 text-red-900'
+          }`}
+        >
+          {feedback.type === 'ok' ? (
+            <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
+          ) : (
+            <AlertCircle className="h-5 w-5 text-red-600 shrink-0" />
+          )}
+          <span>{feedback.msg}</span>
+        </div>
+      )}
+
+      {/* 1. HQ Executive Dashboard */}
+      {portalKey === 'headquarters' && (
+        <div className="space-y-6">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <KpiCard label="Regional Partners" value={String(businessKpis.totalPartners ?? 0)} sub={`${businessKpis.activeOffices ?? 0} Active Offices`} />
+            <KpiCard label="Tuition Collected" value={formatIDR(businessKpis.totalCollected ?? 0)} sub={`Collection Rate ${businessKpis.collectionRatePct ?? 0}%`} />
+            <KpiCard label="Class Contribution Margin" value={`${businessKpis.contributionMarginPct ?? 0}%`} sub={`Contribution ${formatIDR(businessKpis.classContribution ?? 0)}`} />
+            <KpiCard label="Trainer Credits Net" value={String(trainerKpis.netTrainerCredits ?? '0.00')} sub={`Payable ${formatIDR(trainerKpis.outstandingTrainerPayable ?? 0)}`} />
+          </div>
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="bg-white rounded-xl border border-slate-200 p-6">
+              <h3 className="font-bold text-sm text-[#2B124C]">Academic & Lab Operations</h3>
+              <dl className="mt-4 space-y-2 text-sm">
+                <Row label="Active Students" value={String(academicKpis.activeStudents ?? 0)} />
+                <Row label="Active Cohorts" value={String(businessKpis.activeCohorts ?? 0)} />
+                <Row label="Issued RTI Certificates" value={String(academicKpis.issuedCertificates ?? 0)} />
+                <Row label="Active Isolated Cyber Labs" value={String(academicKpis.activeLabSessions ?? 0)} />
+              </dl>
+            </div>
+            <div className="bg-white rounded-xl border border-slate-200 p-6">
+              <h3 className="font-bold text-sm text-[#2B124C]">AI Academy Intelligence (Human-in-the-Loop)</h3>
+              <p className="text-xs text-slate-600 mt-1">
+                Advisory insights only — autonomous financial or graduation approvals are blocked by policy.
+              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  void postAction(
+                    '/api/v1/governance',
+                    { action: 'ai_advisory', topic: 'student_risk', context: { attendancePct: 74, score: 70 } },
+                    (res) => setAiAdvisory(res as Record<string, unknown>)
+                  )
+                }
+                className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#7047EB] text-white text-xs font-semibold"
+              >
+                <Cpu className="h-4 w-4" /> Run Student Risk Advisory
+              </button>
+              {aiAdvisory && (
+                <div className="mt-4 rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs space-y-1">
+                  <div className="font-bold text-[#2B124C]">{String(aiAdvisory.module)}</div>
+                  <div>{String(aiAdvisory.recommendation)}</div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 2. Regional Partner Portal */}
+      {portalKey === 'regional_partner' && (
+        <div className="space-y-6">
+          <div className="bg-white rounded-xl border border-slate-200 p-6">
+            <h3 className="font-bold text-base text-[#2B124C]">Regional Partners & Contracts</h3>
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead className="border-b border-slate-200 text-slate-500 uppercase">
+                  <tr>
+                    <th className="py-2 pr-4">Code</th>
+                    <th className="py-2 pr-4">Brand</th>
+                    <th className="py-2 pr-4">Territory</th>
+                    <th className="py-2 pr-4">Status</th>
+                    <th className="py-2">Scorecard</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {((data.partners as Array<Record<string, unknown>>) ?? []).map((p) => (
+                    <tr key={String(p.id)} className="border-b border-slate-100">
+                      <td className="py-2.5 pr-4 font-mono font-semibold">{String(p.partnerCode)}</td>
+                      <td className="py-2.5 pr-4">{String(p.brandName)}</td>
+                      <td className="py-2.5 pr-4">{String(p.regionalTerritory)}</td>
+                      <td className="py-2.5 pr-4">{String(p.onboardingStatus)}</td>
+                      <td className="py-2.5">{String(p.scorecardRating)} / 5.00</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {session.isHeadquarters && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void postAction('/api/v1/partners', {
+                  partnerCode,
+                  legalEntityName: `PT ${partnerBrand}`,
+                  brandName: partnerBrand,
+                  classifications: ['academic_delivery_partner', 'regional_representative'],
+                  regionalTerritory: partnerCity,
+                  regionCode: partnerCode.slice(0, 6).toUpperCase(),
+                  province: 'Jawa Barat',
+                  city: partnerCity,
+                  contactName: 'Partner Director',
+                  contactEmail: `contact@${partnerCode.toLowerCase()}.rtiacademy.id`,
+                  revenueShareScheme: 'eligible_net_collection_pct',
+                  revenueShareRate: 20,
+                });
+              }}
+              className="bg-white rounded-xl border border-slate-200 p-6 space-y-4"
+            >
+              <h3 className="font-bold text-sm text-[#2B124C]">Onboard New Regional Partner (HQ Only)</h3>
+              <div className="grid md:grid-cols-3 gap-3">
+                <input required value={partnerCode} onChange={(e) => setPartnerCode(e.target.value)} placeholder="Partner Code (e.g. PRT-BDG-01)" className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+                <input required value={partnerBrand} onChange={(e) => setPartnerBrand(e.target.value)} placeholder="Brand Name" className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+                <input required value={partnerCity} onChange={(e) => setPartnerCity(e.target.value)} placeholder="City" className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+              </div>
+              <button type="submit" className="px-4 py-2 rounded-lg bg-[#7047EB] text-white text-xs font-semibold">
+                Activate Partner & Provision Tenant
+              </button>
+            </form>
+          )}
+        </div>
+      )}
+
+      {/* 3. Sales & Marketing Portal */}
+      {portalKey === 'sales_marketing' && (
+        <div className="space-y-6">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void postAction('/api/v1/leads', {
+                fullName: leadName,
+                email: leadEmail,
+                phone: leadPhone,
+                interestedProgramCode: 'OF-I01',
+                source: 'sales_portal',
+              });
+            }}
+            className="bg-white rounded-xl border border-slate-200 p-6 space-y-3"
+          >
+            <h3 className="font-bold text-sm text-[#2B124C]">Register Lead (Duplicate Detection & Scoring)</h3>
+            <div className="grid md:grid-cols-3 gap-3">
+              <input required value={leadName} onChange={(e) => setLeadName(e.target.value)} placeholder="Prospect Full Name" className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+              <input required type="email" value={leadEmail} onChange={(e) => setLeadEmail(e.target.value)} placeholder="Email" className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+              <input required value={leadPhone} onChange={(e) => setLeadPhone(e.target.value)} placeholder="Phone" className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+            </div>
+            <button type="submit" className="px-4 py-2 rounded-lg bg-[#7047EB] text-white text-xs font-semibold">
+              Register & Score Lead
+            </button>
+          </form>
+
+          <DataTable
+            title="CRM Leads Pipeline"
+            columns={['leadCode', 'fullName', 'email', 'interestedProgramCode', 'score', 'stage']}
+            rows={(data.leads as Array<Record<string, unknown>>) ?? []}
+          />
+        </div>
+      )}
+
+      {/* 4. Admission & Student Admin Portal */}
+      {portalKey === 'admission_student' && (
+        <div className="space-y-6">
+          <DataTable
+            title="Admission Applications"
+            columns={['applicationNumber', 'applicantName', 'programCode', 'placementTestScore', 'status']}
+            rows={(data.applications as Array<Record<string, unknown>>) ?? []}
+          />
+          <DataTable
+            title="Active Enrollments"
+            columns={['enrollmentCode', 'netTuition', 'paymentStatus', 'status', 'attendancePct', 'finalScore']}
+            rows={(data.enrollments as Array<Record<string, unknown>>) ?? []}
+          />
+        </div>
+      )}
+
+      {/* 5. Academic Management Portal */}
+      {portalKey === 'academic_management' && (
+        <div className="space-y-6">
+          <DataTable
+            title="Program Catalog (Versioned)"
+            columns={['code', 'name', 'currentVersion', 'durationWeeks', 'academicCredits', 'tuitionFee']}
+            rows={(data.programs as Array<Record<string, unknown>>) ?? []}
+          />
+          <DataTable
+            title="Active Cohorts"
+            columns={['cohortCode', 'name', 'deliveryMethod', 'maxCapacity', 'approvedBudgetAmount', 'status']}
+            rows={(data.cohorts as Array<Record<string, unknown>>) ?? []}
+          />
+        </div>
+      )}
+
+      {/* 6 & 7. Trainer & Faculty Portals */}
+      {(portalKey === 'trainer_faculty' || portalKey === 'trainer_manager') && (
+        <div className="space-y-6">
+          <DataTable
+            title="Faculty Directory (Sensitive Bank/NPWP Redacted for Unauthorized Roles)"
+            columns={['trainerCode', 'fullName', 'grade', 'engagementType', 'bankAccountNumber', 'status']}
+            rows={(data.trainers as Array<Record<string, unknown>>) ?? []}
+          />
+          <DataTable
+            title="Immutable Trainer Credits Ledger"
+            columns={['entryType', 'creditCategory', 'activityQuantity', 'creditWeight', 'multiplier', 'approvedCredits']}
+            rows={(data.creditLedger as Array<Record<string, unknown>>) ?? []}
+          />
+          <DataTable
+            title="Trainer Fee Calculations & Approval Workflow"
+            columns={['calculationNumber', 'compensationModel', 'grossFee', 'withholdingTax', 'netPayable', 'status']}
+            rows={(data.feeCalculations as Array<Record<string, unknown>>) ?? []}
+          />
+
+          <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-3">
+            <h3 className="font-bold text-sm text-[#2B124C]">Team Fee Pool Allocation Simulator (Zero Rounding Drift)</h3>
+            <div className="flex items-center gap-3">
+              <input
+                type="number"
+                value={poolAmount}
+                onChange={(e) => setPoolAmount(Number(e.target.value))}
+                className="rounded-lg border border-slate-300 px-3 py-2 text-xs w-48"
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  void postAction(
+                    '/api/v1/trainers/actions',
+                    {
+                      action: 'allocate_team_pool',
+                      approvedTeamFeePool: poolAmount,
+                      members: [
+                        { trainerId: 'Lead Trainer (50%)', weight: 50 },
+                        { trainerId: 'Co-Trainer (30%)', weight: 30 },
+                        { trainerId: 'Lab Instructor (20%)', weight: 20 },
+                      ],
+                    },
+                    (res) => setPoolResult((res as { allocation: Array<{ trainerId: string; weight: string; allocatedAmount: string }> }).allocation)
+                  )
+                }
+                className="px-4 py-2 rounded-lg bg-[#7047EB] text-white text-xs font-semibold"
+              >
+                Simulate Pool Split
+              </button>
+            </div>
+            {poolResult && (
+              <div className="grid md:grid-cols-3 gap-3 pt-2">
+                {poolResult.map((r) => (
+                  <div key={r.trainerId} className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs">
+                    <div className="font-semibold">{r.trainerId}</div>
+                    <div className="text-[#2B124C] font-bold mt-1">{formatIDR(r.allocatedAmount)}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 8. Cyber Lab Operations Portal */}
+      {portalKey === 'cyber_lab_ops' && (
+        <div className="space-y-6">
+          {labProvisionedToken && (
+            <div className="rounded-xl bg-[#2B124C] text-white p-4 text-xs space-y-1">
+              <div className="font-bold text-[#F2A640]">Ephemeral Lab Access Token Issued (Shown Once, Stored as SHA-256 Hash Only)</div>
+              <div className="font-mono break-all">{labProvisionedToken}</div>
+            </div>
+          )}
+
+          <div className="bg-white rounded-xl border border-slate-200 p-6">
+            <h3 className="font-bold text-sm text-[#2B124C]">Isolated Cyber Range Templates</h3>
+            <div className="mt-4 grid md:grid-cols-3 gap-4">
+              {((data.templates as Array<Record<string, unknown>>) ?? []).map((tpl) => (
+                <div key={String(tpl.id)} className="rounded-lg border border-slate-200 p-4 space-y-2">
+                  <div className="font-mono text-xs font-bold text-[#7047EB]">{String(tpl.templateCode)}</div>
+                  <div className="font-bold text-sm">{String(tpl.name)}</div>
+                  <div className="text-xs text-slate-500">Isolation: {String(tpl.isolationProfile)}</div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void postAction(
+                        '/api/v1/cyberlab/sessions',
+                        { action: 'provision', templateId: tpl.id, durationMinutes: 60 },
+                        (res) => setLabProvisionedToken((res as { ephemeralAccessToken: string }).ephemeralAccessToken)
+                      )
+                    }
+                    className="w-full py-2 rounded-lg bg-[#2B124C] text-white text-xs font-semibold hover:bg-[#3d1b6b]"
+                  >
+                    Provision Isolated Session
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 p-6">
+            <h3 className="font-bold text-sm text-[#2B124C] mb-3">Active & Historical Lab Sessions</h3>
+            <div className="space-y-2">
+              {((data.sessions as Array<Record<string, unknown>>) ?? []).map((s) => (
+                <div key={String(s.id)} className="flex items-center justify-between border border-slate-100 rounded-lg p-3 text-xs">
+                  <div>
+                    <span className="font-mono font-bold">{String(s.sessionCode)}</span> · {String(s.networkSegment)} ·{' '}
+                    <span className="font-semibold">{String(s.status)}</span>
+                  </div>
+                  {s.status === 'active' && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void postAction('/api/v1/cyberlab/sessions', {
+                          action: 'emergency_shutdown',
+                          sessionId: s.id,
+                          reason: 'Operator initiated emergency isolation shutdown',
+                        })
+                      }
+                      className="px-3 py-1 rounded bg-red-600 text-white font-semibold"
+                    >
+                      Emergency Shutdown
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 9. Finance & Settlement Portal */}
+      {portalKey === 'finance_settlement' && (
+        <div className="space-y-6">
+          <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
+            <h3 className="font-bold text-sm text-[#2B124C]">Program Pricing & Break-Even Simulator (E11)</h3>
+            <div className="grid md:grid-cols-3 gap-3 text-xs">
+              <div>
+                <label className="block font-semibold mb-1">Expected Students</label>
+                <input type="number" value={simStudents} onChange={(e) => setSimStudents(Number(e.target.value))} className="w-full rounded border border-slate-300 px-3 py-2" />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Tuition / Student (IDR)</label>
+                <input type="number" value={simTuition} onChange={(e) => setSimTuition(Number(e.target.value))} className="w-full rounded border border-slate-300 px-3 py-2" />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Trainer Fee Pool (IDR)</label>
+                <input type="number" value={simTrainerFee} onChange={(e) => setSimTrainerFee(Number(e.target.value))} className="w-full rounded border border-slate-300 px-3 py-2" />
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                void postAction(
+                  '/api/v1/finance',
+                  {
+                    action: 'simulate_pricing',
+                    expectedStudents: simStudents,
+                    targetTuitionPerStudent: simTuition,
+                    trainerFeeTotal: simTrainerFee,
+                    cyberLabCostPerStudent: 450000,
+                    partnerRevenueShareRate: 0.2,
+                    salesCommissionRate: 0.05,
+                    contingencyRate: 0.05,
+                  },
+                  (res) => setSimResult(res as Record<string, unknown>)
+                )
+              }
+              className="px-4 py-2 rounded-lg bg-[#7047EB] text-white text-xs font-semibold"
+            >
+              Simulate Class Margin & Break-Even
+            </button>
+            {simResult && (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2 text-xs">
+                <KpiCard label="Net Tuition Revenue" value={formatIDR(String(simResult.netTuitionRevenue))} />
+                <KpiCard label="Total Cost w/ Contingency" value={formatIDR(String(simResult.totalCostWithContingency))} />
+                <KpiCard label="Projected Margin" value={`${simResult.projectedMarginPct}%`} />
+                <KpiCard label="Break-Even Students" value={String(simResult.breakEvenStudents)} />
+              </div>
+            )}
+          </div>
+
+          <DataTable
+            title="Student Invoices (Separated Invoice vs Payment vs Revenue Recognition)"
+            columns={['invoiceNumber', 'billToName', 'totalAmount', 'paidAmount', 'invoiceStatus', 'revenueRecognitionStatus']}
+            rows={(data.invoices as Array<Record<string, unknown>>) ?? []}
+          />
+          <DataTable
+            title="Balanced Subledger Journal Entries"
+            columns={['journalNumber', 'periodCode', 'sourceType', 'totalDebit', 'totalCredit', 'status']}
+            rows={(data.journals as Array<Record<string, unknown>>) ?? []}
+          />
+          <DataTable
+            title="RTICore Finance Integration Outbox"
+            columns={['targetSystem', 'eventType', 'status', 'reconciliationStatus']}
+            rows={(data.outbox as Array<Record<string, unknown>>) ?? []}
+          />
+        </div>
+      )}
+
+      {/* 10. Student & Career / Alumni Portals */}
+      {(portalKey === 'student_learning' || portalKey === 'career_alumni') && (
+        <div className="space-y-6">
+          <DataTable
+            title="Verified Competency Passports (Assessment Evidence Backed)"
+            columns={['competencyCode', 'competencyName', 'evidenceSummary']}
+            rows={(data.competencyPassports as Array<Record<string, unknown>>) ?? []}
+          />
+          <DataTable
+            title="Issued Certificates Registry"
+            columns={['certificateNumber', 'verificationCode', 'recipientName', 'programTitle', 'issuerType', 'status']}
+            rows={(data.certificates as Array<Record<string, unknown>>) ?? []}
+          />
+          <DataTable
+            title="Cybersecurity Job Vacancies (RTI Talent Network)"
+            columns={['title', 'specializationTrack', 'location', 'employmentType', 'status']}
+            rows={(data.vacancies as Array<Record<string, unknown>>) ?? []}
+          />
+        </div>
+      )}
+
+      {/* 11. Governance & System Admin Portal */}
+      {portalKey === 'governance_admin' && (
+        <div className="space-y-6">
+          <div className="bg-white rounded-xl border border-slate-200 p-6 flex items-center justify-between">
+            <div>
+              <div className="text-xs font-bold uppercase text-[#7047EB]">Tamper-Evident Audit Chain</div>
+              <div className="text-lg font-bold mt-1">
+                {(data.auditChainIntegrity as { valid?: boolean })?.valid
+                  ? 'SHA-256 Hash Chain Verified Intact'
+                  : 'Integrity Mismatch Detected'}
+              </div>
+              <div className="text-xs text-slate-500">
+                Total events verified: {(data.auditChainIntegrity as { totalChecked?: number })?.totalChecked ?? 0}
+              </div>
+            </div>
+            <ShieldAlert className="h-8 w-8 text-[#2B124C]" />
+          </div>
+
+          <DataTable
+            title="Ecosystem Feature Flags"
+            columns={['flagKey', 'name', 'moduleCode', 'isEnabled']}
+            rows={(data.featureFlags as Array<Record<string, unknown>>) ?? []}
+          />
+          <DataTable
+            title="Recent Audit Trail Events"
+            columns={['sequenceNumber', 'action', 'entityType', 'actorRole', 'eventHash']}
+            rows={(data.recentAuditEvents as Array<Record<string, unknown>>) ?? []}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function KpiCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="rounded-xl bg-white border border-slate-200 p-5 shadow-sm">
+      <div className="text-xs font-medium text-slate-500">{label}</div>
+      <div className="text-xl font-bold text-[#2B124C] mt-1">{value}</div>
+      {sub && <div className="text-[11px] text-slate-500 mt-1">{sub}</div>}
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between py-1.5 border-b border-slate-100">
+      <dt className="text-slate-600">{label}</dt>
+      <dd className="font-semibold text-[#111827]">{value}</dd>
+    </div>
+  );
+}
+
+function DataTable({
+  title,
+  columns,
+  rows,
+}: {
+  title: string;
+  columns: string[];
+  rows: Array<Record<string, unknown>>;
+}) {
+  return (
+    <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+      <h3 className="font-bold text-sm text-[#2B124C]">{title}</h3>
+      <div className="mt-4 overflow-x-auto">
+        {rows.length === 0 ? (
+          <div className="text-xs text-slate-500 py-4">No records in current scope.</div>
+        ) : (
+          <table className="w-full text-xs text-left">
+            <thead className="border-b border-slate-200 text-slate-500 uppercase">
+              <tr>
+                {columns.map((c) => (
+                  <th key={c} className="py-2 pr-4">
+                    {c}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, idx) => (
+                <tr key={String(row.id ?? idx)} className="border-b border-slate-100">
+                  {columns.map((col) => (
+                    <td key={col} className="py-2.5 pr-4 font-mono text-[11px]">
+                      {row[col] === null || row[col] === undefined ? '[REDACTED/NONE]' : String(row[col])}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+}

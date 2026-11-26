@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: rti_cams_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rti_cams
+      POSTGRES_USER: rti_cams_app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_production}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rti_cams_app -d rti_cams"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rti_cams_app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      APP_URL: https://academy.rtiinstitute.id
+      APP_DOMAIN: academy.rtiinstitute.id
+      DATABASE_URL: postgresql://rti_cams_app:${POSTGRES_PASSWORD:-change_me_in_production}@postgres:5432/rti_cams
+      SESSION_SECRET: ${SESSION_SECRET}
+    ports:
+      - "127.0.0.1:3000:3000"
+
+volumes:
+  pgdata:

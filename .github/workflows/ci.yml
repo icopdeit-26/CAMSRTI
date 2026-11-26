@@ -1,0 +1,51 @@
+name: RTI CyberAcademy CI & Security Gate
+
+on:
+  push:
+    branches: [main, develop, 'feature/**']
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  verify-and-build:
+    name: Lint, Typecheck, Tests, DB Migration & Production Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run TypeScript strict typecheck
+        run: npm run typecheck
+
+      - name: Run Unit, Property-Based, Security & PostgreSQL Integration Tests
+        run: npm test
+
+      - name: Validate Database Migration & Seed
+        env:
+          DATABASE_URL: pglite://./data/ci_verify_pg
+        run: |
+          npm run db:migrate
+          npm run db:seed
+          npm run db:verify
+
+      - name: Dependency Security Audit
+        run: npm audit --audit-level=high
+
+      - name: Production Next.js Build
+        env:
+          SESSION_SECRET: ci-build-placeholder-secret-not-for-production-use-only
+          DATABASE_URL: pglite://./data/ci_verify_pg
+        run: npm run build

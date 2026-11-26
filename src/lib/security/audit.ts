@@ -1,0 +1,146 @@
+import { desc } from 'drizzle-orm';
+import type { AppDatabase } from '@/db/client';
+import { auditEvents } from '@/db/schema';
+import { sha256Hex } from './auth';
+import { redactSensitiveData } from './logger';
+
+const GENESIS_HASH = '0'.repeat(64);
+
+export interface AuditInput {
+  tenantId?: string | null;
+  actorUserId?: string | null;
+  actorRole?: string | null;
+  action: string;
+  entityType: string;
+  entityId?: string | null;
+  correlationId?: string | null;
+  ipAddress?: string | null;
+  payload?: Record<string, unknown>;
+}
+
+function canonicalStringify(value: unknown): string {
+  if (value === null || value === undefined) return 'null';
+  if (Array.isArray(value)) {
+    return `[${value.map(canonicalStringify).join(',')}]`;
+  }
+  if (typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) =>
+      a.localeCompare(b)
+    );
+    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalStringify(v)}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
+function computeAuditHash(params: {
+  sequenceNumber: number;
+  tenantId: string | null;
+  actorUserId: string | null;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  payloadJson: string;
+  previousHash: string;
+}): string {
+  const canonical = [
+    params.sequenceNumber,
+    params.tenantId ?? '',
+    params.actorUserId ?? '',
+    params.action,
+    params.entityType,
+    params.entityId ?? '',
+    params.payloadJson,
+    params.previousHash,
+  ].join('|');
+  return sha256Hex(canonical);
+}
+
+export async function recordAuditEvent(db: AppDatabase, input: AuditInput) {
+  const latest = await db
+    .select({
+      sequenceNumber: auditEvents.sequenceNumber,
+      eventHash: auditEvents.eventHash,
+    })
+    .from(auditEvents)
+    .orderBy(desc(auditEvents.sequenceNumber))
+    .limit(1);
+
+  const prev = latest[0];
+  const sequenceNumber = prev ? prev.sequenceNumber + 1 : 1;
+  const previousHash = prev ? prev.eventHash : GENESIS_HASH;
+  const sanitizedPayload = (redactSensitiveData(input.payload ?? {}) ?? {}) as Record<
+    string,
+    unknown
+  >;
+  const payloadJson = canonicalStringify(sanitizedPayload);
+
+  const eventHash = computeAuditHash({
+    sequenceNumber,
+    tenantId: input.tenantId ?? null,
+    actorUserId: input.actorUserId ?? null,
+    action: input.action,
+    entityType: input.entityType,
+    entityId: input.entityId ?? null,
+    payloadJson,
+    previousHash,
+  });
+
+  const [created] = await db
+    .insert(auditEvents)
+    .values({
+      sequenceNumber,
+      tenantId: input.tenantId ?? null,
+      actorUserId: input.actorUserId ?? null,
+      actorRole: input.actorRole ?? null,
+      action: input.action,
+      entityType: input.entityType,
+      entityId: input.entityId ?? null,
+      correlationId: input.correlationId ?? null,
+      ipAddress: input.ipAddress ?? null,
+      payload: sanitizedPayload,
+      previousHash,
+      eventHash,
+    })
+    .returning();
+
+  return created;
+}
+
+export async function verifyAuditChain(
+  db: AppDatabase
+): Promise<{ valid: boolean; totalChecked: number; brokenAtSequence?: number }> {
+  const rows = await db
+    .select()
+    .from(auditEvents)
+    .orderBy(auditEvents.sequenceNumber);
+
+  let expectedPrevious = GENESIS_HASH;
+  for (const row of rows) {
+    if (row.previousHash !== expectedPrevious) {
+      return {
+        valid: false,
+        totalChecked: rows.length,
+        brokenAtSequence: row.sequenceNumber,
+      };
+    }
+    const recomputed = computeAuditHash({
+      sequenceNumber: row.sequenceNumber,
+      tenantId: row.tenantId,
+      actorUserId: row.actorUserId,
+      action: row.action,
+      entityType: row.entityType,
+      entityId: row.entityId,
+      payloadJson: canonicalStringify(row.payload ?? {}),
+      previousHash: row.previousHash,
+    });
+    if (recomputed !== row.eventHash) {
+      return {
+        valid: false,
+        totalChecked: rows.length,
+        brokenAtSequence: row.sequenceNumber,
+      };
+    }
+    expectedPrevious = row.eventHash;
+  }
+  return { valid: true, totalChecked: rows.length };
+}

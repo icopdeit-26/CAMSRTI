@@ -1,0 +1,181 @@
+import { eq, and } from 'drizzle-orm';
+import { z } from 'zod';
+import { NextResponse } from 'next/server';
+import { getDb } from '@/db/client';
+import {
+  users,
+  tenantMemberships,
+  tenants,
+  roles,
+  rolePermissions,
+  permissions,
+  userSessions,
+} from '@/db/schema';
+import {
+  SESSION_COOKIE_NAME,
+  verifyPassword,
+  verifyTotpCode,
+  signSessionToken,
+  sha256Hex,
+} from '@/lib/security/auth';
+import { recordAuditEvent } from '@/lib/security/audit';
+import {
+  apiError,
+  apiSuccess,
+  enforceRateLimit,
+  getClientIp,
+  getCorrelationId,
+  DomainValidationError,
+} from '@/lib/http/api';
+
+const loginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(6),
+  totpCode: z.string().optional(),
+});
+
+export async function POST(request: Request) {
+  const corrId = getCorrelationId(request);
+  try {
+    enforceRateLimit(request, 'auth:login');
+    const body = await request.json();
+    const parsed = loginSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new DomainValidationError('Invalid login payload.', 'INVALID_LOGIN_PAYLOAD');
+    }
+
+    const db = getDb();
+    const normalizedEmail = parsed.data.email.trim().toLowerCase();
+    const [user] = await db.select().from(users).where(eq(users.email, normalizedEmail));
+    if (!user || !user.isActive) {
+      throw new DomainValidationError('Invalid email or password.', 'INVALID_CREDENTIALS', 401);
+    }
+
+    const passwordValid = await verifyPassword(parsed.data.password, user.passwordHash);
+    if (!passwordValid) {
+      throw new DomainValidationError('Invalid email or password.', 'INVALID_CREDENTIALS', 401);
+    }
+
+    let mfaVerified = !user.mfaEnabled;
+    if (user.mfaEnabled) {
+      if (!parsed.data.totpCode || !user.mfaSecret) {
+        return NextResponse.json(
+          {
+            ok: false,
+            correlationId: corrId,
+            error: {
+              code: 'MFA_CODE_REQUIRED',
+              message: 'MFA verification code is required for this account.',
+            },
+          },
+          { status: 401 }
+        );
+      }
+      if (!verifyTotpCode(user.mfaSecret, parsed.data.totpCode)) {
+        throw new DomainValidationError('Invalid MFA verification code.', 'INVALID_MFA_CODE', 401);
+      }
+      mfaVerified = true;
+    }
+
+    const memberships = await db
+      .select()
+      .from(tenantMemberships)
+      .where(and(eq(tenantMemberships.userId, user.id), eq(tenantMemberships.isActive, true)));
+
+    const membership = memberships[0];
+    if (!membership) {
+      throw new DomainValidationError('User has no active tenant membership.', 'NO_TENANT_MEMBERSHIP', 403);
+    }
+
+    const [tenant] = await db.select().from(tenants).where(eq(tenants.id, membership.tenantId));
+    const [role] = await db.select().from(roles).where(eq(roles.id, membership.roleId));
+    if (!tenant || !role) {
+      throw new DomainValidationError('Tenant or role configuration missing.', 'ROLE_CONFIG_ERROR', 500);
+    }
+
+    const rpRows = await db
+      .select({ code: permissions.code })
+      .from(rolePermissions)
+      .innerJoin(permissions, eq(rolePermissions.permissionId, permissions.id))
+      .where(eq(rolePermissions.roleId, role.id));
+
+    const permissionCodes = rpRows.map((r) => r.code);
+    const sessionId = crypto.randomUUID();
+    const expiresAt = new Date(Date.now() + 8 * 60 * 60 * 1000);
+
+    const token = await signSessionToken({
+      sub: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      tenantId: tenant.id,
+      tenantSlug: tenant.slug,
+      isHeadquarters: tenant.isHeadquarters,
+      roleCode: role.code,
+      portalKey: role.portalKey,
+      isPrivileged: role.isPrivileged,
+      canApproveFinance: role.canApproveFinance,
+      approvalAuthorityLimit: role.approvalAuthorityLimit,
+      mfaVerified,
+      permissions: permissionCodes,
+      sessionId,
+    });
+
+    await db.insert(userSessions).values({
+      id: sessionId,
+      userId: user.id,
+      tenantId: tenant.id,
+      tokenHash: sha256Hex(token),
+      mfaVerified,
+      ipAddress: getClientIp(request),
+      userAgent: request.headers.get('user-agent') ?? null,
+      expiresAt,
+    });
+
+    await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
+
+    await recordAuditEvent(db, {
+      tenantId: tenant.id,
+      actorUserId: user.id,
+      actorRole: role.code,
+      action: 'auth.login.succeeded',
+      entityType: 'user_session',
+      entityId: sessionId,
+      correlationId: corrId,
+      ipAddress: getClientIp(request),
+      payload: { email: user.email, roleCode: role.code, mfaVerified },
+    });
+
+    const response = apiSuccess(
+      {
+        user: {
+          id: user.id,
+          email: user.email,
+          fullName: user.fullName,
+          roleCode: role.code,
+          roleName: role.name,
+          portalKey: role.portalKey,
+          tenantId: tenant.id,
+          tenantName: tenant.name,
+          isHeadquarters: tenant.isHeadquarters,
+          canApproveFinance: role.canApproveFinance,
+          mfaVerified,
+        },
+        token,
+      },
+      200,
+      corrId
+    );
+
+    response.cookies.set(SESSION_COOKIE_NAME, token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+      maxAge: 8 * 60 * 60,
+    });
+
+    return response;
+  } catch (err) {
+    return apiError(err, corrId);
+  }
+}
