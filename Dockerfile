@@ -10,7 +10,7 @@ FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN npm run build
+RUN mkdir -p public && npm run build
 
 FROM base AS migrator
 ENV NODE_ENV=production
@@ -24,7 +24,7 @@ CMD ["npm", "run", "db:migrate"]
 FROM base AS runner
 ENV NODE_ENV=production
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs \
-    && apk add --no-cache python3 py3-pip font-dejavu clamav \
+    && apk add --no-cache python3 py3-pip font-dejavu clamav clamav-clamdscan \
     && python3 -m venv /opt/lms-pdf \
     && /opt/lms-pdf/bin/pip install --no-cache-dir reportlab==4.4.4 \
     && mkdir -p /var/lib/rti-lms-media /app/ops \

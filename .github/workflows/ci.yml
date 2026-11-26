@@ -74,3 +74,12 @@ jobs:
           done
           export CAMS_PG_TEST_URL="postgresql://postgres:$password@127.0.0.1:55432/cams_ci"
           npx --no-install tsx ops/postgres-certification.ts
+
+  container-runtime:
+    name: Docker clean runtime acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and smoke isolated runtime
+        run: bash ops/ci-container-runtime.sh
