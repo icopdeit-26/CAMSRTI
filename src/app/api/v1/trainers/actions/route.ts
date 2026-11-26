@@ -23,8 +23,8 @@ import {
   recordTrainerPayment,
 } from '@/engines/trainer-service';
 import { allocateTeamFeePool } from '@/engines/trainer-engine';
-import { eq } from 'drizzle-orm';
-import { trainerFeeCalculations } from '@/db/schema';
+import { eq, and } from 'drizzle-orm';
+import { trainerFeeCalculations, trainerAssignments, trainerCreditLedger, trainers, cohorts } from '@/db/schema';
 
 const actionSchema = z.discriminatedUnion('action', [
   z.object({
@@ -59,7 +59,7 @@ const actionSchema = z.discriminatedUnion('action', [
     incentiveAmount: z.number().min(0).optional(),
     reimbursementAmount: z.number().min(0).optional(),
     adjustmentAmount: z.number().min(0).optional(),
-    checkBudget: z.boolean().optional(),
+
   }),
   z.object({
     action: z.literal('transition_fee'),
@@ -106,6 +106,10 @@ export async function POST(request: Request) {
     switch (data.action) {
       case 'assign_trainer': {
         assertPermission(session, 'trainer:assign');
+        const [trainer] = await db.select().from(trainers).where(and(eq(trainers.id, data.trainerId), eq(trainers.tenantId, session.tenantId)));
+        if (!trainer) throw new DomainValidationError('Record not found in tenant.', 'OBJECT_NOT_FOUND', 404);
+        const [cohort] = await db.select().from(cohorts).where(and(eq(cohorts.id, data.cohortId), eq(cohorts.tenantId, session.tenantId)));
+        if (!cohort) throw new DomainValidationError('Record not found in tenant.', 'OBJECT_NOT_FOUND', 404);
         const created = await assignTrainerToCohort(db, {
           tenantId: session.tenantId,
           cohortId: data.cohortId,
@@ -123,6 +127,10 @@ export async function POST(request: Request) {
 
       case 'approve_timesheet': {
         assertPermission(session, 'trainer_timesheet:approve');
+        const [assignment] = await db.select().from(trainerAssignments).where(and(eq(trainerAssignments.id, data.assignmentId), eq(trainerAssignments.tenantId, session.tenantId)));
+        if (!assignment) throw new DomainValidationError('Record not found in tenant.', 'OBJECT_NOT_FOUND', 404);
+        const [assignedTrainer] = await db.select().from(trainers).where(eq(trainers.id, assignment.trainerId));
+        if (!assignedTrainer || assignedTrainer.userId === session.sub) throw new DomainValidationError('Independent approver required.', 'SELF_APPROVAL_PROHIBITED', 403);
         const res = await submitAndApproveTimesheet(db, {
           tenantId: session.tenantId,
           assignmentId: data.assignmentId,
@@ -140,6 +148,8 @@ export async function POST(request: Request) {
 
       case 'reverse_credit': {
         assertPermission(session, 'trainer_credits:reverse');
+        const [target] = await db.select().from(trainerCreditLedger).where(and(eq(trainerCreditLedger.id, data.originalEntryId), eq(trainerCreditLedger.tenantId, session.tenantId)));
+        if (!target) throw new DomainValidationError('Record not found in tenant.', 'OBJECT_NOT_FOUND', 404);
         const rev = await reverseTrainerCreditEntry(db, {
           originalEntryId: data.originalEntryId,
           actorUserId: session.sub,
@@ -151,6 +161,8 @@ export async function POST(request: Request) {
 
       case 'generate_fee': {
         assertPermission(session, 'trainer_fee:submit');
+        const [target] = await db.select().from(trainerAssignments).where(and(eq(trainerAssignments.id, data.assignmentId), eq(trainerAssignments.tenantId, session.tenantId)));
+        if (!target) throw new DomainValidationError('Record not found in tenant.', 'OBJECT_NOT_FOUND', 404);
         const fee = await generateTrainerFeeFromAssignment(db, {
           assignmentId: data.assignmentId,
           actorUserId: session.sub,
@@ -159,12 +171,15 @@ export async function POST(request: Request) {
           incentiveAmount: data.incentiveAmount,
           reimbursementAmount: data.reimbursementAmount,
           adjustmentAmount: data.adjustmentAmount,
-          checkBudget: data.checkBudget ?? true,
+          checkBudget: true,
         });
         return apiSuccess(fee, 201, corrId);
       }
 
       case 'transition_fee': {
+        const [target] = await db.select().from(trainerFeeCalculations).where(and(eq(trainerFeeCalculations.id, data.feeCalculationId), eq(trainerFeeCalculations.tenantId, session.tenantId)));
+        if (!target) throw new DomainValidationError('Record not found in tenant.', 'OBJECT_NOT_FOUND', 404);
+        if (data.targetStatus === 'paid') throw new DomainValidationError('Use the payment workflow.', 'PAYMENT_REQUIRED', 409);
         if (['finance_verified', 'approved', 'payable_posted', 'paid'].includes(data.targetStatus)) {
           assertPermission(session, 'trainer_fee:approve');
           const [fee] = await db
@@ -190,6 +205,8 @@ export async function POST(request: Request) {
       case 'pay_fee': {
         assertPermission(session, 'trainer_fee:pay');
         assertFinanceApprovalAuthority(session, data.amountPaid);
+        const [target] = await db.select().from(trainerFeeCalculations).where(and(eq(trainerFeeCalculations.id, data.feeCalculationId), eq(trainerFeeCalculations.tenantId, session.tenantId)));
+        if (!target) throw new DomainValidationError('Record not found in tenant.', 'OBJECT_NOT_FOUND', 404);
         const payment = await recordTrainerPayment(db, {
           feeCalculationId: data.feeCalculationId,
           idempotencyKey: data.idempotencyKey,

@@ -1,8 +1,10 @@
 import { z } from 'zod';
-import { eq, desc } from 'drizzle-orm';
+import { eq, desc, and } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import {
   invoices,
+  partners,
+  cohorts,
   payments,
   refunds,
   partnerSettlements,
@@ -207,6 +209,12 @@ export async function POST(request: Request) {
 
       case 'calculate_settlement': {
         assertPermission(session, 'settlement:approve');
+        const [target] = await db.select().from(partners).where(and(eq(partners.id, data.partnerId), eq(partners.tenantId, session.tenantId)));
+        if (!target) throw new DomainValidationError('Record not found in tenant.', 'OBJECT_NOT_FOUND', 404);
+        if (data.cohortId) {
+        const [cohort] = await db.select().from(cohorts).where(and(eq(cohorts.id, data.cohortId), eq(cohorts.tenantId, session.tenantId)));
+        if (!cohort) throw new DomainValidationError('Record not found in tenant.', 'OBJECT_NOT_FOUND', 404);
+        }
         const result = await generatePartnerSettlement(db, {
           partnerId: data.partnerId,
           cohortId: data.cohortId,
