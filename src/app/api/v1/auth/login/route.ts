@@ -89,7 +89,7 @@ export async function POST(request: Request) {
 
     const [tenant] = await db.select().from(tenants).where(eq(tenants.id, membership.tenantId));
     const [role] = await db.select().from(roles).where(eq(roles.id, membership.roleId));
-    if (!tenant || !role) {
+    if (!tenant || tenant.status !== 'active' || !role) {
       throw new DomainValidationError('Tenant or role configuration missing.', 'ROLE_CONFIG_ERROR', 500);
     }
 

@@ -37,6 +37,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
   const [partnerCity, setPartnerCity] = useState('Bandung');
 
   const [labStudentId, setLabStudentId] = useState('');
+  const [labCohortId, setLabCohortId] = useState('');
   const [labProvisionedToken, setLabProvisionedToken] = useState<string | null>(null);
   const [aiAdvisory, setAiAdvisory] = useState<Record<string, unknown> | null>(null);
 
@@ -407,9 +408,9 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
           <div className="bg-white rounded-xl border border-slate-200 p-6">
             <h3 className="font-bold text-sm text-[#2B124C]">Isolated Cyber Range Templates</h3>
             <label className="block text-sm mt-3">Student
-              <select value={labStudentId} onChange={e => setLabStudentId(e.target.value)} className="block w-full border rounded p-2">
+              <select value={labStudentId && labCohortId ? labStudentId+'|'+labCohortId : ''} onChange={e => { const [student,cohort] = e.target.value.split('|'); setLabStudentId(student ?? ''); setLabCohortId(cohort ?? ''); }} className="block w-full border rounded p-2">
                 <option value="">Select student in your tenant</option>
-                {((data.eligibleStudents as Array<{id: string; fullName: string}>) ?? []).map(s => <option key={s.id} value={s.id}>{s.fullName}</option>)}
+                {((data.eligibleStudents as Array<{id: string; fullName: string; cohortId:string}>) ?? []).map(s => <option key={s.id+'|'+s.cohortId} value={s.id+'|'+s.cohortId}>{s.fullName} · {s.cohortId}</option>)}
               </select>
             </label>
             <p className="text-xs text-slate-600 mt-2">Control-plane reservation only; remote infrastructure is not verified.</p>
@@ -421,11 +422,11 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
                   <div className="text-xs text-slate-500">Isolation: {String(tpl.isolationProfile)}</div>
                   <button
                     type="button"
-                    disabled={!labStudentId}
+                    disabled={!labStudentId || !labCohortId}
                     onClick={() =>
                       void postAction(
                         '/api/v1/cyberlab/sessions',
-                        { action: 'provision', templateId: tpl.id, studentId: labStudentId, durationMinutes: 60 },
+                        { action: 'provision', templateId: tpl.id, studentId: labStudentId, cohortId: labCohortId, durationMinutes: 60 },
                         (res) => setLabProvisionedToken((res as { ephemeralAccessToken: string }).ephemeralAccessToken)
                       )
                     }

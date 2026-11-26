@@ -5,21 +5,10 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Lock, AlertCircle, KeyRound } from 'lucide-react';
 
-const UAT_ACCOUNTS = [
-  { label: 'National Finance Manager (No MFA)', email: 'finance.mgr@rtiinstitute.id', role: 'national_finance_manager' },
-  { label: 'Faculty Manager (No MFA)', email: 'faculty.mgr@rtiinstitute.id', role: 'faculty_manager' },
-  { label: 'National Academic Manager (No MFA)', email: 'academic.mgr@rtiinstitute.id', role: 'national_academic_manager' },
-  { label: 'Lead Trainer (No MFA)', email: 'trainer.lead@rtiinstitute.id', role: 'lead_trainer' },
-  { label: 'Jakarta Regional Partner Admin', email: 'partner.jkt@rtiinstitute.id', role: 'partner_administrator' },
-  { label: 'Cyber Lab Administrator', email: 'lab.admin@rtiinstitute.id', role: 'lab_administrator' },
-  { label: 'Student Demo', email: 'student.demo@rtiinstitute.id', role: 'student' },
-  { label: 'Academy Director (MFA Required)', email: 'director@rtiinstitute.id', role: 'academy_director' },
-];
-
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState('faculty.mgr@rtiinstitute.id');
-  const [password, setPassword] = useState('RtiCyber#2026!');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [totpCode, setTotpCode] = useState('');
   const [needsMfa, setNeedsMfa] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -129,29 +118,6 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <div className="pt-4 border-t border-slate-200">
-            <div className="text-[11px] font-semibold uppercase text-slate-500 mb-2">
-              UAT / Seed Role Quick Select (Password: RtiCyber#2026!)
-            </div>
-            <div className="grid grid-cols-1 gap-1.5 max-h-48 overflow-y-auto">
-              {UAT_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.email}
-                  type="button"
-                  onClick={() => {
-                    setEmail(acc.email);
-                    setPassword('RtiCyber#2026!');
-                    setNeedsMfa(false);
-                    setError(null);
-                  }}
-                  className="text-left px-2.5 py-1.5 rounded border border-slate-200 hover:border-[#7047EB] hover:bg-slate-50 text-xs flex justify-between items-center"
-                >
-                  <span className="font-medium text-slate-800">{acc.label}</span>
-                  <span className="font-mono text-[10px] text-slate-500">{acc.role}</span>
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
       </div>
     </div>

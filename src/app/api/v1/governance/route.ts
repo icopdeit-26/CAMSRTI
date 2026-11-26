@@ -115,6 +115,8 @@ export async function POST(request: Request) {
     }
 
     // AI Advisory (strictly advisory, human-in-the-loop)
+    assertPermission(session, 'governance:audit');
+    if (!session.isHeadquarters || !session.mfaVerified) throw new DomainValidationError('Verified HQ advisory access required.', 'AI_ACCESS_DENIED', 403);
     const advisory = generateAiAdvisory({
       topic: parsed.data.topic,
       context: parsed.data.context,

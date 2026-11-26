@@ -128,6 +128,11 @@ describe('Security, RBAC, SoD, Tenant Isolation & Audit Integrity', () => {
     expect(visible.bankAccountNumber).toBe(trainer!.bankAccountNumber);
   });
 
+  it('serializes concurrent audit append operations', async () => {
+    await Promise.all(Array.from({length:8},(_,i)=>recordAuditEvent(db,{tenantId:hqTenantId,action:'test.concurrent',entityType:'test',payload:{i}})));
+    expect((await verifyAuditChain(db)).valid).toBe(true);
+  });
+
   it('maintains tamper-evident SHA-256 audit log chain and detects tampering', async () => {
     await recordAuditEvent(db, {
       tenantId: hqTenantId,

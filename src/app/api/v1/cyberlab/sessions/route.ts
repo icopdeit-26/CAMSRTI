@@ -32,7 +32,7 @@ export async function GET(request: Request) {
     const db = getDb();
     const templates = await db.select().from(labTemplates).where(eq(labTemplates.isActive, true));
     const operator = ['super_admin','lab_administrator','lab_instructor','lead_trainer','security_administrator'].includes(session.roleCode);
-    const eligibleStudents = operator ? await db.select({ id: students.id, fullName: students.fullName }).from(students).where(eq(students.tenantId, session.tenantId)) : [];
+    const eligibleStudents = operator ? await db.select({ id: students.id, fullName: students.fullName, cohortId: enrollments.cohortId }).from(students).innerJoin(enrollments,eq(enrollments.studentId,students.id)).where(and(eq(students.tenantId, session.tenantId),eq(enrollments.tenantId,session.tenantId),eq(enrollments.status,'active'))) : [];
     const [ownStudent] = operator ? [] : await db.select({ id: students.id }).from(students).where(and(eq(students.tenantId, session.tenantId), eq(students.userId, session.sub)));
     const sessions = operator || ownStudent ? await db.select().from(labSessions).where(and(eq(labSessions.tenantId, session.tenantId), operator ? undefined : eq(labSessions.studentId, ownStudent!.id))).orderBy(desc(labSessions.startedAt)).limit(200) : [];
 
@@ -50,7 +50,7 @@ const labActionSchema = z.discriminatedUnion('action', [
     action: z.literal('provision'),
     templateId: z.string().uuid(),
     studentId: z.string().uuid(),
-    cohortId: z.string().uuid().optional(),
+    cohortId: z.string().uuid(),
     durationMinutes: z.number().int().min(15).max(240).optional(),
   }),
   z.object({ action: z.literal('expire_local_sessions') }),
@@ -86,7 +86,7 @@ export async function POST(request: Request) {
       const studentId = parsed.data.studentId;
       const [student] = await db.select().from(students).where(and(eq(students.id, studentId), eq(students.tenantId, session.tenantId)));
       if (!student) throw new DomainValidationError('Student not found in tenant.', 'STUDENT_REQUIRED', 404);
-      if (parsed.data.cohortId) {
+      {
         const [enrollment] = await db.select().from(enrollments).where(and(eq(enrollments.studentId, studentId), eq(enrollments.cohortId, parsed.data.cohortId), eq(enrollments.tenantId, session.tenantId), eq(enrollments.status, 'active')));
         if (!enrollment) throw new DomainValidationError('Active cohort enrollment required.', 'ENROLLMENT_REQUIRED', 403);
       }
