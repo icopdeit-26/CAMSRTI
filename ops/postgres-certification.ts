@@ -2,6 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { Pool } from 'pg';
 import assert from 'node:assert/strict';
 import { createDatabase, runSqlMigrations } from '../src/db/client';
+import { bootstrapProduction } from '../src/db/production-bootstrap';
+import { generateTotpSecret, generateCurrentTotpCode, verifyPassword } from '../src/lib/security/auth';
 import { seedEnterpriseDatabase } from '../src/db/seed-data';
 import { consumeSharedLimit } from '../src/lib/security/shared-rate-limit';
 import { recordAuditEvent, verifyAuditChain } from '../src/lib/security/audit';
@@ -13,6 +15,25 @@ async function main() {
   try {
     await runSqlMigrations(db);
     assert.equal((await runSqlMigrations(db)).length,0);
+    // Bootstrap in a separate clean database on the disposable CI server.
+    await pool.query('CREATE DATABASE cams_bootstrap_ci');
+    const bootstrapUrl = new URL(url); bootstrapUrl.pathname='/cams_bootstrap_ci';
+    const initial = createDatabase(bootstrapUrl.toString());
+    try {
+      await runSqlMigrations(initial);
+      const {secret}=generateTotpSecret('bootstrap@example.invalid');
+      const input={email:'bootstrap@example.invalid',fullName:'CI Administrator',legalName:'CI Organization',password:crypto.randomUUID(),mfaSecret:secret,mfaCode:generateCurrentTotpCode(secret)};
+      await bootstrapProduction(initial.db,input);
+      const {users,featureFlags}=await import('../src/db/schema');
+      const accounts=await initial.db.select().from(users);
+      assert.equal(accounts.length,1);
+      assert.equal(accounts[0]?.mfaEnabled,true);
+      assert.ok(await verifyPassword(input.password,accounts[0]!.passwordHash));
+      const flags=await initial.db.select().from(featureFlags);
+      assert.equal(flags.length,12);
+      assert.ok(flags.every(f=>!f.isEnabled));
+      await assert.rejects(bootstrapProduction(initial.db,input),/clean migrated database/);
+    } finally {await initial.close();await pool.query('DROP DATABASE cams_bootstrap_ci');}
     await seedEnterpriseDatabase(db.db);
     const version = await pool.query('SHOW server_version_num');
     assert.equal(Math.floor(Number(version.rows[0].server_version_num)/10000),16);

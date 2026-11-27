@@ -1,13 +1,13 @@
 # Hostinger Production Deployment & Operations Guide
 
-- **Target Domain:** `https://academy.rtiinstitute.id`
+- **Target Domain:** `https://cams.rtiinstitute.id`
 - **Recommended Hosting Tier:** Hostinger VPS (required for Docker/Node.js standalone runtime, PostgreSQL, Redis, background workers, TLS reverse proxy, and isolated networking).
 
 ## Production Stack
 
 - `Dockerfile` (multi-stage Node 22 Alpine Next.js standalone image with non-root `nextjs` user and `/api/health` check)
 - `docker-compose.yml` (PostgreSQL 16 + RTI CAMS Next.js app bound to `127.0.0.1:3000`)
-- Reverse Proxy: Nginx / Caddy terminating TLS 1.3 for `academy.rtiinstitute.id` and forwarding `X-Forwarded-For` / `X-Forwarded-Proto`
+- Reverse Proxy: Nginx / Caddy terminating TLS 1.3 for `cams.rtiinstitute.id` and forwarding `X-Forwarded-For` / `X-Forwarded-Proto`
 
 ## Deployment Checklist
 
@@ -21,3 +21,6 @@
 
 - **RPO Target:** <= 1 hour (automated `pg_dump` / WAL archiving to encrypted off-host object storage)
 - **RTO Target:** <= 4 hours (container redeploy + `pg_restore` + `/api/ready` smoke check)
+
+## Environment isolation
+Use distinct Compose project names, protected environment files and CAMS_HTTP_PORT per deployment. Fixed container names removed. CI uses random project and dynamically allocated loopback port. Before changing an existing deployment, verify existing named volumes and project identity; do not create a fresh empty production database accidentally. PostgreSQL application credential still requires least-privilege separation; do not promote this configuration to production until WP04 passes.
