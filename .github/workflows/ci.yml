@@ -2,21 +2,20 @@ name: RTI CyberAcademy CI & Security Gate
 
 on:
   push:
-    branches: [main, develop, 'feature/**']
+    branches: [main, develop, 'feature/**', 'fix/**']
   pull_request:
-    branches: [main, develop]
 
 jobs:
   verify-and-build:
     name: Lint, Typecheck, Tests, DB Migration & Production Build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 
       - name: Setup Node.js LTS
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
           cache: 'npm'
@@ -70,7 +69,7 @@ jobs:
           if [ -d ci-evidence ]; then ls -l ci-evidence >> "$GITHUB_STEP_SUMMARY"; fi
       - name: Upload diagnostic evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: cams-ci-evidence
           path: ci-evidence/*.log
