@@ -109,7 +109,9 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M03-04",
-        "label": "Partnership Agreements"
+        "label": "Partnership Agreements",
+        "anchor": "partner-contracts",
+        "permission": "partner:view"
       },
       {
         "id": "M03-05",
@@ -143,7 +145,9 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
     "submenus": [
       {
         "id": "M04-01",
-        "label": "Office Profile"
+        "label": "Office Profile",
+        "anchor": "regional-offices",
+        "permission": "partner:view"
       },
       {
         "id": "M04-02",
@@ -479,11 +483,15 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M11-02",
-        "label": "Specialization"
+        "label": "Specialization",
+        "anchor": "specializations",
+        "permission": "academic:view"
       },
       {
         "id": "M11-03",
-        "label": "Competency Levels"
+        "label": "Competency Levels",
+        "anchor": "competency-levels",
+        "permission": "academic:view"
       },
       {
         "id": "M11-04",
@@ -543,7 +551,9 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M12-06",
-        "label": "Schedule Management"
+        "label": "Schedule Management",
+        "anchor": "class-schedule",
+        "permission": "academic:view"
       },
       {
         "id": "M12-07",
@@ -695,7 +705,9 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M15-04",
-        "label": "Teaching Assignment"
+        "label": "Teaching Assignment",
+        "anchor": "trainer-assignments",
+        "permission": "trainer:view"
       },
       {
         "id": "M15-05",
@@ -811,7 +823,9 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M17-02",
-        "label": "Trainer Rate Card"
+        "label": "Trainer Rate Card",
+        "anchor": "trainer-rate-cards",
+        "permission": "trainer_fee:view"
       },
       {
         "id": "M17-03",
@@ -1355,7 +1369,9 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M25-06",
-        "label": "Payment Receipt"
+        "label": "Payment Receipt",
+        "anchor": "tuition-payment-records",
+        "permission": "finance:view"
       },
       {
         "id": "M25-07",
@@ -1481,7 +1497,9 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M27-06",
-        "label": "Settlement Calculation"
+        "label": "Settlement Calculation",
+        "anchor": "settlements",
+        "permission": "finance:view"
       },
       {
         "id": "M27-07",
@@ -1523,7 +1541,9 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M28-02",
-        "label": "Chart of Accounts Mapping"
+        "label": "Chart of Accounts Mapping",
+        "anchor": "chart-of-accounts",
+        "permission": "finance:view"
       },
       {
         "id": "M28-03",
@@ -1915,9 +1935,7 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M34-09",
-        "label": "AI Student Risk Analysis",
-        "anchor": "student-risk",
-        "permission": "ai:advisory"
+        "label": "AI Student Risk Analysis"
       },
       {
         "id": "M34-10",
@@ -1959,7 +1977,9 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M35-04",
-        "label": "Role Management"
+        "label": "Role Management",
+        "anchor": "role-registry",
+        "permission": "governance:audit"
       },
       {
         "id": "M35-05",
@@ -2047,5 +2067,5 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
 export function modulesForPortal(portal:PortalDefinition,session:SessionPayload,query=''){
  if(!portal.allowedRoles.includes(session.roleCode))return [];
  const q=query.trim().toLowerCase();
- return MODULE_REGISTRY.filter(m=>portal.modules.includes(m.id)).map(m=>({...m,submenus:m.submenus.filter(s=>s.anchor&&s.permission&&session.permissions.includes(s.permission)&&(!session.isPrivileged||session.mfaVerified)&& (s.id!=='M03-01'||session.isHeadquarters)&& (s.id!=='M34-09'||(session.isHeadquarters&&session.mfaVerified&&session.permissions.includes('governance:audit')))&&(!q||[m.id,m.name,s.label].some(v=>v.toLowerCase().includes(q))))})).filter(m=>m.submenus.length>0);
+ return MODULE_REGISTRY.filter(m=>portal.modules.includes(m.id)).map(m=>({...m,submenus:m.submenus.filter(s=>s.anchor&&s.permission&&session.permissions.includes(s.permission)&&(!session.isPrivileged||session.mfaVerified)&& (s.id!=='M03-01'||session.isHeadquarters)&& (!['M35-04','M35-14','M35-16'].includes(s.id)||(session.isHeadquarters&&session.mfaVerified))&& (s.id!=='M34-09'||(session.isHeadquarters&&session.mfaVerified&&session.permissions.includes('governance:audit')))&& (!['M15-10'].includes(s.id)||session.permissions.some(p=>['trainer_timesheet:submit','trainer_timesheet:approve'].includes(p)))&& (!['M25-11'].includes(s.id)||session.permissions.some(p=>['finance:post','refund:approve'].includes(p)))&&(!q||[m.id,m.name,s.label].some(v=>v.toLowerCase().includes(q))))})).filter(m=>m.submenus.length>0);
 }

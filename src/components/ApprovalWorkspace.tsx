@@ -10,6 +10,7 @@ export function ApprovalWorkspace({kind,session,data,reload}:Props){
  const rows=(data[isTime?'timesheets':'refunds'] as RecordRow[]|undefined)??[];
  const targets=(data[isTime?'assignments':'invoices'] as RecordRow[]|undefined)??[];
  const [target,setTarget]=useState(''),[activity,setActivity]=useState('teaching_delivery'),[workDate,setWorkDate]=useState(''),[hours,setHours]=useState(''),[eligible,setEligible]=useState(''),[reason,setReason]=useState('');
+ const [onlyPending,setOnlyPending]=useState(false);
  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[failed,setFailed]=useState(false);
  const pending=useRef(false);
  async function execute(body:Record<string,unknown>){
@@ -22,6 +23,8 @@ export function ApprovalWorkspace({kind,session,data,reload}:Props){
    setMessage('Record saved.');await reload();
   }catch(error){setFailed(true);setMessage(error instanceof Error?error.message:'Operation failed');}finally{pending.current=false;setBusy(false);}
  }
+ const makerKey=isTime?'submittedBy':'requestedBy';
+ const actionable=rows.filter(r=>canApprove&&r.status===(isTime?'submitted':'requested')&&Boolean(r[makerKey])&&r[makerKey]!==session.sub);
  if(!canSubmit&&!canApprove)return null;
  const field='w-full rounded border border-slate-300 px-3 py-2 text-sm';
  const action='rounded bg-[#2B124C] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50';
@@ -36,7 +39,8 @@ export function ApprovalWorkspace({kind,session,data,reload}:Props){
  <button disabled={busy||!target} className={action} type="submit">Submit request</button>
  </form>}
  {message&&<p role={failed?'alert':'status'} className={failed?'text-red-700 text-sm':'text-emerald-700 text-sm'}>{message}</p>}
- <div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead><tr><th>Record</th><th>Amount / hours</th><th>Status</th><th>Decision</th></tr></thead><tbody>{rows.map(r=><tr className="border-t" key={String(r.id)}><td className="py-2">{String(r.refundNumber??r.activityType??r.id)}</td><td>{String(r.refundAmount??r.eligibleHours??'')}</td><td>{String(r.status)}</td><td>{canApprove&&r.status===(isTime?'submitted':'requested')&&r[isTime?'submittedBy':'requestedBy']!==session.sub&&Boolean(r[isTime?'submittedBy':'requestedBy'])&&<div className="flex gap-2"><button type="button" disabled={busy} className={action} onClick={()=>void execute(isTime?{action:'approve_timesheet',timesheetId:r.id}:{action:'process_refund',refundId:r.id})}>{isTime?'Approve':'Approve & record refund'}</button><button type="button" disabled={busy} className="rounded border px-3 py-2 text-xs" onClick={()=>void execute(isTime?{action:'reject_timesheet',timesheetId:r.id}:{action:'reject_refund',refundId:r.id})}>Reject</button></div>}</td></tr>)}</tbody></table>{!rows.length&&<p className="py-3 text-sm text-slate-500">No records available.</p>}</div>
+ {canApprove&&<div className="rounded border p-3 text-sm"><strong>Approval worklist: {actionable.length} awaiting your decision</strong><label className="block mt-2"><input type="checkbox" checked={onlyPending} onChange={e=>setOnlyPending(e.target.checked)}/> Show actionable records only</label></div>}
+ <div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead><tr><th>Record</th><th>Amount / hours</th><th>Status</th><th>Decision</th></tr></thead><tbody>{(onlyPending?actionable:rows).map(r=><tr className="border-t" key={String(r.id)}><td className="py-2">{String(r.refundNumber??r.activityType??r.id)}</td><td>{String(r.refundAmount??r.eligibleHours??'')}</td><td>{String(r.status)}</td><td>{canApprove&&r.status===(isTime?'submitted':'requested')&&r[isTime?'submittedBy':'requestedBy']!==session.sub&&Boolean(r[isTime?'submittedBy':'requestedBy'])&&<div className="flex gap-2"><button type="button" disabled={busy} className={action} onClick={()=>{if(!window.confirm(isTime?'Approve this timesheet?':'Approve and record this internal refund?'))return;void execute(isTime?{action:'approve_timesheet',timesheetId:r.id}:{action:'process_refund',refundId:r.id});}}>{isTime?'Approve':'Approve & record refund'}</button><button type="button" disabled={busy} className="rounded border px-3 py-2 text-xs" onClick={()=>{if(!window.confirm('Reject this request?'))return;void execute(isTime?{action:'reject_timesheet',timesheetId:r.id}:{action:'reject_refund',refundId:r.id});}}>Reject</button></div>}</td></tr>)}</tbody></table>{!rows.length&&<p className="py-3 text-sm text-slate-500">No records available.</p>}</div>
  {!isTime&&<p className="text-xs text-slate-500">Refund processing records an internal accounting transaction; it does not transfer funds via an external payment provider.</p>}
  </section>;
 }

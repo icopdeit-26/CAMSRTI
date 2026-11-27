@@ -58,16 +58,17 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
   }, []);
 
   const loadPortalData = useCallback(async () => {
-    setLoading(true);
     try {
       const res = await fetch(getEndpoint(portalKey));
       const json = await res.json();
       if (!res.ok || !json.ok) {
+        setData({});
         setFeedback({ type: 'err', msg: json.error?.message ?? 'Failed to load portal data.' });
       } else {
         setData(json.data ?? {});
       }
     } catch {
+      setData({});
       setFeedback({ type: 'err', msg: 'Network error fetching portal data.' });
     } finally {
       setLoading(false);
@@ -111,7 +112,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       if (!res.ok || !json.ok) {
         setFeedback({ type: 'err', msg: json.error?.message ?? 'Action rejected.' });
       } else {
-        setFeedback({ type: 'ok', msg: 'Operation completed and recorded in audit trail.' });
+        setFeedback({ type: 'ok', msg: 'Operation accepted by the API.' });
         if (onSuccess) onSuccess(json.data);
         await loadPortalData();
       }
@@ -175,7 +176,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
               <p className="text-xs text-slate-600 mt-1">
                 Advisory insights only — autonomous financial or graduation approvals are blocked by policy.
               </p>
-              <button
+              {session.permissions.includes('ai:advisory') && session.permissions.includes('governance:audit') && session.isHeadquarters && session.mfaVerified && <button
                 type="button"
                 onClick={() =>
                   void postAction(
@@ -186,8 +187,8 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
                 }
                 className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#7047EB] text-white text-xs font-semibold"
               >
-                <Cpu className="h-4 w-4" /> Run Student Risk Advisory
-              </button>
+                <Cpu className="h-4 w-4" /> Run sample Student Risk Advisory
+              </button>}
               {aiAdvisory && (
                 <div className="mt-4 rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs space-y-1">
                   <div className="font-bold text-[#2B124C]">{String(aiAdvisory.module)}</div>
@@ -583,6 +584,17 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
         </div>
       )}
 
+      {portalKey === 'regional_partner' && session.permissions.includes('partner:view') && <DataTable anchor="partner-contracts" title="Partner Contracts" columns={["contractNumber","effectiveDate","expiryDate","revenueShareScheme","revenueShareRate","status"]} rows={(data.contracts as Array<Record<string,unknown>>) ?? []}/>}
+      {portalKey === 'regional_partner' && session.permissions.includes('partner:view') && <DataTable anchor="regional-offices" title="Regional Office Profiles" columns={["officeCode","name","province","city","classroomCapacity","status"]} rows={(data.offices as Array<Record<string,unknown>>) ?? []}/>}
+      {portalKey === 'academic_management' && session.permissions.includes('academic:view') && <DataTable anchor="specializations" title="Specializations" columns={["code","name","description"]} rows={(data.specializations as Array<Record<string,unknown>>) ?? []}/>}
+      {portalKey === 'academic_management' && session.permissions.includes('academic:view') && <DataTable anchor="competency-levels" title="Competency Levels" columns={["code","name"]} rows={(data.competencyLevels as Array<Record<string,unknown>>) ?? []}/>}
+      {portalKey === 'academic_management' && session.permissions.includes('academic:view') && <DataTable anchor="class-schedule" title="Class Sessions" columns={["title","status"]} rows={(data.sessions as Array<Record<string,unknown>>) ?? []}/>}
+      {(portalKey === 'trainer_manager' || portalKey === 'trainer_faculty') && session.permissions.includes('trainer:view') && <DataTable anchor="trainer-assignments" title="Teaching Assignments" columns={["assignmentCode","role","startAt","endAt","plannedHours","status"]} rows={(data.assignments as Array<Record<string,unknown>>) ?? []}/>}
+      {(portalKey === 'trainer_manager' || portalKey === 'trainer_faculty') && session.permissions.includes('trainer_fee:view') && <DataTable anchor="trainer-rate-cards" title="Trainer Rate Cards" columns={["rateCardCode","status"]} rows={(data.rateCards as Array<Record<string,unknown>>) ?? []}/>}
+      {portalKey === 'finance_settlement' && session.permissions.includes('finance:view') && <DataTable anchor="tuition-payment-records" title="Recorded Tuition Payments" columns={["paymentNumber","amount","paymentChannel","paidAt","status"]} rows={(data.payments as Array<Record<string,unknown>>) ?? []}/>}
+      {portalKey === 'finance_settlement' && session.permissions.includes('finance:view') && <DataTable anchor="chart-of-accounts" title="Chart of Accounts" columns={["accountCode","accountName","accountType","isActive"]} rows={(data.chartOfAccounts as Array<Record<string,unknown>>) ?? []}/>}
+      {portalKey === 'finance_settlement' && session.permissions.includes('finance:view') && <DataTable anchor="settlements" title="Partner Settlement Records" columns={["settlementNumber","periodCode","status"]} rows={(data.settlements as Array<Record<string,unknown>>) ?? []}/>}
+      {portalKey === 'governance_admin' && session.permissions.includes('governance:audit') && <DataTable anchor="role-registry" title="Role Registry" columns={["code","name","portalKey","isPrivileged","canApproveFinance"]} rows={(data.roles as Array<Record<string,unknown>>) ?? []}/>}
       {/* 11. Governance & System Admin Portal */}
       {portalKey === 'governance_admin' && (
         <div className="space-y-6">
