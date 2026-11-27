@@ -5,7 +5,7 @@ import { featureFlags,integrationOutbox,journalEntries,journalLines } from '@/db
 import { DomainValidationError } from '@/lib/http/api';
 import { recordAuditEvent } from '@/lib/security/audit';
 import { journalEnvelope,envelopeHash,DockingError } from '@/engines/cams-journal-contract';
-import { MAX_ATTEMPTS,retryDelay,validateReceipt,destination } from '@/engines/rticore-dispatch-policy';
+import { MAX_ATTEMPTS,retryDelay,validateReceipt,validateReceiptContinuity,destination } from '@/engines/rticore-dispatch-policy';
 
 export type DispatchActor={tenantId:string;userId:string|null;role:string;canReset:boolean};
 export async function executeFinanceDispatch(actor:DispatchActor,{action,outboxId,reason}:{action:'dispatch'|'reconcile'|'reset_retry';outboxId:string;reason?:string}){
@@ -41,7 +41,7 @@ export async function executeFinanceDispatch(actor:DispatchActor,{action,outboxI
    }else if(row.status!=='acknowledged')throw new DomainValidationError('Acknowledgement required before reconciliation.','ACK_REQUIRED',409);
    const leaseToken=crypto.randomUUID(),attempt=action==='dispatch'?row.attemptCount+1:row.attemptCount;
    await db.update(integrationOutbox).set({status:action==='dispatch'?'dispatching':row.status,attemptCount:attempt,payloadHash,leaseToken,leaseExpiresAt:new Date(now.getTime()+60000)}).where(scope);
-   return {reset:false as const,leaseToken,attempt,envelope,payloadHash,previousReceipt:row.externalReference};
+   return {reset:false as const,leaseToken,attempt,envelope,payloadHash,previousReceipt:row.externalReference,previousJournal:row.remoteJournalId};
   });
   if(context.reset)return {data:{status:'failed',retryReset:true},httpStatus:200};
   const expected={tenantId:context.envelope.tenantId,journalId:context.envelope.journalId,idempotencyKey:context.envelope.idempotencyKey,payloadHash:context.payloadHash};
@@ -50,7 +50,7 @@ export async function executeFinanceDispatch(actor:DispatchActor,{action,outboxI
    const target=new URL(url);if(action==='reconcile')target.searchParams.set('idempotencyKey',expected.idempotencyKey);
    const res=await fetch(target,{method:action==='dispatch'?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:action==='dispatch'?JSON.stringify(context.envelope):undefined,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)});
    if(!res.ok){failure='REMOTE_HTTP_'+res.status;permanent=[400,401,403,409,413,422].includes(res.status);}
-   else{const raw=await res.json();ack=validateReceipt(raw,expected);if(context.previousReceipt&&context.previousReceipt!==ack.receiptId)throw new DockingError('RECEIPT_CHANGED');}
+   else{const raw=await res.json();ack=validateReceiptContinuity({receiptId:context.previousReceipt,remoteJournalId:context.previousJournal},validateReceipt(raw,expected));}
   }catch(e){failure=e instanceof DockingError?e.code:'REMOTE_UNAVAILABLE';permanent=e instanceof DockingError;}
   return await withAtomicMutation(async db=>{
    const [row]=await db.select().from(integrationOutbox).where(and(scope,eq(integrationOutbox.leaseToken,context.leaseToken)));
