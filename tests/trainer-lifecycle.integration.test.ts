@@ -283,9 +283,33 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
       })
       .returning();
 
+    // The seeded cohort is in progress, so new admission must be rejected.
+    await expect(convertAdmissionToEnrollment(db, {
+      admissionId: admission!.id, cohortId, discountAmount: 500000,
+      actorUserId: directorId, actorRole: 'academy_director',
+    })).rejects.toMatchObject({ code: 'COHORT_NOT_OPEN' });
+
+    // Separate open cohort for this disposable enrollment lifecycle; do not
+    // reopen the existing cohort or weaken the business eligibility policy.
+    const [seeded] = await db.select().from(cohorts).where(eq(cohorts.id, cohortId));
+    expect(seeded?.status).toBe('in_progress');
+    const [openCohort] = await db.insert(cohorts).values({
+      tenantId: jktTenantId,
+      cohortCode: 'COH-JKT-OFI01-CI-OPEN',
+      name: 'Isolated CI enrollment cohort',
+      programId: seeded!.programId,
+      curriculumVersion: seeded!.curriculumVersion,
+      regionalOfficeId: seeded!.regionalOfficeId,
+      startDate: new Date('2027-02-01T09:00:00Z'),
+      endDate: new Date('2027-04-30T17:00:00Z'),
+      minEnrollment: 1, maxCapacity: 25,
+      deliveryMethod: seeded!.deliveryMethod,
+      approvedBudgetAmount: seeded!.approvedBudgetAmount,
+      status: 'open', approvedBy: directorId,
+    }).returning();
     const { student, enrollment, invoice } = await convertAdmissionToEnrollment(db, {
       admissionId: admission!.id,
-      cohortId,
+      cohortId: openCohort!.id,
       discountAmount: 500000,
       actorUserId: directorId,
       actorRole: 'academy_director',
