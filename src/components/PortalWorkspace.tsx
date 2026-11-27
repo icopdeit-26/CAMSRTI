@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { RefundOperations } from '@/components/RefundOperations';
 import { TrainerTransactions } from '@/components/TrainerTransactions';
 import { AdmissionOperations } from '@/components/AdmissionOperations';
 import { CampaignOperations, LearnerOperations } from '@/components/ModuleOperations';
@@ -516,6 +517,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             columns={['invoiceNumber', 'billToName', 'totalAmount', 'paidAmount', 'invoiceStatus', 'revenueRecognitionStatus']}
             rows={(data.invoices as Array<Record<string, unknown>>) ?? []}
           />
+          <RefundOperations data={data} tenantId={session.tenantId} userId={session.sub} permissions={session.permissions} refresh={loadPortalData} />
           <DataTable
             title="Balanced Subledger Journal Entries"
             columns={['journalNumber', 'periodCode', 'sourceType', 'totalDebit', 'totalCredit', 'status']}

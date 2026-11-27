@@ -1,0 +1,14 @@
+'use client';
+import { useState } from 'react';
+type Row=Record<string,unknown>;
+export function RefundOperations({data,tenantId,userId,permissions,refresh}:{data:Row;tenantId:string;userId:string;permissions:string[];refresh:()=>Promise<void>}) {
+ const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
+ const rows=(k:string)=>((data[k] as Row[])??[]).filter(r=>r.tenantId===tenantId);
+ async function send(body:Row){setBusy(true);setMessage('');try{const r=await fetch('/api/v1/finance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error?.message??'Action failed');setMessage('Recorded');await refresh();}catch(e){setMessage(e instanceof Error?e.message:'Action failed');}finally{setBusy(false);}}
+ const cls='block w-full border rounded p-2';
+ return <section className="rounded-xl border bg-white p-6 space-y-4"><h3 className="font-bold">Refund request, approval & confirmed disbursement</h3><p className="text-sm">Full deferred tuition only. No bank transfer is initiated by this screen.</p>{message&&<p role="status">{message}</p>}
+ {permissions.includes('finance:post')&&<form className="grid gap-2" onSubmit={e=>{e.preventDefault();const d=new FormData(e.currentTarget);const inv=rows('invoices').find(r=>r.id===d.get('invoice'));if(inv)void send({action:'request_refund',invoiceId:inv.id,amount:Number(inv.totalAmount),reason:d.get('reason')});}}><label>Paid deferred invoice<select name="invoice" className={cls} required><option value="">Select invoice</option>{rows('invoices').filter(r=>r.invoiceStatus==='paid'&&r.revenueRecognitionStatus==='deferred').map(r=><option key={String(r.id)} value={String(r.id)}>{String(r.invoiceNumber)} · IDR {String(r.totalAmount)}</option>)}</select></label><label>Reason<input name="reason" minLength={5} maxLength={1000} required className={cls}/></label><button disabled={busy} className="rounded bg-violet-700 text-white p-2">Submit refund request</button></form>}
+ {rows('refunds').map(r=><div key={String(r.id)} className="border-t pt-3 space-y-2"><p>{String(r.refundNumber)} · IDR {String(r.refundAmount)} · {String(r.status)}</p>{permissions.includes('refund:approve')&&r.requestedBy!==userId&&r.status==='requested'&&<button disabled={busy} className="underline" onClick={()=>void send({action:'approve_refund',refundId:r.id})}>Approve request</button>}
+ {permissions.includes('refund:approve')&&r.requestedBy!==userId&&r.status==='approved'&&<form onSubmit={e=>{e.preventDefault();const d=new FormData(e.currentTarget);void send({action:'confirm_refund_disbursement',refundId:r.id,bankReference:d.get('reference')});}}><label>Confirmed bank reference<input name="reference" required minLength={5} maxLength={120} className={cls}/></label><button disabled={busy} className="underline">Record completed bank disbursement</button></form>}</div>)}
+ </section>;
+}

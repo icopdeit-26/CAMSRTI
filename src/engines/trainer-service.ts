@@ -271,7 +271,7 @@ export async function submitAndApproveTimesheet(
   if (!Number.isFinite(params.workDate.getTime()) || params.eligibleHours > params.rawActualHours) throw new DomainValidationError('Invalid timesheet.', 'INVALID_TIMESHEET');
   const day = new Date(params.workDate); day.setUTCHours(0,0,0,0);
   const existing = await db.select().from(trainerTimesheets).where(and(eq(trainerTimesheets.assignmentId, assignment.id),eq(trainerTimesheets.activityType,params.activityType)));
-  if (existing.some(t => t.status !== 'rejected' && t.workDate.toISOString().slice(0,10) === day.toISOString().slice(0,10))) throw new DomainValidationError('Activity already recorded for this assignment and date.', 'DUPLICATE_TIMESHEET',409);
+  if (existing.some(t => t.id !== params.timesheetId && t.status !== 'rejected' && t.workDate.toISOString().slice(0,10) === day.toISOString().slice(0,10))) throw new DomainValidationError('Activity already recorded for this assignment and date.', 'DUPLICATE_TIMESHEET',409);
   assertNoSelfApproval(params.approverUserId, trainer.userId, 'timesheet');
 
   const mandays = calculateTrainerMandays({
@@ -281,7 +281,18 @@ export async function submitAndApproveTimesheet(
     roundingRule: 'exact',
   });
 
-  const [timesheet] = await db
+  const submitted = params.timesheetId ? existing.find(t => t.id === params.timesheetId) : undefined;
+  if (params.timesheetId && (!submitted || submitted.status !== 'submitted' || !submitted.submittedBy || submitted.tenantId !== params.tenantId || submitted.trainerId !== trainer.id)) {
+    throw new DomainValidationError('Submitted timesheet not found or not reviewable.', 'TIMESHEET_NOT_REVIEWABLE',409);
+  }
+  if (submitted) assertNoSelfApproval(params.approverUserId,submitted.submittedBy,'submitted timesheet');
+  if (submitted && (!D(submitted.rawActualHours).eq(D(params.rawActualHours)) || submitted.workDate.getTime() !== params.workDate.getTime() || D(params.eligibleHours).gt(D(submitted.rawActualHours)))) {
+    throw new DomainValidationError('Persisted timesheet evidence does not match review.', 'TIMESHEET_EVIDENCE_MISMATCH',409);
+  }
+  const [timesheet] = submitted ? await db.update(trainerTimesheets).set({
+    eligibleHours: mandays.eligibleHours, computedMandays: mandays.computedMandays,
+    status:'approved', verifiedBy:params.approverUserId,verifiedAt:new Date(),
+  }).where(and(eq(trainerTimesheets.id,submitted.id),eq(trainerTimesheets.status,'submitted'))).returning() : await db
     .insert(trainerTimesheets)
     .values({
       tenantId: params.tenantId,

@@ -1,0 +1,5 @@
+# Critical backlog increment 04
+B03: persisted trainer submission and independent approval, UI and migration. Legacy submitted rows without maker need manual remediation.
+B04: payable journal and payment journal in covered atomic API; tax liability account must be explicitly configured as TRAINER_WITHHOLDING_COA and accounting period must be open. Existing payable/payment rows without journals require controlled reconciliation; no automatic historic backfill. Bank reference is a human confirmation, not bank integration.
+B08: persisted refund request, approval, confirmed disbursement, same tenant and maker-checker. Only full settled deferred tuition for active enrollment; partial or recognized revenue deliberately blocked pending approved accounting policy. No transfer initiated by application.
+B01/B02: no CI pass yet. B05-B07: remote receiver and mapping still open. B09-B12: still open. Migration has not been applied to production; review Drizzle schema snapshot and existing data before deployment.

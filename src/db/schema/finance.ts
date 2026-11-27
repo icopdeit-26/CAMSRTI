@@ -87,6 +87,7 @@ export const refunds = pgTable(
     reason: text('reason').notNull(),
     status: varchar('status', { length: 32 }).notNull().default('requested'),
     // requested | approved | processed | rejected
+    disbursementReference: varchar('disbursement_reference', { length: 120 }).unique(),
     requestedBy: uuid('requested_by').notNull().references(() => users.id),
     approvedBy: uuid('approved_by').references(() => users.id),
     processedAt: timestamp('processed_at', { withTimezone: true }),
