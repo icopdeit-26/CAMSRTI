@@ -48,7 +48,7 @@ import {
 import { hashPassword, generateTotpSecret } from '@/lib/security/auth';
 import { recordAuditEvent } from '@/lib/security/audit';
 
-export import { ROLE_DEFINITIONS, PERMISSION_DEFINITIONS, rolePermMap } from './rbac-catalog';
+import { ROLE_DEFINITIONS, PERMISSION_DEFINITIONS, rolePermMap } from './rbac-catalog';
 
 export async function seedEnterpriseDatabase(db: AppDatabase): Promise<{ seeded: boolean }> {
   if (process.env.NODE_ENV === 'production') throw new Error('Demo seed is prohibited in production.');
