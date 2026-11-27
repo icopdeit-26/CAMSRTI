@@ -12,6 +12,7 @@ describe('Database transaction atomicity', () => {
   it('rolls back business record and audit event together', async () => {
     await expect(withAtomicMutation(async db => {
       const [org] = await db.insert(organizations).values({ code:'ATOMIC-ROLLBACK',name:'Test',legalName:'Test',orgType:'headquarters' }).returning();
+      if (!org) throw new Error('Expected inserted organization row');
       await recordAuditEvent(db,{action:'atomic.rollback',entityType:'organization',entityId:org.id});
       throw new Error('Injected failure after audit write');
     },container)).rejects.toThrow('Injected failure');
@@ -21,6 +22,7 @@ describe('Database transaction atomicity', () => {
   it('commits business record and audit event together', async () => {
     await withAtomicMutation(async db => {
       const [org] = await db.insert(organizations).values({code:'ATOMIC-COMMIT',name:'Test',legalName:'Test',orgType:'headquarters'}).returning();
+      if (!org) throw new Error('Expected inserted organization row');
       await recordAuditEvent(db,{action:'atomic.commit',entityType:'organization',entityId:org.id});
     },container);
     expect(await container.db.select().from(organizations).where(eq(organizations.code,'ATOMIC-COMMIT'))).toHaveLength(1);

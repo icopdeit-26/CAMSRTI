@@ -19,6 +19,7 @@ describe.skipIf(!url)('Native PostgreSQL transaction and concurrency acceptance'
    const code='ROLLBACK-'+crypto.randomUUID();
    await expect(withAtomicMutation(async db=>{
      const [row]=await db.insert(organizations).values({code,name:'Rollback fixture',legalName:'Rollback fixture',orgType:'headquarters'}).returning();
+     if (!row) throw new Error('Expected inserted organization row');
      await recordAuditEvent(db,{action:'test.pg.rollback',entityType:'organization',entityId:row.id,payload:{code}});
      throw new Error('Intentional failure');
    },container)).rejects.toThrow('Intentional failure');
@@ -30,6 +31,7 @@ describe.skipIf(!url)('Native PostgreSQL transaction and concurrency acceptance'
    const codes=Array.from({length:8},()=> 'CONCURRENT-'+crypto.randomUUID());
    await Promise.all(codes.map(code=>withAtomicMutation(async db=>{
      const [row]=await db.insert(organizations).values({code,name:'Concurrent fixture',legalName:'Concurrent fixture',orgType:'headquarters'}).returning();
+     if (!row) throw new Error('Expected inserted organization row');
      await recordAuditEvent(db,{action:'test.pg.concurrent',entityType:'organization',entityId:row.id,payload:{code}});
    },container)));
    expect(await container.db.select().from(organizations).where(inArray(organizations.code,codes))).toHaveLength(codes.length);
