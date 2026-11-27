@@ -1,3 +1,4 @@
+import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
 import { eq } from 'drizzle-orm';
 import { getDb } from '@/db/client';
@@ -106,7 +107,7 @@ export async function POST(request: Request) {
       throw new DomainValidationError('Invalid partner onboarding payload.', 'INVALID_PAYLOAD');
     }
 
-    const db = getDb();
+    return await withAtomicMutation(async db => {
     const result = await onboardRegionalPartner(db, {
       ...parsed.data,
       revenueShareScheme: parsed.data.revenueShareScheme as PartnerSettlementScheme,
@@ -115,6 +116,7 @@ export async function POST(request: Request) {
     });
 
     return apiSuccess(result, 201, corrId);
+    });
   } catch (err) {
     return apiError(err, corrId);
   }

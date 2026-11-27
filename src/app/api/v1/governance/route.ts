@@ -1,3 +1,4 @@
+import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
 import { eq, desc } from 'drizzle-orm';
 import { getDb } from '@/db/client';
@@ -79,7 +80,7 @@ export async function POST(request: Request) {
       throw new DomainValidationError('Invalid governance action payload.', 'INVALID_GOV_ACTION');
     }
 
-    const db = getDb();
+    return await withAtomicMutation(async db => {
 
     if (parsed.data.action === 'toggle_flag') {
       assertPermission(session, 'system:configure');
@@ -119,6 +120,7 @@ export async function POST(request: Request) {
       payload: { topic: parsed.data.topic, advisoryOnly: true },
     });
     return apiSuccess(advisory, 200, corrId);
+    });
   } catch (err) {
     return apiError(err, corrId);
   }

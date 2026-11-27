@@ -48,6 +48,8 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
   let financeMgrId: string;
   let cohortId: string;
   let trainerId: string;
+  let generatedFeeId: string;
+  let generatedAssignmentId: string;
 
   beforeAll(async () => {
     const container = createDatabase('pglite://memory');
@@ -140,6 +142,8 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
       actorRole: 'academy_director',
       reimbursementAmount: 200000,
     });
+    generatedFeeId = feeCalc!.id;
+    generatedAssignmentId = assignment!.id;
     expect(feeCalc?.approvedRate).toBe('3500000.00');
     expect(feeCalc?.baseFee).toBe('3500000.00');
 
@@ -185,6 +189,11 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
       actorRole: 'national_finance_manager',
     });
     expect(pay1Duplicate?.id).toBe(pay1?.id);
+    await expect(recordTrainerPayment(db, {
+      feeCalculationId: feeCalc!.id, idempotencyKey: `PAY-IDEM-1-${feeCalc!.id}`,
+      amountPaid: 1000000, actorUserId: financeMgrId, actorRole: 'national_finance_manager',
+    })).rejects.toThrow(/Idempotency key already used/);
+    await expect(generateTrainerFeeFromAssignment(db, { assignmentId:assignment!.id, actorUserId:directorId, actorRole:'academy_director' })).rejects.toThrow(/Active fee already exists/);
 
     await expect(
       recordTrainerPayment(db, {
@@ -378,7 +387,7 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
   });
 
   it('prevents trainer fee generation when cohort budget is exceeded', async () => {
-    const [fee] = await db.select().from(trainerFeeCalculations).limit(1);
+    const [fee] = await db.select().from(trainerFeeCalculations).where(eq(trainerFeeCalculations.id,generatedFeeId));
     expect(fee).toBeTruthy();
 
     await db
@@ -386,16 +395,12 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
       .set({ approvedBudgetAmount: '1000.00' })
       .where(eq(cohorts.id, cohortId));
 
-    const [assign] = await db
-      .select()
-      .from(
-        (await import('@/db/schema')).trainerAssignments
-      )
-      .limit(1);
+    // Test fixture only: isolate budget guard from active-fee duplicate guard.
+    await db.update(trainerFeeCalculations).set({status:'rejected'}).where(eq(trainerFeeCalculations.id,generatedFeeId));
 
     await expect(
       generateTrainerFeeFromAssignment(db, {
-        assignmentId: assign!.id,
+        assignmentId: generatedAssignmentId,
         actorUserId: directorId,
         actorRole: 'academy_director',
         checkBudget: true,

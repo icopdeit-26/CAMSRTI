@@ -1,3 +1,4 @@
+import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
 import { eq } from 'drizzle-orm';
 import { getDb } from '@/db/client';
@@ -89,7 +90,7 @@ export async function POST(request: Request) {
       throw new DomainValidationError('Invalid cohort proposal payload (approvedBudgetAmount > 0 is required before opening).', 'INVALID_COHORT_PAYLOAD');
     }
 
-    const db = getDb();
+    return await withAtomicMutation(async db => {
     const [program] = await db.select().from(programs).where(eq(programs.id, parsed.data.programId));
     if (!program) {
       throw new DomainValidationError('Program not found.', 'PROGRAM_NOT_FOUND');
@@ -125,6 +126,7 @@ export async function POST(request: Request) {
     });
 
     return apiSuccess(created, 201, corrId);
+    });
   } catch (err) {
     return apiError(err, corrId);
   }

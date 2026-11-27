@@ -1,3 +1,4 @@
+import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
 import { and, eq, desc } from 'drizzle-orm';
 import { getDb } from '@/db/client';
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
     assertPermission(session, 'crm:create');
     const parsed = campaignSchema.safeParse(await request.json());
     if (!parsed.success) throw new DomainValidationError('Invalid campaign details.', 'INVALID_CAMPAIGN');
-    const db = getDb();
+    return await withAtomicMutation(async db => {
     const [created] = await db.insert(campaigns).values({
       ...parsed.data, code: parsed.data.code.toUpperCase(), tenantId: session.tenantId,
       budgetAmount: parsed.data.budgetAmount.toFixed(2), status: 'draft',
@@ -49,6 +50,7 @@ export async function POST(request: Request) {
       payload: { code: created.code, status: created.status },
     });
     return apiSuccess(created, 201, corr);
+    });
   } catch (err) { return apiError(err, corr); }
 }
 
@@ -62,7 +64,7 @@ export async function PATCH(request: Request) {
     assertPermission(session, 'crm:create');
     const parsed = z.object({ id: z.string().uuid(), status: z.literal('archived') }).safeParse(await request.json());
     if (!parsed.success) throw new DomainValidationError('Invalid campaign action.', 'INVALID_CAMPAIGN');
-    const db = getDb();
+    return await withAtomicMutation(async db => {
     const [updated] = await db.update(campaigns).set({ status: 'archived' })
       .where(and(eq(campaigns.id, parsed.data.id), eq(campaigns.tenantId, session.tenantId), eq(campaigns.status, 'draft'))).returning();
     if (!updated) throw new DomainValidationError('Draft campaign not found in current scope.', 'CAMPAIGN_NOT_FOUND', 404);
@@ -72,5 +74,6 @@ export async function PATCH(request: Request) {
       payload: { code: updated.code },
     });
     return apiSuccess(updated, 200, corr);
+    });
   } catch (err) { return apiError(err, corr); }
 }

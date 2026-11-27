@@ -1,3 +1,4 @@
+import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
 import { eq, desc } from 'drizzle-orm';
 import { getDb } from '@/db/client';
@@ -68,7 +69,7 @@ export async function POST(request: Request) {
     }
 
     const session = await getRequestSession(request);
-    const db = getDb();
+    return await withAtomicMutation(async db => {
 
     let targetTenantId = session?.tenantId;
     if (!session) {
@@ -100,6 +101,7 @@ export async function POST(request: Request) {
     });
 
     return apiSuccess(created, 201, corrId);
+    });
   } catch (err) {
     return apiError(err, corrId);
   }

@@ -8,8 +8,7 @@ import type * as schema from './schema';
  * The global PostgreSQL advisory lock is deliberately conservative; replace with
  * ordered entity locks after load tests and full audit writer migration.
  */
-export async function withAtomicMutation<T>(work: (tx: AppDatabase) => Promise<T>): Promise<T> {
-  const container = getDbContainer();
+export async function withAtomicMutation<T>(work: (tx: AppDatabase) => Promise<T>, container = getDbContainer()): Promise<T> {
   if (container.dialect === 'postgres') {
     const db = container.db as NodePgDatabase<typeof schema>;
     return db.transaction(async tx => {
