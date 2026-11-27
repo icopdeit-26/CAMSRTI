@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { eq, desc } from 'drizzle-orm';
+import { eq, desc, inArray } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import {
   invoices,
@@ -43,7 +43,7 @@ export async function GET(request: Request) {
     assertPermission(session, 'finance:view');
 
     const db = getDb();
-    const [invList, payList, refList, setList, jrnList, jrnLines, outboxList, coaList] =
+    const [invList, payList, refList, setList, jrnList, outboxList, coaList] =
       await Promise.all([
         session.isHeadquarters
           ? db.select().from(invoices).orderBy(desc(invoices.issuedAt))
@@ -63,7 +63,6 @@ export async function GET(request: Request) {
         session.isHeadquarters
           ? db.select().from(journalEntries).orderBy(desc(journalEntries.createdAt))
           : db.select().from(journalEntries).where(eq(journalEntries.tenantId, session.tenantId)),
-        db.select().from(journalLines),
         session.isHeadquarters
           ? db.select().from(integrationOutbox).orderBy(desc(integrationOutbox.createdAt))
           : db
@@ -73,6 +72,7 @@ export async function GET(request: Request) {
         db.select().from(chartOfAccounts),
       ]);
 
+    const jrnLines = jrnList.length ? await db.select().from(journalLines).where(inArray(journalLines.journalEntryId, jrnList.map(j => j.id))) : [];
     return apiSuccess(
       {
         invoices: invList,

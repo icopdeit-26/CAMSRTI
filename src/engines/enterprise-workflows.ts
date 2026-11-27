@@ -27,6 +27,7 @@ import { D, roundMoney } from '@/lib/money';
 import { DomainValidationError } from '@/lib/http/api';
 import { recordAuditEvent } from '@/lib/security/audit';
 import { calculateClassProfitability, calculatePartnerSettlement, type PartnerSettlementScheme } from './finance-engine';
+import { validateEnrollmentEligibility } from './admission-policy';
 import { postBalancedJournalEntry } from './operations-service';
 
 /**
@@ -273,6 +274,9 @@ export async function convertAdmissionToEnrollment(
     throw new DomainValidationError('Program not found.', 'PROGRAM_NOT_FOUND');
   }
 
+  validateEnrollmentEligibility(admission, cohort, program.code);
+  const [prior] = await db.select({ id: enrollments.id }).from(enrollments).where(eq(enrollments.admissionApplicationId, admission.id));
+  if (prior) throw new DomainValidationError('Application has already been enrolled.', 'DUPLICATE_ENROLLMENT', 409);
   // Create or reuse student record
   const existingStudents = await db
     .select()

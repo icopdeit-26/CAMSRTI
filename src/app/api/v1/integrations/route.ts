@@ -1,0 +1,19 @@
+import { eq, desc } from 'drizzle-orm';
+import { getDb } from '@/db/client';
+import { featureFlags, integrationOutbox } from '@/db/schema';
+import { apiError, apiSuccess, enforceRateLimit, getCorrelationId, getRequestSession } from '@/lib/http/api';
+import { assertAuthenticated, assertMfaIfPrivileged, assertPermission } from '@/lib/security/rbac';
+import { evaluateIntegrationReadiness } from '@/engines/integration-readiness';
+
+export async function GET(request: Request) {
+  const corr = getCorrelationId(request);
+  try {
+    enforceRateLimit(request);
+    const session = await getRequestSession(request);
+    assertAuthenticated(session); assertMfaIfPrivileged(session); assertPermission(session,'system:configure');
+    const db=getDb();
+    const flags=await db.select({ flag:featureFlags.flagKey, enabled:featureFlags.isEnabled }).from(featureFlags);
+    const outbox=await db.select({ id:integrationOutbox.id, target:integrationOutbox.targetSystem, event:integrationOutbox.eventType, status:integrationOutbox.status, reconciliationStatus:integrationOutbox.reconciliationStatus, createdAt:integrationOutbox.createdAt }).from(integrationOutbox).where(eq(integrationOutbox.tenantId,session.tenantId)).orderBy(desc(integrationOutbox.createdAt)).limit(100);
+    return apiSuccess({ adapters:evaluateIntegrationReadiness(Object.fromEntries(flags.map(f=>[f.flag,f.enabled])),process.env),outbox },200,corr);
+  } catch(err) { return apiError(err,corr); }
+}

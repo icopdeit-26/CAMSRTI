@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { AdmissionOperations } from '@/components/AdmissionOperations';
 import { CampaignOperations, LearnerOperations } from '@/components/ModuleOperations';
 import { formatIDR } from '@/lib/money';
 import type { SessionPayload } from '@/lib/security/auth';
@@ -300,6 +301,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             columns={['applicationNumber', 'applicantName', 'programCode', 'placementTestScore', 'status']}
             rows={(data.applications as Array<Record<string, unknown>>) ?? []}
           />
+          <AdmissionOperations applications={(data.applications as Array<Record<string, unknown>>) ?? []} programs={(data.programs as Array<Record<string, unknown>>) ?? []} cohorts={(data.cohorts as Array<Record<string, unknown>>) ?? []} permissions={session.permissions} role={session.roleCode} tenantId={session.tenantId} userId={session.sub} onChanged={loadPortalData} />
           <DataTable
             title="Active Enrollments"
             columns={['enrollmentCode', 'netTuition', 'paymentStatus', 'status', 'attendancePct', 'finalScore']}
