@@ -13,7 +13,7 @@ export async function GET(request: Request) {
     assertAuthenticated(session); assertMfaIfPrivileged(session); assertPermission(session,'system:configure');
     const db=getDb();
     const flags=await db.select({ flag:featureFlags.flagKey, enabled:featureFlags.isEnabled }).from(featureFlags);
-    const outbox=await db.select({ id:integrationOutbox.id, target:integrationOutbox.targetSystem, event:integrationOutbox.eventType, status:integrationOutbox.status, reconciliationStatus:integrationOutbox.reconciliationStatus, createdAt:integrationOutbox.createdAt }).from(integrationOutbox).where(eq(integrationOutbox.tenantId,session.tenantId)).orderBy(desc(integrationOutbox.createdAt)).limit(100);
+    const outbox=await db.select({ id:integrationOutbox.id, target:integrationOutbox.targetSystem, event:integrationOutbox.eventType, status:integrationOutbox.status, reconciliationStatus:integrationOutbox.reconciliationStatus, createdAt:integrationOutbox.createdAt,attemptCount:integrationOutbox.attemptCount,nextAttemptAt:integrationOutbox.nextAttemptAt,remoteJournalId:integrationOutbox.remoteJournalId,lastError:integrationOutbox.lastError }).from(integrationOutbox).where(eq(integrationOutbox.tenantId,session.tenantId)).orderBy(desc(integrationOutbox.createdAt)).limit(100);
     return apiSuccess({ adapters:evaluateIntegrationReadiness(Object.fromEntries(flags.map(f=>[f.flag,f.enabled])),process.env),outbox },200,corr);
   } catch(err) { return apiError(err,corr); }
 }

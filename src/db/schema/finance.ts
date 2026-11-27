@@ -7,6 +7,7 @@ import {
   timestamp,
   numeric,
   jsonb,
+  integer,
   index,
 } from 'drizzle-orm/pg-core';
 import { tenants, partners, users, costCenters } from './org-security';
@@ -234,6 +235,12 @@ export const integrationOutbox = pgTable(
     externalReference: varchar('external_reference', { length: 120 }),
     reconciliationStatus: varchar('reconciliation_status', { length: 32 }).notNull().default('unreconciled'),
     lastError: text('last_error'),
+    attemptCount: integer('attempt_count').notNull().default(0),
+    nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }),
+    leaseToken: uuid('lease_token'),
+    leaseExpiresAt: timestamp('lease_expires_at', { withTimezone: true }),
+    payloadHash: varchar('payload_hash', { length: 64 }),
+    remoteJournalId: varchar('remote_journal_id', { length: 120 }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     processedAt: timestamp('processed_at', { withTimezone: true }),
   },

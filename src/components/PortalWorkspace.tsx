@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { FinanceDockingOperations } from '@/components/FinanceDockingOperations';
 import { ContentOperations, AssessmentOperations } from '@/components/AcademicOperations';
 import { RefundOperations } from '@/components/RefundOperations';
 import { TrainerTransactions } from '@/components/TrainerTransactions';
@@ -530,6 +531,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             columns={['targetSystem', 'eventType', 'status', 'reconciliationStatus']}
             rows={(data.outbox as Array<Record<string, unknown>>) ?? []}
           />
+          <FinanceDockingOperations rows={(data.outbox as Array<Record<string, unknown>>) ?? []} tenantId={session.tenantId} canPost={session.permissions.includes('finance:post')} canReset={session.permissions.includes('system:configure')} refresh={loadPortalData} />
         </div>
       )}
 
