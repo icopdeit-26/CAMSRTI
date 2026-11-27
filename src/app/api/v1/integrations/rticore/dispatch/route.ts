@@ -26,9 +26,10 @@ export async function POST(request:Request){
    if(!row||!row.idempotencyKey.startsWith('OUTBOX-JRN-'))throw new DomainValidationError('Journal outbox not found.','OUTBOX_NOT_FOUND',404);
    if(action==='reset_retry'){
     assertPermission(session,'system:configure');
-    if(row.status!=='dead_letter'||!reason)throw new DomainValidationError('Dead letter and reason required.','RESET_NOT_ALLOWED',409);
+    const abandonedFinalAttempt=row.status==='dispatching'&&row.attemptCount>=MAX_ATTEMPTS&&!!row.leaseExpiresAt&&row.leaseExpiresAt<=new Date();
+    if((row.status!=='dead_letter'&&!abandonedFinalAttempt)||!reason)throw new DomainValidationError('Dead letter and reason required.','RESET_NOT_ALLOWED',409);
     await db.update(integrationOutbox).set({status:'failed',attemptCount:0,nextAttemptAt:null,lastError:null,leaseToken:null,leaseExpiresAt:null}).where(scope);
-    await recordAuditEvent(db,{tenantId:session.tenantId,actorUserId:session.sub,actorRole:session.roleCode,action:'integration.rticore.retry_reset',entityType:'integration_outbox',entityId:row.id,payload:{reason}});
+    await recordAuditEvent(db,{tenantId:session.tenantId,actorUserId:session.sub,actorRole:session.roleCode,action:'integration.rticore.retry_reset',entityType:'integration_outbox',entityId:row.id,payload:{reason,abandonedFinalAttempt}});
     return {reset:true as const};
    }
    const journalId=row.idempotencyKey.slice('OUTBOX-JRN-'.length);
