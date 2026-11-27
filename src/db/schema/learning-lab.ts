@@ -9,6 +9,7 @@ import {
   integer,
   jsonb,
   index,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { tenants, users } from './org-security';
 import { programs, cohorts, students } from './academic';
@@ -27,6 +28,11 @@ export const learningModules = pgTable(
     contentType: varchar('content_type', { length: 32 }).notNull().default('lesson'), // lesson | video | reading | lab | quiz
     estimatedMinutes: integer('estimated_minutes').notNull().default(60),
     contentBody: text('content_body'),
+    curriculumVersion: varchar('curriculum_version', { length: 32 }),
+    publicationStatus: varchar('publication_status', { length: 24 }).notNull().default('published'),
+    authoredBy: uuid('authored_by').references(() => users.id),
+    publishedBy: uuid('published_by').references(() => users.id),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [index('idx_learning_modules_program').on(t.programId)]
@@ -70,6 +76,10 @@ export const assessments = pgTable(
     passingScore: numeric('passing_score', { precision: 6, scale: 2 }).notNull().default('75.00'),
     rubric: jsonb('rubric').$type<Record<string, unknown>>().notNull().default({}),
     scheduledAt: timestamp('scheduled_at', { withTimezone: true }),
+    closesAt: timestamp('closes_at', { withTimezone: true }),
+    publicationStatus: varchar('publication_status', { length: 24 }).notNull().default('legacy'),
+    authoredBy: uuid('authored_by').references(() => users.id),
+    publishedBy: uuid('published_by').references(() => users.id),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [index('idx_assessments_cohort').on(t.cohortId)]
@@ -97,6 +107,16 @@ export const assessmentResults = pgTable(
   },
   (t) => [index('idx_assessment_results_student').on(t.studentId)]
 );
+
+export const assessmentSubmissions = pgTable('assessment_submissions', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  tenantId: uuid('tenant_id').notNull().references(() => tenants.id),
+  assessmentId: uuid('assessment_id').notNull().references(() => assessments.id),
+  studentId: uuid('student_id').notNull().references(() => students.id),
+  responseText: text('response_text').notNull(),
+  submittedAt: timestamp('submitted_at', { withTimezone: true }).defaultNow().notNull(),
+  status: varchar('status', { length: 24 }).notNull().default('submitted'),
+}, t => [uniqueIndex('uq_assessment_submission_student').on(t.assessmentId,t.studentId)]);
 
 export const competencyPassports = pgTable(
   'competency_passports',

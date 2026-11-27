@@ -1,9 +1,9 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { withAtomicMutation } from '@/db/atomic';
 import { recordAuditEvent } from '@/lib/security/audit';
 import { getDb } from '@/db/client';
-import { students, enrollments, learningModules, learningProgress, assessmentResults } from '@/db/schema';
+import { students, enrollments, cohorts, learningModules, learningProgress, assessmentResults } from '@/db/schema';
 import { apiError, apiSuccess, enforceRateLimit, getCorrelationId, getRequestSession, DomainValidationError } from '@/lib/http/api';
 import { assertAuthenticated, assertMfaIfPrivileged, assertPermission } from '@/lib/security/rbac';
 
@@ -19,13 +19,13 @@ export async function GET(request: Request) {
     const [student] = await db.select({ id: students.id }).from(students)
       .where(and(eq(students.userId, session.sub), eq(students.tenantId, session.tenantId)));
     if (!student) return apiSuccess({ modules: [], results: [] }, 200, corr);
-    const ownEnrollments = await db.select({ programId: enrollments.programId }).from(enrollments)
+    const ownEnrollments = await db.select({ programId: enrollments.programId, curriculumVersion: cohorts.curriculumVersion }).from(enrollments).innerJoin(cohorts,and(eq(cohorts.id,enrollments.cohortId),eq(cohorts.tenantId,enrollments.tenantId)))
       .where(and(eq(enrollments.studentId, student.id), eq(enrollments.tenantId, session.tenantId),
         eq(enrollments.paymentStatus, 'paid'), inArray(enrollments.status, ['active','completed'])));
     const programIds = [...new Set(ownEnrollments.map(e => e.programId))];
     if (!programIds.length) return apiSuccess({ modules: [], results: [] }, 200, corr);
     const [modules, progress, results] = await Promise.all([
-      db.select().from(learningModules).where(inArray(learningModules.programId, programIds)).orderBy(asc(learningModules.sequenceOrder)),
+      db.select().from(learningModules).where(and(inArray(learningModules.programId, programIds),eq(learningModules.publicationStatus,'published'),or(...ownEnrollments.map(e=>and(eq(learningModules.programId,e.programId),or(isNull(learningModules.curriculumVersion),eq(learningModules.curriculumVersion,e.curriculumVersion))))))).orderBy(asc(learningModules.sequenceOrder)),
       db.select().from(learningProgress).where(and(eq(learningProgress.studentId, student.id), eq(learningProgress.tenantId, session.tenantId))),
       db.select({ id: assessmentResults.id, assessmentId: assessmentResults.assessmentId,
         score: assessmentResults.score, passed: assessmentResults.passed, feedback: assessmentResults.feedback,
@@ -54,8 +54,8 @@ export async function POST(request: Request) {
       const [student] = await db.select().from(students).where(and(eq(students.userId,session.sub),eq(students.tenantId,session.tenantId)));
       if (!student) throw new DomainValidationError('Student profile not found.', 'STUDENT_NOT_FOUND',404);
       const [module] = await db.select().from(learningModules).where(eq(learningModules.id,parsed.data.moduleId));
-      if (!module) throw new DomainValidationError('Module not found.', 'MODULE_NOT_FOUND',404);
-      const [enrollment] = await db.select({id:enrollments.id}).from(enrollments).where(and(eq(enrollments.studentId,student.id),eq(enrollments.tenantId,session.tenantId),eq(enrollments.programId,module.programId),eq(enrollments.paymentStatus,'paid'),eq(enrollments.status,'active')));
+      if (!module || module.publicationStatus !== 'published') throw new DomainValidationError('Module not found.', 'MODULE_NOT_FOUND',404);
+      const [enrollment] = await db.select({id:enrollments.id}).from(enrollments).innerJoin(cohorts,and(eq(cohorts.id,enrollments.cohortId),eq(cohorts.tenantId,enrollments.tenantId))).where(and(eq(enrollments.studentId,student.id),eq(enrollments.tenantId,session.tenantId),eq(enrollments.programId,module.programId),eq(enrollments.paymentStatus,'paid'),eq(enrollments.status,'active'),module.curriculumVersion ? eq(cohorts.curriculumVersion,module.curriculumVersion) : undefined));
       if (!enrollment) throw new DomainValidationError('Active paid enrollment required.', 'ENROLLMENT_REQUIRED',403);
       if (!['lesson','reading','video'].includes(module.contentType)) throw new DomainValidationError('Assessment or lab completion requires verified evidence.', 'VERIFIED_COMPLETION_REQUIRED',409);
       const scope = and(eq(learningProgress.tenantId,session.tenantId),eq(learningProgress.studentId,student.id));

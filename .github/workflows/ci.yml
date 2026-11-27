@@ -22,30 +22,57 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm ci
+        run: |
+          mkdir -p ci-evidence
+          set -o pipefail
+          npm ci 2>&1 | tee ci-evidence/install.log
 
       - name: Run ESLint
-        run: npm run lint
+        run: |
+          set -o pipefail
+          npm run lint 2>&1 | tee ci-evidence/lint.log
 
       - name: Run TypeScript strict typecheck
-        run: npm run typecheck
+        run: |
+          set -o pipefail
+          npm run typecheck 2>&1 | tee ci-evidence/typecheck.log
 
       - name: Run Unit, Property-Based, Security & PostgreSQL Integration Tests
-        run: npm test
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee ci-evidence/tests.log
 
       - name: Validate Database Migration & Seed
         env:
           DATABASE_URL: pglite://./data/ci_verify_pg
         run: |
-          npm run db:migrate
-          npm run db:seed
-          npm run db:verify
+          set -o pipefail
+          { npm run db:migrate && npm run db:seed && npm run db:verify; } 2>&1 | tee ci-evidence/database.log
 
       - name: Dependency Security Audit
-        run: npm audit --audit-level=high
+        run: |
+          set -o pipefail
+          npm audit --audit-level=high 2>&1 | tee ci-evidence/audit.log
 
       - name: Production Next.js Build
         env:
           SESSION_SECRET: ci-build-placeholder-secret-not-for-production-use-only
           DATABASE_URL: pglite://./data/ci_verify_pg
-        run: npm run build
+        run: |
+          set -o pipefail
+          npm run build 2>&1 | tee ci-evidence/build.log
+
+      - name: Record diagnostic evidence
+        if: always()
+        run: |
+          echo '## CAMSRTI CI evidence' >> "$GITHUB_STEP_SUMMARY"
+          echo "Commit: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          if [ -d ci-evidence ]; then ls -l ci-evidence >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Upload diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cams-ci-evidence
+          path: ci-evidence/*.log
+          if-no-files-found: warn
+          retention-days: 7

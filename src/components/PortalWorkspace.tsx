@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { ContentOperations, AssessmentOperations } from '@/components/AcademicOperations';
 import { RefundOperations } from '@/components/RefundOperations';
 import { TrainerTransactions } from '@/components/TrainerTransactions';
 import { AdmissionOperations } from '@/components/AdmissionOperations';
@@ -326,6 +327,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             rows={(data.cohorts as Array<Record<string, unknown>>) ?? []}
           />
           <DataTable title="M13 · Class Sessions" columns={['sessionNumber', 'title', 'scheduledStart', 'scheduledEnd', 'deliveryMode', 'status']} rows={(data.sessions as Array<Record<string, unknown>>) ?? []} />
+          {session.permissions.includes('academic:configure') && ['academy_director','national_academic_manager'].includes(session.roleCode) && <><AssessmentOperations student={false} canConfigure userId={session.sub} />{session.isHeadquarters && <ContentOperations userId={session.sub} />}</>}
         </div>
       )}
 
@@ -532,7 +534,8 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       )}
 
       {/* 10. Student & Career / Alumni Portals */}
-      {portalKey === 'student_learning' && <LearnerOperations />}
+      {portalKey === 'student_learning' && <><LearnerOperations /><AssessmentOperations student canConfigure={false} userId={session.sub} /></>}
+      {(portalKey === 'trainer_faculty' || portalKey === 'trainer_manager') && session.permissions.includes('assessment:grade') && <AssessmentOperations student={false} canConfigure={false} userId={session.sub} />}
       {(portalKey === 'student_learning' || portalKey === 'career_alumni') && (
         <div className="space-y-6">
           <DataTable
