@@ -8,3 +8,10 @@ export function validateReceipt(raw:unknown,expected:{tenantId:string;journalId:
  return {receiptId:x.receiptId,status:x.status,remoteJournalId:x.remoteJournalId as string|null};
 }
 export function destination(raw:string|undefined){if(!raw)throw new DockingError('RTICORE_URL_REQUIRED',503);let u:URL;try{u=new URL(raw);}catch{throw new DockingError('RTICORE_URL_INVALID',503);}if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||u.pathname!=='/api/finance/cams-docking')throw new DockingError('RTICORE_URL_INVALID',503);return u;}
+
+/** A receipt may acquire a GL ID once, but must never replace or lose a known GL ID. */
+export function validateReceiptContinuity(previous:{receiptId:string|null;remoteJournalId:string|null},next:ReturnType<typeof validateReceipt>){
+ if(previous.receiptId&&previous.receiptId!==next.receiptId)throw new DockingError('RECEIPT_CHANGED');
+ if(previous.remoteJournalId&&previous.remoteJournalId!==next.remoteJournalId)throw new DockingError('REMOTE_JOURNAL_CHANGED');
+ return next;
+}
