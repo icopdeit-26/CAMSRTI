@@ -1,3 +1,4 @@
+import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
 import { and, eq, desc } from 'drizzle-orm';
 import { getDb } from '@/db/client';
@@ -105,7 +106,7 @@ export async function POST(request: Request) {
       throw new DomainValidationError('Invalid admission payload.', 'INVALID_ADMISSION_PAYLOAD');
     }
 
-    const db = getDb();
+    return await withAtomicMutation(async db => {
 
     if (parsed.data.action === 'apply') {
       assertPermission(session, 'admission:view');
@@ -192,6 +193,7 @@ export async function POST(request: Request) {
     });
 
     return apiSuccess(result, 201, corrId);
+    });
   } catch (err) {
     return apiError(err, corrId);
   }

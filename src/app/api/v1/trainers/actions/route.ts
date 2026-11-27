@@ -1,5 +1,5 @@
+import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
-import { getDb } from '@/db/client';
 import {
   apiError,
   apiSuccess,
@@ -13,6 +13,7 @@ import {
   assertMfaIfPrivileged,
   assertPermission,
   assertFinanceApprovalAuthority,
+  assertTenantAccess,
 } from '@/lib/security/rbac';
 import {
   assignTrainerToCohort,
@@ -24,7 +25,7 @@ import {
 } from '@/engines/trainer-service';
 import { allocateTeamFeePool } from '@/engines/trainer-engine';
 import { eq } from 'drizzle-orm';
-import { trainerFeeCalculations } from '@/db/schema';
+import { trainerFeeCalculations, trainerAssignments, trainerCreditLedger, trainers, cohorts } from '@/db/schema';
 
 const actionSchema = z.discriminatedUnion('action', [
   z.object({
@@ -100,12 +101,24 @@ export async function POST(request: Request) {
       throw new DomainValidationError('Invalid trainer action payload.', 'INVALID_TRAINER_ACTION');
     }
 
-    const db = getDb();
+    return await withAtomicMutation(async db => {
     const data = parsed.data;
 
+    const ensure = (row: { tenantId: string } | undefined) => {
+      if (!row) throw new DomainValidationError('Record not found.', 'RECORD_NOT_FOUND', 404);
+      assertTenantAccess(session, row.tenantId);
+    };
+    if ('assignmentId' in data) ensure((await db.select({ tenantId: trainerAssignments.tenantId }).from(trainerAssignments).where(eq(trainerAssignments.id, data.assignmentId)))[0]);
+    if ('originalEntryId' in data) ensure((await db.select({ tenantId: trainerCreditLedger.tenantId }).from(trainerCreditLedger).where(eq(trainerCreditLedger.id, data.originalEntryId)))[0]);
+    if ('feeCalculationId' in data) ensure((await db.select({ tenantId: trainerFeeCalculations.tenantId }).from(trainerFeeCalculations).where(eq(trainerFeeCalculations.id, data.feeCalculationId)))[0]);
+    if (data.action === 'assign_trainer') {
+      ensure((await db.select({ tenantId: cohorts.tenantId }).from(cohorts).where(eq(cohorts.id,data.cohortId)))[0]);
+      ensure((await db.select({ tenantId: trainers.tenantId }).from(trainers).where(eq(trainers.id,data.trainerId)))[0]);
+    }
     switch (data.action) {
       case 'assign_trainer': {
         assertPermission(session, 'trainer:assign');
+        if (!Number.isFinite(Date.parse(data.startAt)) || !Number.isFinite(Date.parse(data.endAt))) throw new DomainValidationError('Invalid assignment dates.', 'INVALID_DATE_RANGE');
         const created = await assignTrainerToCohort(db, {
           tenantId: session.tenantId,
           cohortId: data.cohortId,
@@ -123,6 +136,7 @@ export async function POST(request: Request) {
 
       case 'approve_timesheet': {
         assertPermission(session, 'trainer_timesheet:approve');
+        if (data.eligibleHours > data.rawActualHours || !Number.isFinite(Date.parse(data.workDate))) throw new DomainValidationError('Invalid timesheet hours or work date.', 'INVALID_TIMESHEET');
         const res = await submitAndApproveTimesheet(db, {
           tenantId: session.tenantId,
           assignmentId: data.assignmentId,
@@ -159,13 +173,18 @@ export async function POST(request: Request) {
           incentiveAmount: data.incentiveAmount,
           reimbursementAmount: data.reimbursementAmount,
           adjustmentAmount: data.adjustmentAmount,
-          checkBudget: data.checkBudget ?? true,
+          checkBudget: true,
         });
         return apiSuccess(fee, 201, corrId);
       }
 
       case 'transition_fee': {
-        if (['finance_verified', 'approved', 'payable_posted', 'paid'].includes(data.targetStatus)) {
+        if (['paid','reconciled','closed','reversed','payable_posted','payment_scheduled'].includes(data.targetStatus)) {
+          throw new DomainValidationError('Use the dedicated transaction or reconciliation workflow; status-only updates are prohibited.', 'DEDICATED_WORKFLOW_REQUIRED', 409);
+        }
+        if (['academic_verified','timesheet_verified'].includes(data.targetStatus)) {
+          assertPermission(session, 'trainer_timesheet:approve');
+        } else if (['finance_verified', 'approved'].includes(data.targetStatus)) {
           assertPermission(session, 'trainer_fee:approve');
           const [fee] = await db
             .select()
@@ -207,6 +226,7 @@ export async function POST(request: Request) {
         return apiSuccess({ approvedTeamFeePool: data.approvedTeamFeePool, allocation }, 200, corrId);
       }
     }
+    });
   } catch (err) {
     return apiError(err, corrId);
   }

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 
 type Campaign = { id: string; code: string; name: string; channel: string; budgetAmount: string; spentAmount: string; status: string };
-type Lesson = { id: string; moduleCode: string; title: string; contentBody: string | null; locked: boolean; progressPct: number };
+type Lesson = { contentType: string; id: string; moduleCode: string; title: string; contentBody: string | null; locked: boolean; progressPct: number };
 type Result = { id: string; score: string; passed: boolean; feedback: string | null };
 
 export function CampaignOperations({ canCreate }: { canCreate: boolean }) {
@@ -51,6 +51,13 @@ export function CampaignOperations({ canCreate }: { canCreate: boolean }) {
 }
 
 export function LearnerOperations() {
+  const [revision,setRevision]=useState(0);
+  const [busy,setBusy]=useState(false);
+  async function progress(moduleId:string,progressPct:number) {
+    setBusy(true);setError('');
+    try {const res=await fetch('/api/v1/learning',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({moduleId,progressPct})});const data=await res.json();if(!res.ok) throw new Error(data.error?.message??'Progress rejected');setRevision(v=>v+1);}
+    catch(e){setError(e instanceof Error?e.message:'Progress failed');}finally{setBusy(false);}
+  }
   const [modules,setModules] = useState<Lesson[]>([]);
   const [results,setResults] = useState<Result[]>([]);
   const [error,setError] = useState('');
@@ -64,13 +71,13 @@ export function LearnerOperations() {
     }).catch(e => { if (!controller.signal.aborted) setError(String(e.message)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, []);
+  }, [revision]);
   return <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
     <h3 className="font-bold text-[#2B124C]">M19 · My Learning</h3>
     {error && <p role="alert" className="text-red-700 text-sm">{error}</p>}
     {loading ? <p>Loading lessons…</p> : !modules.length && <p className="text-sm">No accessible lessons for your paid enrollments.</p>}
     {modules.map(m => <details key={m.id} className="border rounded p-3"><summary className="cursor-pointer font-medium">{m.moduleCode} · {m.title} · {m.locked ? 'Locked' : m.progressPct+'%'}</summary>
-      <p className="whitespace-pre-wrap mt-2 text-sm">{m.locked ? 'Complete the prerequisite first.' : m.contentBody ?? 'No lesson text available.'}</p></details>)}
+      <p className="whitespace-pre-wrap mt-2 text-sm">{m.locked ? 'Complete the prerequisite first.' : m.contentBody ?? 'No lesson text available.'}</p>{!m.locked && ['lesson','reading','video'].includes(m.contentType) && m.progressPct<100 && <div className="flex gap-3 mt-2"><button disabled={busy} type="button" className="underline" onClick={()=>void progress(m.id,Math.max(50,m.progressPct))}>Mark in progress</button><button disabled={busy} type="button" className="underline" onClick={()=>void progress(m.id,100)}>Mark complete</button></div>}</details>)}
     <h3 className="font-bold text-[#2B124C]">M22 · My Assessment Results</h3>
     {!results.length && <p className="text-sm">No results recorded.</p>}
     {results.map(r => <div key={r.id} className="border rounded p-3 text-sm">Score: {r.score} · {r.passed ? 'Passed' : 'Not passed'}{r.feedback && <p>{r.feedback}</p>}</div>)}

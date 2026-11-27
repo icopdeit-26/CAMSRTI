@@ -1,3 +1,4 @@
+import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
 import { and, eq, desc } from 'drizzle-orm';
 import { getDb } from '@/db/client';
@@ -126,7 +127,7 @@ export async function POST(request: Request) {
       throw new DomainValidationError('Invalid graduation issuance payload.', 'INVALID_GRADUATION_PAYLOAD');
     }
 
-    const db = getDb();
+    return await withAtomicMutation(async db => {
     const [enrollment] = await db.select({ tenantId: enrollments.tenantId }).from(enrollments).where(eq(enrollments.id, parsed.data.enrollmentId));
     if (!enrollment) throw new DomainValidationError('Enrollment not found.', 'ENROLLMENT_NOT_FOUND', 404);
     assertTenantAccess(session, enrollment.tenantId);
@@ -137,6 +138,7 @@ export async function POST(request: Request) {
     });
 
     return apiSuccess(result, 201, corrId);
+    });
   } catch (err) {
     return apiError(err, corrId);
   }

@@ -143,7 +143,7 @@ export async function assignTrainerToCohort(
   const rateCard =
     candidateCards.find(
       (rc) => !rc.expiryDate || new Date(rc.expiryDate) >= params.startAt
-    ) ?? candidateCards[0];
+    );
 
   if (!rateCard) {
     throw new DomainValidationError(
@@ -267,6 +267,11 @@ export async function submitAndApproveTimesheet(
     throw new DomainValidationError('Trainer not found.', 'TRAINER_NOT_FOUND');
   }
 
+  if (assignment.tenantId !== params.tenantId) throw new DomainValidationError('Assignment tenant mismatch.', 'TENANT_MISMATCH',403);
+  if (!Number.isFinite(params.workDate.getTime()) || params.eligibleHours > params.rawActualHours) throw new DomainValidationError('Invalid timesheet.', 'INVALID_TIMESHEET');
+  const day = new Date(params.workDate); day.setUTCHours(0,0,0,0);
+  const existing = await db.select().from(trainerTimesheets).where(and(eq(trainerTimesheets.assignmentId, assignment.id),eq(trainerTimesheets.activityType,params.activityType)));
+  if (existing.some(t => t.status !== 'rejected' && t.workDate.toISOString().slice(0,10) === day.toISOString().slice(0,10))) throw new DomainValidationError('Activity already recorded for this assignment and date.', 'DUPLICATE_TIMESHEET',409);
   assertNoSelfApproval(params.approverUserId, trainer.userId, 'timesheet');
 
   const mandays = calculateTrainerMandays({
@@ -460,6 +465,9 @@ export async function generateTrainerFeeFromAssignment(
       )
     );
 
+  if (!approvedTimesheets.length) throw new DomainValidationError('Approved timesheet required before fee generation.', 'TIMESHEET_REQUIRED',409);
+  const priorFees = await db.select().from(trainerFeeCalculations).where(eq(trainerFeeCalculations.assignmentId,assignment.id));
+  if (priorFees.some(f => !['cancelled','rejected','reversed'].includes(f.status))) throw new DomainValidationError('Active fee already exists for this assignment.', 'DUPLICATE_FEE',409);
   const snapshot = assignment.rateCardSnapshot as {
     feeUnit: string;
     baseRate: string;
@@ -505,7 +513,9 @@ export async function generateTrainerFeeFromAssignment(
   });
 
   if (params.checkBudget && D(cohort.approvedBudgetAmount).gt(0)) {
-    if (D(calc.grossFee).gt(D(cohort.approvedBudgetAmount))) {
+    const committed = await db.select().from(trainerFeeCalculations).where(eq(trainerFeeCalculations.cohortId,cohort.id));
+    const committedAmount = committed.filter(f => !['cancelled','rejected','reversed'].includes(f.status)).reduce((sum,f)=>sum.plus(D(f.grossFee)),D(0));
+    if (committedAmount.plus(D(calc.grossFee)).gt(D(cohort.approvedBudgetAmount))) {
       throw new DomainValidationError(
         `Budget overrun blocked: trainer gross fee (${calc.grossFee}) exceeds cohort approved budget (${cohort.approvedBudgetAmount}).`,
         'BUDGET_OVERRUN',
@@ -640,7 +650,8 @@ export async function recordTrainerPayment(
     .from(trainerPayments)
     .where(eq(trainerPayments.idempotencyKey, params.idempotencyKey));
   if (existing[0]) {
-    return existing[0]; // Idempotent return
+    if (existing[0].feeCalculationId !== params.feeCalculationId || !D(existing[0].amountPaid).eq(D(roundMoney(params.amountPaid)))) throw new DomainValidationError('Idempotency key already used for a different payment.', 'IDEMPOTENCY_CONFLICT',409);
+    return existing[0];
   }
 
   const [fee] = await db
@@ -657,6 +668,9 @@ export async function recordTrainerPayment(
     );
   }
 
+  if (!D(params.amountPaid).gt(0)) throw new DomainValidationError('Payment amount must be positive.', 'INVALID_PAYMENT_AMOUNT');
+  const [payee] = await db.select().from(trainers).where(eq(trainers.id,fee.trainerId));
+  assertNoSelfApproval(params.actorUserId,payee?.userId,'trainer payment');
   const priorPayments = await db
     .select()
     .from(trainerPayments)

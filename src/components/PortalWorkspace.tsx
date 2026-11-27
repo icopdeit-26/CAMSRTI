@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { TrainerTransactions } from '@/components/TrainerTransactions';
 import { AdmissionOperations } from '@/components/AdmissionOperations';
 import { CampaignOperations, LearnerOperations } from '@/components/ModuleOperations';
 import { formatIDR } from '@/lib/money';
@@ -345,6 +346,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             columns={['calculationNumber', 'compensationModel', 'grossFee', 'withholdingTax', 'netPayable', 'status']}
             rows={(data.feeCalculations as Array<Record<string, unknown>>) ?? []}
           />
+          <TrainerTransactions data={data} tenantId={session.tenantId} permissions={session.permissions} refresh={loadPortalData} />
 
           <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-3">
             <h3 className="font-bold text-sm text-[#2B124C]">Team Fee Pool Allocation Simulator (Zero Rounding Drift)</h3>

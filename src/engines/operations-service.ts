@@ -234,7 +234,11 @@ export async function postBalancedJournalEntry(
     eventType: `journal.${params.sourceType}`,
     idempotencyKey: `OUTBOX-JRN-${entry.id}`,
     payload: {
+      journalId: entry.id,
       journalNumber,
+      tenantId: params.tenantId,
+      currency: 'IDR',
+      lines: params.lines.map(line => ({ accountCode: line.accountCode, costCenterId: line.costCenterId ?? null, debitAmount: roundMoney(line.debitAmount), creditAmount: roundMoney(line.creditAmount) })),
       periodCode: params.periodCode,
       totalDebit,
       totalCredit,
@@ -264,6 +268,7 @@ export async function recordTuitionPaymentAndActivateEnrollment(
     .from(payments)
     .where(eq(payments.idempotencyKey, params.idempotencyKey));
   if (existing[0]) {
+    if (existing[0].invoiceId !== params.invoiceId || !D(existing[0].amount).eq(D(roundMoney(params.amount)))) throw new DomainValidationError('Idempotency key already used for a different payment.', 'IDEMPOTENCY_CONFLICT',409);
     return { payment: existing[0], deduplicated: true };
   }
 

@@ -1,3 +1,4 @@
+import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
 import { eq, desc, inArray } from 'drizzle-orm';
 import { getDb } from '@/db/client';
@@ -10,6 +11,8 @@ import {
   journalLines,
   integrationOutbox,
   chartOfAccounts,
+  partners,
+  cohorts,
 } from '@/db/schema';
 import {
   apiError,
@@ -31,7 +34,7 @@ import {
   calculateClassProfitability,
 } from '@/engines/finance-engine';
 import { recordTuitionPaymentAndActivateEnrollment } from '@/engines/operations-service';
-import { processStudentRefund, generatePartnerSettlement } from '@/engines/enterprise-workflows';
+import { generatePartnerSettlement } from '@/engines/enterprise-workflows';
 
 export async function GET(request: Request) {
   const corrId = getCorrelationId(request);
@@ -155,7 +158,7 @@ export async function POST(request: Request) {
       throw new DomainValidationError('Invalid finance action payload.', 'INVALID_FINANCE_ACTION');
     }
 
-    const db = getDb();
+    return await withAtomicMutation(async db => {
     const data = parsed.data;
 
     switch (data.action) {
@@ -175,7 +178,7 @@ export async function POST(request: Request) {
         assertPermission(session, 'finance:post');
         const [inv] = await db.select().from(invoices).where(eq(invoices.id, data.invoiceId));
         if (!inv) throw new DomainValidationError('Invoice not found.', 'INVOICE_NOT_FOUND');
-        assertTenantAccess(session, inv.tenantId, { allowHqReadConsolidation: true });
+        assertTenantAccess(session, inv.tenantId);
         const result = await recordTuitionPaymentAndActivateEnrollment(db, {
           invoiceId: data.invoiceId,
           amount: data.amount,
@@ -191,19 +194,23 @@ export async function POST(request: Request) {
       case 'process_refund': {
         assertPermission(session, 'refund:approve');
         assertFinanceApprovalAuthority(session, data.refundAmount);
-        const result = await processStudentRefund(db, {
-          invoiceId: data.invoiceId,
-          refundAmount: data.refundAmount,
-          reason: data.reason,
-          requestedBy: data.requestedBy ?? session.sub,
-          approvedBy: session.sub,
-          actorRole: session.roleCode,
-        });
-        return apiSuccess(result, 201, corrId);
+        const [invoice] = await db.select().from(invoices).where(eq(invoices.id,data.invoiceId));
+        if (!invoice) throw new DomainValidationError('Invoice not found.', 'INVOICE_NOT_FOUND',404);
+        assertTenantAccess(session,invoice.tenantId);
+        throw new DomainValidationError('Refund approval requires a persisted maker request. Direct refund is disabled until that workflow is available.', 'REFUND_REQUEST_REQUIRED',409);
+
       }
 
       case 'calculate_settlement': {
         assertPermission(session, 'settlement:approve');
+        const [partner] = await db.select().from(partners).where(eq(partners.id,data.partnerId));
+        if (!partner) throw new DomainValidationError('Partner not found.', 'PARTNER_NOT_FOUND',404);
+        assertTenantAccess(session,partner.tenantId);
+        if (data.cohortId) {
+          const [cohort] = await db.select().from(cohorts).where(eq(cohorts.id,data.cohortId));
+          if (!cohort) throw new DomainValidationError('Cohort not found.', 'COHORT_NOT_FOUND',404);
+          assertTenantAccess(session,cohort.tenantId);
+        }
         const result = await generatePartnerSettlement(db, {
           partnerId: data.partnerId,
           cohortId: data.cohortId,
@@ -216,6 +223,7 @@ export async function POST(request: Request) {
         return apiSuccess(result, 201, corrId);
       }
     }
+    });
   } catch (err) {
     return apiError(err, corrId);
   }

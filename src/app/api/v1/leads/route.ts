@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { eq, desc } from 'drizzle-orm';
 import { getDb } from '@/db/client';
-import { leads, campaigns, admissionApplications, cohorts, programs, students, enrollments } from '@/db/schema';
+import { leads, campaigns } from '@/db/schema';
 import {
   apiError,
   apiSuccess,
@@ -15,7 +15,7 @@ import {
   assertMfaIfPrivileged,
   assertPermission,
 } from '@/lib/security/rbac';
-import { registerLeadWithDedup, convertAdmissionToEnrollment } from '@/engines/enterprise-workflows';
+import { registerLeadWithDedup } from '@/engines/enterprise-workflows';
 
 export async function GET(request: Request) {
   const corrId = getCorrelationId(request);
@@ -105,5 +105,3 @@ export async function POST(request: Request) {
   }
 }
 
-// Re-export helpers for admission route modularity check
-export { admissionApplications, cohorts, programs, students, enrollments, convertAdmissionToEnrollment };
