@@ -20,7 +20,7 @@ describe('M09 enrollment eligibility',()=>{
   it('blocks mismatched tenant',()=>expect(()=>validateEnrollmentEligibility(admission,{...cohort,tenantId:'B'},'OF-I01')).toThrow());
   it.each(['submitted','rejected','enrolled'])('blocks application in %s',status=>expect(()=>validateEnrollmentEligibility({...admission,status},cohort,'OF-I01')).toThrow());
   it('blocks unverified documents',()=>expect(()=>validateEnrollmentEligibility({...admission,documentsVerified:'pending'},cohort,'OF-I01')).toThrow());
-  it.each(['proposed','completed','cancelled'])('blocks cohort in %s',status=>expect(()=>validateEnrollmentEligibility(admission,{...cohort,status},'OF-I01')).toThrow());
+  it.each(['proposed','in_progress','completed','cancelled'])('blocks cohort in %s',status=>expect(()=>validateEnrollmentEligibility(admission,{...cohort,status},'OF-I01')).toThrow());
   it('blocks program mismatch',()=>expect(()=>validateEnrollmentEligibility(admission,cohort,'DF-I01')).toThrow());
 });
 describe('M35 integration fail-closed readiness',()=>{
