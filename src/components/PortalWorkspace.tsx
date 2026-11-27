@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { ApprovalWorkspace } from './ApprovalWorkspace';
 import { LearningResourcesWorkspace } from './LearningResourcesWorkspace';
 import { LearningAnalyticsWorkspace } from './LearningAnalyticsWorkspace';
@@ -16,6 +16,7 @@ interface PortalWorkspaceProps {
 }
 
 export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
+  const pendingAction=useRef(false);
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<Record<string, unknown>>({});
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
@@ -58,7 +59,6 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
 
   const loadPortalData = useCallback(async () => {
     setLoading(true);
-    setFeedback(null);
     try {
       const res = await fetch(getEndpoint(portalKey));
       const json = await res.json();
@@ -98,6 +98,8 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
   }, [getEndpoint, portalKey]);
 
   async function postAction(url: string, body: Record<string, unknown>, onSuccess?: (d: unknown) => void) {
+    if(pendingAction.current)return;
+    pendingAction.current=true;
     setFeedback(null);
     try {
       const res = await fetch(url, {
@@ -115,7 +117,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       }
     } catch {
       setFeedback({ type: 'err', msg: 'Network error executing operation.' });
-    }
+    } finally {pendingAction.current=false;}
   }
 
   if (loading) {
@@ -134,7 +136,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
     <div className="space-y-6 max-w-7xl">
       {feedback && (
         <div
-          className={`rounded-xl p-4 text-sm flex items-center gap-3 border ${
+          role={feedback.type==='err'?'alert':'status'} className={`rounded-xl p-4 text-sm flex items-center gap-3 border ${
             feedback.type === 'ok'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
               : 'bg-red-50 border-red-200 text-red-900'
@@ -152,7 +154,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       {/* 1. HQ Executive Dashboard */}
       {portalKey === 'headquarters' && (
         <div className="space-y-6">
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div id="executive" className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <KpiCard label="Regional Partners" value={String(businessKpis.totalPartners ?? 0)} sub={`${businessKpis.activeOffices ?? 0} Active Offices`} />
             <KpiCard label="Tuition Collected" value={formatIDR(businessKpis.totalCollected ?? 0)} sub={`Collection Rate ${businessKpis.collectionRatePct ?? 0}%`} />
             <KpiCard label="Class Contribution Margin" value={`${businessKpis.contributionMarginPct ?? 0}%`} sub={`Contribution ${formatIDR(businessKpis.classContribution ?? 0)}`} />
@@ -169,7 +171,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
               </dl>
             </div>
             <div className="bg-white rounded-xl border border-slate-200 p-6">
-              <h3 className="font-bold text-sm text-[#2B124C]">AI Academy Intelligence (Human-in-the-Loop)</h3>
+              <h3 id="student-risk" className="font-bold text-sm text-[#2B124C]">AI Academy Intelligence (Human-in-the-Loop)</h3>
               <p className="text-xs text-slate-600 mt-1">
                 Advisory insights only — autonomous financial or graduation approvals are blocked by policy.
               </p>
@@ -249,7 +251,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
               }}
               className="bg-white rounded-xl border border-slate-200 p-6 space-y-4"
             >
-              <h3 className="font-bold text-sm text-[#2B124C]">Onboard New Regional Partner (HQ Only)</h3>
+              <h3 id="partner-registration" className="font-bold text-sm text-[#2B124C]">Onboard New Regional Partner (HQ Only)</h3>
               <div className="grid md:grid-cols-3 gap-3">
                 <input required value={partnerCode} onChange={(e) => setPartnerCode(e.target.value)} placeholder="Partner Code (e.g. PRT-BDG-01)" className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
                 <input required value={partnerBrand} onChange={(e) => setPartnerBrand(e.target.value)} placeholder="Brand Name" className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
@@ -279,7 +281,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             }}
             className="bg-white rounded-xl border border-slate-200 p-6 space-y-3"
           >
-            <h3 className="font-bold text-sm text-[#2B124C]">Register Lead (Duplicate Detection & Scoring)</h3>
+            <h3 id="lead-registration" className="font-bold text-sm text-[#2B124C]">Register Lead (Duplicate Detection & Scoring)</h3>
             <div className="grid md:grid-cols-3 gap-3">
               <input required value={leadName} onChange={(e) => setLeadName(e.target.value)} placeholder="Prospect Full Name" className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
               <input required type="email" value={leadEmail} onChange={(e) => setLeadEmail(e.target.value)} placeholder="Email" className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
@@ -291,7 +293,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
           </form>
 
           <DataTable
-            title="CRM Leads Pipeline"
+            anchor="lead-pipeline" title="CRM Leads Pipeline"
             columns={['leadCode', 'fullName', 'email', 'interestedProgramCode', 'score', 'stage']}
             rows={(data.leads as Array<Record<string, unknown>>) ?? []}
           />
@@ -302,12 +304,12 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       {portalKey === 'admission_student' && (
         <div className="space-y-6">
           <DataTable
-            title="Admission Applications"
+            anchor="admissions" title="Admission Applications"
             columns={['applicationNumber', 'applicantName', 'programCode', 'placementTestScore', 'status']}
             rows={(data.applications as Array<Record<string, unknown>>) ?? []}
           />
           <DataTable
-            title="Active Enrollments"
+            anchor="enrollments" title="Active Enrollments"
             columns={['enrollmentCode', 'netTuition', 'paymentStatus', 'status', 'attendancePct', 'finalScore']}
             rows={(data.enrollments as Array<Record<string, unknown>>) ?? []}
           />
@@ -319,12 +321,12 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
         <div className="space-y-6">
           {session.isHeadquarters && session.mfaVerified && ['national_academic_manager','academy_director','super_admin'].includes(session.roleCode) && <ContentDraftStudio programs={(data.programs as Array<{id:string;name:string}>) ?? []}/>}
           <DataTable
-            title="Program Catalog (Versioned)"
+            anchor="program-catalog" title="Program Catalog (Versioned)"
             columns={['code', 'name', 'currentVersion', 'durationWeeks', 'academicCredits', 'tuitionFee']}
             rows={(data.programs as Array<Record<string, unknown>>) ?? []}
           />
           <DataTable
-            title="Active Cohorts"
+            anchor="cohorts" title="Active Cohorts"
             columns={['cohortCode', 'name', 'deliveryMethod', 'maxCapacity', 'approvedBudgetAmount', 'status']}
             rows={(data.cohorts as Array<Record<string, unknown>>) ?? []}
           />
@@ -337,23 +339,23 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
         <div className="space-y-6">
           <ApprovalWorkspace kind="timesheet" session={session} data={data} reload={loadPortalData}/>
           <DataTable
-            title="Faculty Directory (Sensitive Bank/NPWP Redacted for Unauthorized Roles)"
+            anchor="faculty-directory" title="Faculty Directory (Sensitive Bank/NPWP Redacted for Unauthorized Roles)"
             columns={['trainerCode', 'fullName', 'grade', 'engagementType', 'bankAccountNumber', 'status']}
             rows={(data.trainers as Array<Record<string, unknown>>) ?? []}
           />
           <DataTable
-            title="Immutable Trainer Credits Ledger"
+            anchor="credits-ledger" title="Immutable Trainer Credits Ledger"
             columns={['entryType', 'creditCategory', 'activityQuantity', 'creditWeight', 'multiplier', 'approvedCredits']}
             rows={(data.creditLedger as Array<Record<string, unknown>>) ?? []}
           />
           <DataTable
-            title="Trainer Fee Calculations & Approval Workflow"
+            anchor="fee-calculations" title="Trainer Fee Calculations & Approval Workflow"
             columns={['calculationNumber', 'compensationModel', 'grossFee', 'withholdingTax', 'netPayable', 'status']}
             rows={(data.feeCalculations as Array<Record<string, unknown>>) ?? []}
           />
 
           <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-3">
-            <h3 className="font-bold text-sm text-[#2B124C]">Team Fee Pool Allocation Simulator (Zero Rounding Drift)</h3>
+            <h3 id="team-pool" className="font-bold text-sm text-[#2B124C]">Team Fee Pool Allocation Simulator (Zero Rounding Drift)</h3>
             <div className="flex items-center gap-3">
               <input
                 type="number"
@@ -408,7 +410,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
           )}
 
           <div className="bg-white rounded-xl border border-slate-200 p-6">
-            <h3 className="font-bold text-sm text-[#2B124C]">Isolated Cyber Range Templates</h3>
+            <h3 id="lab-templates" className="font-bold text-sm text-[#2B124C]">Isolated Cyber Range Templates</h3>
             <label className="block text-sm mt-3">Student
               <select value={labStudentId && labCohortId ? labStudentId+'|'+labCohortId : ''} onChange={e => { const [student,cohort] = e.target.value.split('|'); setLabStudentId(student ?? ''); setLabCohortId(cohort ?? ''); }} className="block w-full border rounded p-2">
                 <option value="">Select student in your tenant</option>
@@ -442,7 +444,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
           </div>
 
           <div className="bg-white rounded-xl border border-slate-200 p-6">
-            <h3 className="font-bold text-sm text-[#2B124C] mb-3">Active & Historical Lab Sessions</h3>
+            <h3 id="lab-sessions" className="font-bold text-sm text-[#2B124C] mb-3">Active & Historical Lab Sessions</h3>
             <button type="button" onClick={()=>void postAction("/api/v1/cyberlab/sessions",{action:"expire_local_sessions"})} className="mb-3 rounded border px-3 py-2 text-xs">Reconcile expired local reservations</button>
             <div className="space-y-2">
               {((data.sessions as Array<Record<string, unknown>>) ?? []).map((s) => (
@@ -478,7 +480,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
         <div className="space-y-6">
           <ApprovalWorkspace kind="refund" session={session} data={data} reload={loadPortalData}/>
           <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
-            <h3 className="font-bold text-sm text-[#2B124C]">Program Pricing & Break-Even Simulator (E11)</h3>
+            <h3 id="pricing-simulation" className="font-bold text-sm text-[#2B124C]">Program Pricing & Break-Even Simulator (E11)</h3>
             <div className="grid md:grid-cols-3 gap-3 text-xs">
               <div>
                 <label className="block font-semibold mb-1">Expected Students</label>
@@ -526,17 +528,17 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
           </div>
 
           <DataTable
-            title="Student Invoices (Separated Invoice vs Payment vs Revenue Recognition)"
+            anchor="invoices" title="Student Invoices (Separated Invoice vs Payment vs Revenue Recognition)"
             columns={['invoiceNumber', 'billToName', 'totalAmount', 'paidAmount', 'invoiceStatus', 'revenueRecognitionStatus']}
             rows={(data.invoices as Array<Record<string, unknown>>) ?? []}
           />
           <DataTable
-            title="Balanced Subledger Journal Entries"
+            anchor="journals" title="Balanced Subledger Journal Entries"
             columns={['journalNumber', 'periodCode', 'sourceType', 'totalDebit', 'totalCredit', 'status']}
             rows={(data.journals as Array<Record<string, unknown>>) ?? []}
           />
           <DataTable
-            title="RTICore Finance Integration Outbox"
+            anchor="finance-outbox" title="RTICore Finance Integration Outbox"
             columns={['targetSystem', 'eventType', 'status', 'reconciliationStatus']}
             rows={(data.outbox as Array<Record<string, unknown>>) ?? []}
           />
@@ -546,9 +548,9 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       {/* 10. Student & Career / Alumni Portals */}
       {portalKey === 'student_learning' && (
         <div className="space-y-4">
-          <h3 className="font-bold text-lg text-[#2B124C]">My Learning Modules</h3>
+          <h3 id="learning-modules" className="font-bold text-lg text-[#2B124C]">My Learning Modules</h3>
           <section className="bg-white rounded-xl border p-5">
-            <h4 className="font-bold">My Assessments & Results</h4>
+            <h4 id="assessment-results" className="font-bold">My Assessments & Results</h4>
             {((data.assessments as Array<{id:string;title:string;assessmentType:string;scheduledAt:string|null;maxScore:string;result:{score:string;passed:boolean;feedback:string|null}|null}>) ?? []).map(a => <article key={a.id} className="border-b py-3 text-sm"><strong>{a.title}</strong><p>{a.assessmentType} · {a.scheduledAt ? new Date(a.scheduledAt).toLocaleString() : 'Schedule pending'}</p><p>{a.result ? `${a.result.score}/${a.maxScore} · ${a.result.passed?'Passed':'Not passed'}` : 'Not graded'}</p>{a.result?.feedback && <p>{a.result.feedback}</p>}</article>)}
           </section>
           {((data.modules as Array<{ id: string; title: string; contentType: string; estimatedMinutes: number; unlocked: boolean; contentBody: string | null; progressPct: number }>) ?? []).map(m => (
@@ -569,12 +571,12 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             rows={(data.competencyPassports as Array<Record<string, unknown>>) ?? []}
           />
           <DataTable
-            title="Issued Certificates Registry"
+            anchor="certificates" title="Issued Certificates Registry"
             columns={['certificateNumber', 'verificationCode', 'recipientName', 'programTitle', 'issuerType', 'status']}
             rows={(data.certificates as Array<Record<string, unknown>>) ?? []}
           />
           <DataTable
-            title="Cybersecurity Job Vacancies (RTI Talent Network)"
+            anchor="vacancies" title="Cybersecurity Job Vacancies (RTI Talent Network)"
             columns={['title', 'specializationTrack', 'location', 'employmentType', 'status']}
             rows={(data.vacancies as Array<Record<string, unknown>>) ?? []}
           />
@@ -603,12 +605,12 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
           <DataTable title="Integration Outbox Summary" columns={["targetSystem","status","total"]} rows={(data.integrationSummary as Array<Record<string, unknown>>) ?? []}/>
           <DataTable title="Local Lab Lifecycle Summary" columns={["status","total"]} rows={(data.labSummary as Array<Record<string, unknown>>) ?? []}/>
           <DataTable
-            title="Ecosystem Feature Flags"
+            anchor="feature-flags" title="Ecosystem Feature Flags"
             columns={['flagKey', 'name', 'moduleCode', 'isEnabled']}
             rows={(data.featureFlags as Array<Record<string, unknown>>) ?? []}
           />
           <DataTable
-            title="Recent Audit Trail Events"
+            anchor="audit-events" title="Recent Audit Trail Events"
             columns={['sequenceNumber', 'action', 'entityType', 'actorRole', 'eventHash']}
             rows={(data.recentAuditEvents as Array<Record<string, unknown>>) ?? []}
           />
@@ -637,46 +639,17 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-function DataTable({
-  title,
-  columns,
-  rows,
-}: {
-  title: string;
-  columns: string[];
-  rows: Array<Record<string, unknown>>;
-}) {
-  return (
-    <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
-      <h3 className="font-bold text-sm text-[#2B124C]">{title}</h3>
-      <div className="mt-4 overflow-x-auto">
-        {rows.length === 0 ? (
-          <div className="text-xs text-slate-500 py-4">No records in current scope.</div>
-        ) : (
-          <table className="w-full text-xs text-left">
-            <thead className="border-b border-slate-200 text-slate-500 uppercase">
-              <tr>
-                {columns.map((c) => (
-                  <th key={c} className="py-2 pr-4">
-                    {c}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, idx) => (
-                <tr key={String(row.id ?? idx)} className="border-b border-slate-100">
-                  {columns.map((col) => (
-                    <td key={col} className="py-2.5 pr-4 font-mono text-[11px]">
-                      {row[col] === null || row[col] === undefined ? '[REDACTED/NONE]' : String(row[col])}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
-    </div>
-  );
+function DataTable({title,columns,rows,anchor}:{title:string;columns:string[];rows:Array<Record<string,unknown>>;anchor?:string}) {
+  const [query,setQuery]=useState(''),[page,setPage]=useState(0),[sort,setSort]=useState<{column:string;descending:boolean}|null>(null);
+  const display=(value:unknown)=>value==null?'[REDACTED/NONE]':String(value);
+  const filtered=rows.filter(row=>columns.some(c=>display(row[c]).toLowerCase().includes(query.toLowerCase())));
+  if(sort)filtered.sort((a,b)=>display(a[sort.column]).localeCompare(display(b[sort.column]),undefined,{numeric:true})*(sort.descending?-1:1));
+  const pages=Math.max(1,Math.ceil(filtered.length/20)),current=Math.min(page,pages-1);
+  return <section id={anchor} className="bg-white rounded-xl border border-slate-200 p-4 md:p-6 shadow-sm scroll-mt-4">
+    <h3 className="font-bold text-sm text-[#2B124C]">{title}</h3>
+    <label className="block text-xs mt-3">Search loaded records<input value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}} className="block border rounded px-3 py-2 mt-1 w-full max-w-sm"/></label>
+    <p className="text-xs text-slate-500 mt-2" role="status">{filtered.length} of {rows.length} loaded records. Client-side view; not server pagination.</p>
+    <div className="mt-4 overflow-x-auto">{filtered.length===0?<p className="text-xs py-4">No matching records in current scope.</p>:<table className="w-full text-xs text-left"><caption className="sr-only">{title}</caption><thead><tr>{columns.map(c=><th key={c} scope="col" aria-sort={sort?.column===c?(sort.descending?'descending':'ascending'):'none'}><button type="button" className="py-2 pr-4 font-semibold" onClick={()=>{setSort({column:c,descending:sort?.column===c?!sort.descending:false});setPage(0);}}>{c}</button></th>)}</tr></thead><tbody>{filtered.slice(current*20,current*20+20).map((row,idx)=><tr key={String(row.id??current*20+idx)} className="border-b border-slate-100">{columns.map(c=><td key={c} className="py-2.5 pr-4 break-words">{display(row[c])}</td>)}</tr>)}</tbody></table>}</div>
+    <div className="flex gap-3 items-center mt-4 text-xs"><button type="button" disabled={current===0} onClick={()=>setPage(current-1)} className="border rounded px-3 py-2 disabled:opacity-40">Previous</button><span>Page {current+1} / {pages}</span><button type="button" disabled={current+1>=pages} onClick={()=>setPage(current+1)} className="border rounded px-3 py-2 disabled:opacity-40">Next</button></div>
+  </section>;
 }
