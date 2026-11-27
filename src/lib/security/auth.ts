@@ -23,6 +23,9 @@ export interface SessionPayload {
 }
 
 function getSecretKey(): Uint8Array {
+  if (process.env.NODE_ENV === 'production' && (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32)) {
+    throw new Error('A production session secret of at least 32 characters is required.');
+  }
   const secret =
     process.env.SESSION_SECRET ??
     'rti-cams-dev-only-secret-change-in-production-min-32-chars!!';

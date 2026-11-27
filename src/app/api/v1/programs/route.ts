@@ -30,13 +30,17 @@ export async function GET(request: Request) {
     ]);
 
     const session = await getRequestSession(request);
-    const cohortList = session
+    if (session) {
+      assertMfaIfPrivileged(session);
+    }
+    const canViewAcademic = !!session && (session.roleCode === 'super_admin' || session.permissions.includes('academic:view'));
+    const cohortList = session && canViewAcademic
       ? session.isHeadquarters
         ? await db.select().from(cohorts)
         : await db.select().from(cohorts).where(eq(cohorts.tenantId, session.tenantId))
       : [];
 
-    const sessionList = session
+    const sessionList = session && canViewAcademic
       ? session.isHeadquarters
         ? await db.select().from(classSessions)
         : await db.select().from(classSessions).where(eq(classSessions.tenantId, session.tenantId))

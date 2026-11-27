@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { CampaignOperations, LearnerOperations } from '@/components/ModuleOperations';
 import { formatIDR } from '@/lib/money';
 import type { SessionPayload } from '@/lib/security/auth';
 import { AlertCircle, CheckCircle2, ShieldAlert, Cpu, RefreshCw } from 'lucide-react';
@@ -287,6 +288,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             columns={['leadCode', 'fullName', 'email', 'interestedProgramCode', 'score', 'stage']}
             rows={(data.leads as Array<Record<string, unknown>>) ?? []}
           />
+          <CampaignOperations canCreate={session.roleCode === 'super_admin' || session.permissions.includes('crm:create')} />
         </div>
       )}
 
@@ -319,6 +321,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             columns={['cohortCode', 'name', 'deliveryMethod', 'maxCapacity', 'approvedBudgetAmount', 'status']}
             rows={(data.cohorts as Array<Record<string, unknown>>) ?? []}
           />
+          <DataTable title="M13 · Class Sessions" columns={['sessionNumber', 'title', 'scheduledStart', 'scheduledEnd', 'deliveryMode', 'status']} rows={(data.sessions as Array<Record<string, unknown>>) ?? []} />
         </div>
       )}
 
@@ -523,6 +526,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       )}
 
       {/* 10. Student & Career / Alumni Portals */}
+      {portalKey === 'student_learning' && <LearnerOperations />}
       {(portalKey === 'student_learning' || portalKey === 'career_alumni') && (
         <div className="space-y-6">
           <DataTable
