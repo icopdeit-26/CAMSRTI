@@ -1,3 +1,4 @@
+import { canToggleFeature } from '@/lib/security/integration-gates';
 import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
 import { eq, desc } from 'drizzle-orm';
@@ -27,6 +28,7 @@ export async function GET(request: Request) {
     assertAuthenticated(session);
     assertMfaIfPrivileged(session);
     assertPermission(session, 'governance:audit');
+    if (!session.isHeadquarters || !session.mfaVerified) throw new DomainValidationError('Verified headquarters session required.', 'GOVERNANCE_SCOPE_DENIED',403);
 
     const db = getDb();
     const [audits, chainStatus, flags, findings, roleList] = await Promise.all([
@@ -74,6 +76,7 @@ export async function POST(request: Request) {
     assertAuthenticated(session);
     assertMfaIfPrivileged(session);
 
+    if (!session.isHeadquarters || !session.mfaVerified) throw new DomainValidationError('Verified headquarters session required.', 'GOVERNANCE_SCOPE_DENIED',403);
     const body = await request.json();
     const parsed = govActionSchema.safeParse(body);
     if (!parsed.success) {
@@ -84,6 +87,7 @@ export async function POST(request: Request) {
 
     if (parsed.data.action === 'toggle_flag') {
       assertPermission(session, 'system:configure');
+      if (!canToggleFeature(parsed.data.flagKey,parsed.data.isEnabled)) throw new DomainValidationError('External integration activation requires separate release approval.', 'EXTERNAL_INTEGRATION_GATE',409);
       const [updated] = await db
         .update(featureFlags)
         .set({
@@ -94,6 +98,7 @@ export async function POST(request: Request) {
         .where(eq(featureFlags.flagKey, parsed.data.flagKey))
         .returning();
 
+      if (!updated) throw new DomainValidationError('Feature flag not found.', 'FLAG_NOT_FOUND',404);
       await recordAuditEvent(db, {
         tenantId: session.tenantId,
         actorUserId: session.sub,
@@ -107,6 +112,7 @@ export async function POST(request: Request) {
     }
 
     // AI Advisory (strictly advisory, human-in-the-loop)
+    if (!session.permissions.includes('ai:advisory')) throw new DomainValidationError('Explicit AI advisory permission required.', 'AI_PERMISSION_DENIED',403);
     const advisory = generateAiAdvisory({
       topic: parsed.data.topic,
       context: parsed.data.context,

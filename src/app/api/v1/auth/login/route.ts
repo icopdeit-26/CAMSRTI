@@ -32,6 +32,8 @@ const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(6),
   totpCode: z.string().optional(),
+  tenantId: z.string().uuid().optional(),
+  roleId: z.string().uuid().optional(),
 });
 
 export async function POST(request: Request) {
@@ -83,7 +85,11 @@ export async function POST(request: Request) {
       .from(tenantMemberships)
       .where(and(eq(tenantMemberships.userId, user.id), eq(tenantMemberships.isActive, true)));
 
-    const membership = memberships[0];
+    const candidates = memberships.filter(m => (!parsed.data.tenantId || m.tenantId === parsed.data.tenantId) && (!parsed.data.roleId || m.roleId === parsed.data.roleId));
+    const preferred = !parsed.data.tenantId && user.defaultTenantId ? candidates.filter(m => m.tenantId === user.defaultTenantId) : [];
+    const eligible = preferred.length ? preferred : candidates;
+    if (eligible.length > 1) throw new DomainValidationError('Multiple active roles or tenants require explicit selection.', 'MEMBERSHIP_SELECTION_REQUIRED',409);
+    const membership = eligible[0];
     if (!membership) {
       throw new DomainValidationError('User has no active tenant membership.', 'NO_TENANT_MEMBERSHIP', 403);
     }

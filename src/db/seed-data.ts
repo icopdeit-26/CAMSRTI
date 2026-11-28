@@ -121,6 +121,7 @@ export const PERMISSION_DEFINITIONS = [
   { code: 'career:view', moduleCode: 'M30', action: 'view' },
   { code: 'governance:audit', moduleCode: 'M32', action: 'audit' },
   { code: 'system:configure', moduleCode: 'M35', action: 'configure' },
+  { code: 'ai:advisory', moduleCode: 'M34', action: 'create' },
 ] as const;
 
 export async function seedEnterpriseDatabase(db: AppDatabase): Promise<{ seeded: boolean }> {
@@ -576,7 +577,7 @@ export async function seedEnterpriseDatabase(db: AppDatabase): Promise<{ seeded:
     { flagKey: 'FEATURE_PAYMENT_GATEWAY', name: 'Hosted Payment Gateway', isEnabled: false, moduleCode: 'M25' },
     { flagKey: 'FEATURE_WHATSAPP_BUSINESS_API', name: 'WhatsApp Business Notifications', isEnabled: false, moduleCode: 'M35' },
     { flagKey: 'FEATURE_CYBER_LAB_REMOTE_PROVISIONER', name: 'Remote Hypervisor Provisioner', isEnabled: false, moduleCode: 'M21' },
-    { flagKey: 'FEATURE_AI_ORCHESTRATION', name: 'AI Advisory Assistant (Human-in-the-Loop)', isEnabled: true, moduleCode: 'M34' },
+    { flagKey: 'FEATURE_AI_ORCHESTRATION', name: 'AI Advisory Assistant (Human-in-the-Loop)', isEnabled: false, moduleCode: 'M34' },
   ]);
 
   // 6. Academic Program Architecture (Common Foundation + OF, DF, GV x Basic, Intermediate, Advanced)
