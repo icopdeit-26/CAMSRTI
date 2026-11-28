@@ -31,7 +31,7 @@ async function verifyActiveSession(token: string): Promise<SessionPayload | null
     .innerJoin(roles, eq(roles.id, tenantMemberships.roleId))
     .where(and(eq(tenantMemberships.userId, session.sub), eq(tenantMemberships.tenantId, session.tenantId), eq(tenantMemberships.isActive,true), eq(roles.code, session.roleCode)));
   if (!current || !current.user.isActive || current.tenant.status !== 'active') return null;
-  if ((current.role.isPrivileged || current.user.mfaEnabled) && (!session.mfaVerified || !current.user.mfaEnabled)) return null;
+  if ((current.role.isPrivileged || current.role.canApproveFinance || current.user.mfaEnabled) && (!session.mfaVerified || !current.user.mfaEnabled)) return null;
   const grants = await db.select({code: permissions.code}).from(rolePermissions).innerJoin(permissions,eq(rolePermissions.permissionId,permissions.id)).where(eq(rolePermissions.roleId,current.role.id));
   if (JSON.stringify(grants.map(g=>g.code).sort()) !== JSON.stringify([...session.permissions].sort()) ||
       current.role.isPrivileged !== session.isPrivileged || current.role.canApproveFinance !== session.canApproveFinance ||
