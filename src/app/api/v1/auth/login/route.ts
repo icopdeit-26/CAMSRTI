@@ -80,15 +80,12 @@ export async function POST(request: Request) {
       mfaVerified = true;
     }
 
-    const memberships = await db
-      .select()
-      .from(tenantMemberships)
-      .where(and(eq(tenantMemberships.userId, user.id), eq(tenantMemberships.isActive, true)));
+    const memberships = await db.select({tenantId:tenantMemberships.tenantId,roleId:tenantMemberships.roleId,tenantName:tenants.name,roleName:roles.name,isPrivileged:roles.isPrivileged}).from(tenantMemberships).innerJoin(tenants,eq(tenants.id,tenantMemberships.tenantId)).innerJoin(roles,eq(roles.id,tenantMemberships.roleId)).where(and(eq(tenantMemberships.userId,user.id),eq(tenantMemberships.isActive,true),eq(tenants.status,'active')));
 
     const candidates = memberships.filter(m => (!parsed.data.tenantId || m.tenantId === parsed.data.tenantId) && (!parsed.data.roleId || m.roleId === parsed.data.roleId));
     const preferred = !parsed.data.tenantId && user.defaultTenantId ? candidates.filter(m => m.tenantId === user.defaultTenantId) : [];
     const eligible = preferred.length ? preferred : candidates;
-    if (eligible.length > 1) throw new DomainValidationError('Multiple active roles or tenants require explicit selection.', 'MEMBERSHIP_SELECTION_REQUIRED',409);
+    if (eligible.length > 1) return NextResponse.json({ok:false,correlationId:corrId,error:{code:'MEMBERSHIP_SELECTION_REQUIRED',message:'Select an authorized tenant and role.'},memberships:eligible.map(({tenantId,roleId,tenantName,roleName})=>({tenantId,roleId,tenantName,roleName}))},{status:409,headers:{'Cache-Control':'no-store'}});
     const membership = eligible[0];
     if (!membership) {
       throw new DomainValidationError('User has no active tenant membership.', 'NO_TENANT_MEMBERSHIP', 403);
@@ -100,7 +97,7 @@ export async function POST(request: Request) {
       throw new DomainValidationError('Tenant or role configuration missing.', 'ROLE_CONFIG_ERROR', 500);
     }
 
-    if (role.isPrivileged && !mfaVerified) {
+    if ((role.isPrivileged || role.canApproveFinance) && !mfaVerified) {
       throw new DomainValidationError('Privileged accounts require MFA enrollment and verification.', 'MFA_REQUIRED', 403);
     }
     const rpRows = await db

@@ -10,6 +10,8 @@ import {
   journalEntries,
   journalLines,
   accountingPeriods,
+  costCenters,
+  chartOfAccounts,
   integrationOutbox,
   featureFlags,
   graduationRecords,
@@ -189,6 +191,14 @@ export async function postBalancedJournalEntry(
   }
 
   const { totalDebit, totalCredit } = validateBalancedJournal(params.lines);
+  for (const line of params.lines) {
+    const [account]=await db.select({id:chartOfAccounts.id}).from(chartOfAccounts).where(and(eq(chartOfAccounts.accountCode,line.accountCode),eq(chartOfAccounts.isActive,true)));
+    if (!account) throw new DomainValidationError('Active chart of accounts entry required.', 'COA_MAPPING_REQUIRED',409);
+    if (line.costCenterId) {
+      const [center]=await db.select({id:costCenters.id}).from(costCenters).where(and(eq(costCenters.id,line.costCenterId),eq(costCenters.tenantId,params.tenantId),eq(costCenters.status,'active')));
+      if (!center) throw new DomainValidationError('Active cost center in journal tenant required.', 'COST_CENTER_MAPPING_REQUIRED',409);
+    }
+  }
   const journalNumber = `JRN-${params.periodCode}-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`;
 
   const [entry] = await db
