@@ -124,6 +124,7 @@ export const PERMISSION_DEFINITIONS = [
 ] as const;
 
 export async function seedEnterpriseDatabase(db: AppDatabase): Promise<{ seeded: boolean }> {
+  if (process.env.NODE_ENV === 'production') throw new Error('Demo seed is prohibited in production.');
   const existingOrgs = await db.select({ value: count() }).from(organizations);
   if ((existingOrgs[0]?.value ?? 0) > 0) {
     return { seeded: false };

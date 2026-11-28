@@ -1,4 +1,4 @@
-import { desc } from 'drizzle-orm';
+import { desc, sql } from 'drizzle-orm';
 import type { AppDatabase } from '@/db/client';
 import { auditEvents } from '@/db/schema';
 import { sha256Hex } from './auth';
@@ -56,6 +56,13 @@ function computeAuditHash(params: {
 }
 
 export async function recordAuditEvent(db: AppDatabase, input: AuditInput) {
+  return db.transaction(async tx => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(79132602)`);
+    return appendAuditEvent(tx as unknown as AppDatabase, input);
+  });
+}
+
+async function appendAuditEvent(db: AppDatabase, input: AuditInput) {
   const latest = await db
     .select({
       sequenceNumber: auditEvents.sequenceNumber,
@@ -115,8 +122,9 @@ export async function verifyAuditChain(
     .orderBy(auditEvents.sequenceNumber);
 
   let expectedPrevious = GENESIS_HASH;
+  let expectedSequence = 1;
   for (const row of rows) {
-    if (row.previousHash !== expectedPrevious) {
+    if (row.sequenceNumber !== expectedSequence++ || row.previousHash !== expectedPrevious) {
       return {
         valid: false,
         totalChecked: rows.length,

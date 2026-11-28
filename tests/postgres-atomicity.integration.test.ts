@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { Pool } from 'pg';
 import { beforeAll, afterAll, describe, expect, it } from 'vitest';
 import { eq, inArray } from 'drizzle-orm';
 import { createDatabase, runSqlMigrations } from '@/db/client';
@@ -41,4 +43,35 @@ describe.skipIf(!url)('Native PostgreSQL transaction and concurrency acceptance'
    expect(events.filter(e=>codes.includes(String(e.payload.code)))).toHaveLength(codes.length);
    expect(new Set(events.map(e=>e.sequenceNumber)).size).toBe(events.length);
  },60000);
+ it('certifies read/write denial on a staging-only RLS policy using a non-owner role',async()=>{
+   const pool=new Pool({connectionString:url});
+   const c=await pool.connect();
+   try {
+     await c.query('BEGIN');
+     // Disposable fixture table mirrors the tenant-scoped business columns.
+     await c.query('CREATE TABLE cams_rls_probe (id integer PRIMARY KEY, tenant_id uuid NOT NULL)');
+     const a=crypto.randomUUID(),b=crypto.randomUUID();
+     await c.query('INSERT INTO cams_rls_probe VALUES (1,$1),(2,$2)',[a,b]);
+     await c.query('CREATE ROLE cams_acceptance_rls NOLOGIN NOSUPERUSER NOBYPASSRLS');
+     await c.query('GRANT USAGE ON SCHEMA public TO cams_acceptance_rls');
+     await c.query('GRANT SELECT,UPDATE ON cams_rls_probe TO cams_acceptance_rls');
+     const candidate=await readFile('ops/rls-staging-candidate.sql','utf8');
+     const invoicePolicy=candidate.slice(candidate.indexOf('ALTER TABLE invoices'),candidate.indexOf('ALTER TABLE payments')).replaceAll('invoices','cams_rls_probe');
+     await c.query(invoicePolicy);
+     await c.query('SET LOCAL ROLE cams_acceptance_rls');
+     await c.query("SELECT set_config('app.tenant_id',$1,true)",[a]);
+     expect((await c.query('SELECT id FROM cams_rls_probe')).rows).toEqual([{id:1}]);
+     expect((await c.query('UPDATE cams_rls_probe SET id=3 WHERE id=2')).rowCount).toBe(0);
+     await c.query('SAVEPOINT forbidden');
+     await expect(c.query('UPDATE cams_rls_probe SET tenant_id=$1 WHERE id=1',[b])).rejects.toThrow(/row-level security/i);
+     await c.query('ROLLBACK TO SAVEPOINT forbidden');
+     await c.query("SELECT set_config('app.tenant_id','',true)");
+     expect((await c.query('SELECT id FROM cams_rls_probe')).rowCount).toBe(0);
+   } finally {await c.query('ROLLBACK').catch(()=>undefined);c.release();await pool.end();}
+ },60000);
+ it('serializes standalone audit writers without the API mutation wrapper',async()=>{
+   await Promise.all(Array.from({length:8},(_,i)=>recordAuditEvent(container.db,{action:'test.pg.direct_audit',entityType:'test',payload:{i}})));
+   expect((await verifyAuditChain(container.db)).valid).toBe(true);
+ });
+
 });
