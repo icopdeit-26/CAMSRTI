@@ -1,0 +1,2 @@
+# CI recovery
+Confirmed second independent syntax defect in seed-data.ts: export import of shared catalog. Corrected to standard named import. Both latest workflows report all jobs failed with null execution steps; raw logs previously unavailable. This fixes a source defect, not proven runner root cause. Preserve all CI checks, no merge or deployment. Revalidate latest SHA.

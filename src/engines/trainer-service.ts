@@ -1,4 +1,4 @@
-import { eq, and, lte, desc } from 'drizzle-orm';
+import { eq, and, lte, desc, sql } from 'drizzle-orm';
 import type { AppDatabase } from '@/db/client';
 import {
   trainers,
@@ -47,6 +47,9 @@ export async function assignTrainerToCohort(
     actorRole: string;
   }
 ) {
+  return db.transaction(async transaction => {
+    await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
+    const db = transaction as unknown as AppDatabase;
   if (params.endAt <= params.startAt) {
     throw new DomainValidationError('Assignment endAt must be after startAt.', 'INVALID_DATE_RANGE');
   }
@@ -231,6 +234,7 @@ export async function assignTrainerToCohort(
   });
 
   return created;
+  });
 }
 
 /**
@@ -252,6 +256,9 @@ export async function submitAndApproveTimesheet(
     creditWeight?: number;
   }
 ) {
+  return db.transaction(async transaction => {
+    await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
+    const db = transaction as unknown as AppDatabase;
   const [assignment] = await db
     .select()
     .from(trainerAssignments)
@@ -268,6 +275,7 @@ export async function submitAndApproveTimesheet(
   }
 
   assertNoSelfApproval(params.approverUserId, trainer.userId, 'timesheet');
+  if (assignment.tenantId !== params.tenantId) throw new DomainValidationError('Tenant mismatch.','TENANT_MISMATCH',403);
 
   const mandays = calculateTrainerMandays({
     rawActualHours: params.rawActualHours,
@@ -276,7 +284,11 @@ export async function submitAndApproveTimesheet(
     roundingRule: 'exact',
   });
 
-  const [timesheet] = await db
+  const [pending] = params.timesheetId ? await db.select().from(trainerTimesheets).where(eq(trainerTimesheets.id,params.timesheetId)) : [];
+  if(params.timesheetId && (!pending || pending.status!=='submitted' || pending.tenantId!==params.tenantId || pending.assignmentId!==assignment.id || !pending.submittedBy || pending.submittedBy===params.approverUserId)) throw new DomainValidationError('Independent submitted timesheet required.','INVALID_TIMESHEET_APPROVAL',403);
+  if(pending && (pending.activityType!==params.activityType || pending.workDate.getTime()!==params.workDate.getTime() || !D(pending.rawActualHours).eq(params.rawActualHours) || !D(pending.eligibleHours).eq(params.eligibleHours) || pending.trainerId!==trainer.id)) throw new DomainValidationError('Submitted timesheet values cannot be changed.','TIMESHEET_IMMUTABLE',409);
+  if(!pending && process.env.NODE_ENV==='production') throw new DomainValidationError('Persisted submission required.','TIMESHEET_SUBMISSION_REQUIRED',403);
+  const [timesheet] = pending ? await db.update(trainerTimesheets).set({status:'approved',verifiedBy:params.approverUserId,verifiedAt:new Date()}).where(eq(trainerTimesheets.id,pending.id)).returning() : await db
     .insert(trainerTimesheets)
     .values({
       tenantId: params.tenantId,
@@ -349,6 +361,7 @@ export async function submitAndApproveTimesheet(
   });
 
   return { timesheet, creditEntry };
+  });
 }
 
 /**
@@ -363,6 +376,9 @@ export async function reverseTrainerCreditEntry(
     reason: string;
   }
 ) {
+  return db.transaction(async transaction => {
+    await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
+    const db = transaction as unknown as AppDatabase;
   const [original] = await db
     .select()
     .from(trainerCreditLedger)
@@ -417,6 +433,7 @@ export async function reverseTrainerCreditEntry(
   });
 
   return reversal;
+  });
 }
 
 /**
@@ -436,6 +453,9 @@ export async function generateTrainerFeeFromAssignment(
     checkBudget?: boolean;
   }
 ) {
+  return db.transaction(async transaction => {
+    await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
+    const db = transaction as unknown as AppDatabase;
   const [assignment] = await db
     .select()
     .from(trainerAssignments)
@@ -504,13 +524,20 @@ export async function generateTrainerFeeFromAssignment(
     isTaxable: snapshot.isTaxable ?? true,
   });
 
-  if (params.checkBudget && D(cohort.approvedBudgetAmount).gt(0)) {
-    if (D(calc.grossFee).gt(D(cohort.approvedBudgetAmount))) {
-      throw new DomainValidationError(
-        `Budget overrun blocked: trainer gross fee (${calc.grossFee}) exceeds cohort approved budget (${cohort.approvedBudgetAmount}).`,
-        'BUDGET_OVERRUN',
-        422
-      );
+  if (params.checkBudget) {
+    const existing = await db.select().from(trainerFeeCalculations).where(and(
+      eq(trainerFeeCalculations.tenantId, assignment.tenantId),
+      eq(trainerFeeCalculations.cohortId, cohort.id)
+    ));
+    // Conservative reservation: disputed and paid fees remain reserved; only explicit
+    // cancelled/rejected/reversed records are excluded, pending full reversal certification.
+    const reserved = existing.filter(f => !['cancelled','rejected','reversed'].includes(f.status));
+    const committed = reserved.reduce((sum,f)=>sum.plus(D(f.grossFee)),D(0));
+    if (D(cohort.approvedBudgetAmount).lte(0) || committed.plus(D(calc.grossFee)).gt(D(cohort.approvedBudgetAmount))) {
+      throw new DomainValidationError('Budget overrun blocked: aggregate trainer fees exceed approved cohort budget.','BUDGET_OVERRUN',422);
+    }
+    if (reserved.some(f=>f.assignmentId===assignment.id)) {
+      throw new DomainValidationError('An active fee already exists for this assignment.','DUPLICATE_TRAINER_FEE',409);
     }
   }
 
@@ -555,6 +582,7 @@ export async function generateTrainerFeeFromAssignment(
   });
 
   return created;
+  });
 }
 
 /**
@@ -570,6 +598,9 @@ export async function transitionTrainerFeeStatus(
     disputeReason?: string;
   }
 ) {
+  return db.transaction(async transaction => {
+    await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
+    const db = transaction as unknown as AppDatabase;
   const [fee] = await db
     .select()
     .from(trainerFeeCalculations)
@@ -619,6 +650,7 @@ export async function transitionTrainerFeeStatus(
   });
 
   return updated;
+  });
 }
 
 /**
@@ -635,11 +667,15 @@ export async function recordTrainerPayment(
     actorRole: string;
   }
 ) {
+  return db.transaction(async transaction => {
+    await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
+    const db = transaction as unknown as AppDatabase;
   const existing = await db
     .select()
     .from(trainerPayments)
     .where(eq(trainerPayments.idempotencyKey, params.idempotencyKey));
   if (existing[0]) {
+    if (existing[0].feeCalculationId !== params.feeCalculationId || !D(existing[0].amountPaid).eq(D(params.amountPaid))) throw new DomainValidationError('Idempotency key conflict.', 'IDEMPOTENCY_CONFLICT', 409);
     return existing[0]; // Idempotent return
   }
 
@@ -657,6 +693,7 @@ export async function recordTrainerPayment(
     );
   }
 
+  if (!Number.isFinite(params.amountPaid) || D(params.amountPaid).lte(0) || !D(roundMoney(params.amountPaid)).eq(D(params.amountPaid))) throw new DomainValidationError('Invalid payment amount.', 'INVALID_PAYMENT_AMOUNT');
   const priorPayments = await db
     .select()
     .from(trainerPayments)
@@ -715,4 +752,5 @@ export async function recordTrainerPayment(
   });
 
   return payment;
+  });
 }

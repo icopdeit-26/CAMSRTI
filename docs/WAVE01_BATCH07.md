@@ -1,0 +1,2 @@
+# Wave 01 Batch 07
+Partner settlement calculation now uses financial transaction serialization, validates period and collection amount, and rejects overlapping non-reversed settlements for a partner/period (including whole-partner vs cohort overlap). This does not certify collection reconciliation, contract effective dates, approval or payment. Business policy for overlapping settlement scope must be reviewed. Regression and CI pending. Redis, full RLS and actual Hostinger deployment remain open.

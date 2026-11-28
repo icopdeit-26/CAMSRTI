@@ -1,4 +1,4 @@
-import { eq, and } from 'drizzle-orm';
+import { eq, and, sql } from 'drizzle-orm';
 import type { AppDatabase } from '@/db/client';
 import {
   organizations,
@@ -399,6 +399,7 @@ export async function convertAdmissionToEnrollment(
 export async function processStudentRefund(
   db: AppDatabase,
   params: {
+    refundId?: string;
     invoiceId: string;
     refundAmount: number;
     reason: string;
@@ -407,6 +408,9 @@ export async function processStudentRefund(
     actorRole: string;
   }
 ) {
+  return db.transaction(async transaction => {
+    await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
+    const db = transaction as unknown as AppDatabase;
   if (params.requestedBy === params.approvedBy) {
     throw new DomainValidationError(
       'Maker-checker violation: refund requester cannot approve their own refund.',
@@ -418,6 +422,8 @@ export async function processStudentRefund(
   if (!invoice) {
     throw new DomainValidationError('Invoice not found.', 'INVOICE_NOT_FOUND');
   }
+  if (invoice.invoiceStatus === 'refunded' || invoice.invoiceStatus === 'void') throw new DomainValidationError('Invoice already refunded or void.', 'INVALID_INVOICE_STATUS', 409);
+  if (!Number.isFinite(params.refundAmount) || !D(roundMoney(params.refundAmount)).eq(D(params.refundAmount))) throw new DomainValidationError('Invalid refund precision.', 'INVALID_REFUND_AMOUNT');
   if (D(params.refundAmount).lte(0) || D(params.refundAmount).gt(D(invoice.paidAmount))) {
     throw new DomainValidationError(
       `Refund amount (${params.refundAmount}) must be > 0 and <= paid amount (${invoice.paidAmount}).`,
@@ -425,8 +431,11 @@ export async function processStudentRefund(
     );
   }
 
-  const refundNumber = `REF-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`;
-  const [refund] = await db
+  const [pending] = params.refundId ? await db.select().from(refunds).where(eq(refunds.id,params.refundId)) : [];
+  if(params.refundId && (!pending || pending.status!=='requested' || pending.tenantId!==invoice.tenantId || pending.invoiceId!==invoice.id || pending.requestedBy!==params.requestedBy || pending.reason!==params.reason || !D(pending.refundAmount).eq(params.refundAmount)))throw new DomainValidationError('Persisted refund request mismatch.','INVALID_REFUND_APPROVAL',403);
+  if(!pending && process.env.NODE_ENV==='production')throw new DomainValidationError('Persisted refund required.','REFUND_REQUEST_REQUIRED',403);
+  const refundNumber = pending?.refundNumber ?? `REF-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`;
+  const [refund] = pending ? await db.update(refunds).set({status:'processed',approvedBy:params.approvedBy,processedAt:new Date()}).where(eq(refunds.id,pending.id)).returning() : await db
     .insert(refunds)
     .values({
       tenantId: invoice.tenantId,
@@ -496,6 +505,7 @@ export async function processStudentRefund(
   });
 
   return refund;
+  });
 }
 
 /**
@@ -514,10 +524,17 @@ export async function generatePartnerSettlement(
     actorRole: string;
   }
 ) {
+  return db.transaction(async transaction => {
+    await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
+    const db = transaction as unknown as AppDatabase;
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(params.periodCode)) throw new DomainValidationError('Invalid settlement period.', 'INVALID_PERIOD');
+  if (!Number.isFinite(params.eligibleCollectionAmount) || D(params.eligibleCollectionAmount).lt(0) || !D(roundMoney(params.eligibleCollectionAmount)).eq(D(params.eligibleCollectionAmount))) throw new DomainValidationError('Invalid collection amount.', 'INVALID_COLLECTION_AMOUNT');
   const [partner] = await db.select().from(partners).where(eq(partners.id, params.partnerId));
   if (!partner) {
     throw new DomainValidationError('Partner not found.', 'PARTNER_NOT_FOUND');
   }
+  const existing = await db.select().from(partnerSettlements).where(and(eq(partnerSettlements.tenantId,partner.tenantId),eq(partnerSettlements.partnerId,partner.id),eq(partnerSettlements.periodCode,params.periodCode)));
+  if (existing.some(s=>s.status!=='reversed' && (!s.cohortId || !params.cohortId || s.cohortId===params.cohortId))) throw new DomainValidationError('Overlapping settlement already exists.', 'DUPLICATE_SETTLEMENT',409);
   const [contract] = await db
     .select()
     .from(partnerContracts)
@@ -565,6 +582,7 @@ export async function generatePartnerSettlement(
   });
 
   return settlement;
+  });
 }
 
 /**

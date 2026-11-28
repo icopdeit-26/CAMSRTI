@@ -185,6 +185,15 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
       actorRole: 'national_finance_manager',
     });
     expect(pay1Duplicate?.id).toBe(pay1?.id);
+    await expect(recordTrainerPayment(db, {
+      feeCalculationId: feeCalc!.id, idempotencyKey: `PAY-IDEM-1-${feeCalc!.id}`, amountPaid: 1,
+      actorUserId: financeMgrId, actorRole: 'national_finance_manager',
+    })).rejects.toThrow(/Idempotency key conflict/);
+    const concurrent = await Promise.all(Array.from({length:2},()=>recordTrainerPayment(db,{
+      feeCalculationId:feeCalc!.id,idempotencyKey:`PAY-CONCURRENT-${feeCalc!.id}`,amountPaid:1,
+      actorUserId:financeMgrId,actorRole:'national_finance_manager',
+    })));
+    expect(concurrent[0]?.id).toBe(concurrent[1]?.id);
 
     await expect(
       recordTrainerPayment(db, {
@@ -195,6 +204,12 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
         actorRole: 'national_finance_manager',
       })
     ).rejects.toThrow(/Overpayment prevented/);
+  });
+
+  it('rejects missing persisted timesheet on explicit approval', async () => {
+    const {trainerAssignments}=await import('@/db/schema');
+    const [assignment]=await db.select().from(trainerAssignments).limit(1);
+    await expect(submitAndApproveTimesheet(db,{timesheetId:crypto.randomUUID(),tenantId:assignment!.tenantId,assignmentId:assignment!.id,activityType:'teaching_delivery',workDate:assignment!.startAt,rawActualHours:1,eligibleHours:1,approverUserId:directorId,approverRole:'academy_director'})).rejects.toThrow(/Independent submitted timesheet required/);
   });
 
   it('blocks trainer with expired certifications from new assignments', async () => {
@@ -292,6 +307,15 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
       actorRole: 'national_finance_manager',
     });
     expect(payRes.deduplicated).toBe(false);
+    const replay = await recordTuitionPaymentAndActivateEnrollment(db, {
+      invoiceId: invoice!.id, amount: Number(invoice!.totalAmount),
+      idempotencyKey: `E2E-TUITION-${invoice!.id}`, actorUserId: financeMgrId, actorRole: 'national_finance_manager',
+    });
+    expect(replay.deduplicated).toBe(true);
+    await expect(recordTuitionPaymentAndActivateEnrollment(db, {
+      invoiceId: invoice!.id, amount: 1, idempotencyKey: `E2E-TUITION-${invoice!.id}`,
+      actorUserId: financeMgrId, actorRole: 'national_finance_manager',
+    })).rejects.toThrow(/Idempotency key conflict/);
 
     const [activeEnr] = await db
       .select()
@@ -337,6 +361,7 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
     expect(verified?.recipientName).toBe('Bima Sakti');
 
     // Refund & Journal Reversal (maker-checker enforced)
+    await expect(processStudentRefund(db,{refundId:crypto.randomUUID(),invoiceId:invoice!.id,refundAmount:1000000,reason:'Missing refund request',requestedBy:directorId,approvedBy:financeMgrId,actorRole:'national_finance_manager'})).rejects.toThrow(/Persisted refund request mismatch/);
     const refund = await processStudentRefund(db, {
       invoiceId: invoice!.id,
       refundAmount: 1000000,

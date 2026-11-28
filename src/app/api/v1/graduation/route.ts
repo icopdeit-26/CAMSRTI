@@ -1,8 +1,10 @@
 import { z } from 'zod';
-import { eq, desc } from 'drizzle-orm';
+import { eq, and, desc } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import {
   graduationRecords,
+  students,
+  enrollments,
   certificates,
   employers,
   jobVacancies,
@@ -46,29 +48,18 @@ export async function GET(request: Request) {
     assertAuthenticated(session);
     assertMfaIfPrivileged(session);
 
-    const [gradList, certList, employerList, vacancyList, alumniList, passportList] =
-      await Promise.all([
-        session.isHeadquarters
-          ? db.select().from(graduationRecords)
-          : db
-              .select()
-              .from(graduationRecords)
-              .where(eq(graduationRecords.tenantId, session.tenantId)),
-        session.isHeadquarters
-          ? db.select().from(certificates).orderBy(desc(certificates.issuedAt))
-          : db.select().from(certificates).where(eq(certificates.tenantId, session.tenantId)),
-        db.select().from(employers),
-        db.select().from(jobVacancies),
-        session.isHeadquarters
-          ? db.select().from(alumniProfiles)
-          : db.select().from(alumniProfiles).where(eq(alumniProfiles.tenantId, session.tenantId)),
-        session.isHeadquarters
-          ? db.select().from(competencyPassports)
-          : db
-              .select()
-              .from(competencyPassports)
-              .where(eq(competencyPassports.tenantId, session.tenantId)),
-      ]);
+    const staff = ['super_admin','academy_director','national_academic_manager'].includes(session.roleCode);
+    if (staff) assertPermission(session, 'graduation:approve');
+    else assertPermission(session, 'career:view');
+    const [own] = staff ? [] : await db.select().from(students).where(and(eq(students.userId, session.sub), eq(students.tenantId, session.tenantId)));
+    const [gradList, certList, alumniList, passportList] = staff || own ? await Promise.all([
+      db.select().from(graduationRecords).where(and(eq(graduationRecords.tenantId, session.tenantId), staff ? undefined : eq(graduationRecords.studentId, own!.id))),
+      db.select().from(certificates).where(and(eq(certificates.tenantId, session.tenantId), staff ? undefined : eq(certificates.studentId, own!.id))).orderBy(desc(certificates.issuedAt)),
+      db.select().from(alumniProfiles).where(and(eq(alumniProfiles.tenantId, session.tenantId), staff ? undefined : eq(alumniProfiles.studentId, own!.id))),
+      db.select().from(competencyPassports).where(and(eq(competencyPassports.tenantId, session.tenantId), staff ? undefined : eq(competencyPassports.studentId, own!.id))),
+    ]) : [[],[],[],[]];
+    const employerList = staff ? await db.select().from(employers) : [];
+    const vacancyList = await db.select().from(jobVacancies).where(eq(jobVacancies.status, 'open'));
 
     return apiSuccess(
       {
@@ -107,6 +98,8 @@ export async function POST(request: Request) {
     }
 
     const db = getDb();
+    const [enrollment] = await db.select().from(enrollments).where(and(eq(enrollments.id, parsed.data.enrollmentId), eq(enrollments.tenantId, session.tenantId)));
+    if (!enrollment) throw new DomainValidationError('Enrollment not found in tenant.', 'ENROLLMENT_NOT_FOUND', 404);
     const result = await issueGraduationCertificate(db, {
       enrollmentId: parsed.data.enrollmentId,
       actorUserId: session.sub,

@@ -1,7 +1,8 @@
+import { canToggleFeature } from '@/lib/security/integration-gates';
 import { z } from 'zod';
-import { eq, desc } from 'drizzle-orm';
+import { eq, desc, count } from 'drizzle-orm';
 import { getDb } from '@/db/client';
-import { auditEvents, featureFlags, qualityFindings, roles } from '@/db/schema';
+import { auditEvents, featureFlags, qualityFindings, roles, integrationOutbox, labSessions } from '@/db/schema';
 import {
   apiError,
   apiSuccess,
@@ -27,13 +28,16 @@ export async function GET(request: Request) {
     assertMfaIfPrivileged(session);
     assertPermission(session, 'governance:audit');
 
+    if (!session.isHeadquarters || !session.mfaVerified) throw new DomainValidationError('HQ audit scope required.', 'AUDIT_SCOPE_DENIED', 403);
     const db = getDb();
-    const [audits, chainStatus, flags, findings, roleList] = await Promise.all([
+    const [audits, chainStatus, flags, findings, roleList, integrationSummary, labSummary] = await Promise.all([
       db.select().from(auditEvents).orderBy(desc(auditEvents.sequenceNumber)).limit(50),
       verifyAuditChain(db),
       db.select().from(featureFlags),
       db.select().from(qualityFindings).orderBy(desc(qualityFindings.createdAt)),
       db.select().from(roles),
+      db.select({ targetSystem: integrationOutbox.targetSystem, status: integrationOutbox.status, total: count() }).from(integrationOutbox).groupBy(integrationOutbox.targetSystem, integrationOutbox.status),
+      db.select({ status: labSessions.status, total: count() }).from(labSessions).groupBy(labSessions.status),
     ]);
 
     return apiSuccess(
@@ -43,6 +47,9 @@ export async function GET(request: Request) {
         featureFlags: flags,
         qualityFindings: findings,
         roles: roleList,
+        integrationSummary,
+        labSummary,
+        sampledAt: new Date().toISOString(),
       },
       200,
       corrId
@@ -83,6 +90,8 @@ export async function POST(request: Request) {
 
     if (parsed.data.action === 'toggle_flag') {
       assertPermission(session, 'system:configure');
+      if (!session.isHeadquarters || !session.mfaVerified) throw new DomainValidationError('Verified headquarters administrator required.', 'FLAG_ACCESS_DENIED', 403);
+      if (!canToggleFeature(parsed.data.flagKey, parsed.data.isEnabled)) throw new DomainValidationError('External integration release gate has not passed.', 'INTEGRATION_GATE_BLOCKED', 409);
       const [updated] = await db
         .update(featureFlags)
         .set({
@@ -106,6 +115,9 @@ export async function POST(request: Request) {
     }
 
     // AI Advisory (strictly advisory, human-in-the-loop)
+    assertPermission(session, 'governance:audit');
+    assertPermission(session, 'ai:advisory');
+    if (!session.isHeadquarters || !session.mfaVerified) throw new DomainValidationError('Verified HQ advisory access required.', 'AI_ACCESS_DENIED', 403);
     const advisory = generateAiAdvisory({
       topic: parsed.data.topic,
       context: parsed.data.context,

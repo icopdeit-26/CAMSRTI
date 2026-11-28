@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { eq, and, ne } from 'drizzle-orm';
+import { eq, and, ne, sql } from 'drizzle-orm';
 import type { AppDatabase } from '@/db/client';
 import {
   labTemplates,
@@ -171,6 +171,9 @@ export async function postBalancedJournalEntry(
     approvedBy: string;
   }
 ) {
+  return db.transaction(async transaction => {
+    await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
+    const db = transaction as unknown as AppDatabase;
   const [period] = await db
     .select()
     .from(accountingPeriods)
@@ -245,6 +248,7 @@ export async function postBalancedJournalEntry(
   });
 
   return entry;
+  });
 }
 
 export async function recordTuitionPaymentAndActivateEnrollment(
@@ -259,13 +263,18 @@ export async function recordTuitionPaymentAndActivateEnrollment(
     actorRole: string;
   }
 ) {
+  return db.transaction(async transaction => {
+    await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
+    const db = transaction as unknown as AppDatabase;
   const existing = await db
     .select()
     .from(payments)
     .where(eq(payments.idempotencyKey, params.idempotencyKey));
   if (existing[0]) {
+    if (existing[0].invoiceId !== params.invoiceId || !D(existing[0].amount).eq(D(params.amount))) throw new DomainValidationError('Idempotency key conflict.', 'IDEMPOTENCY_CONFLICT', 409);
     return { payment: existing[0], deduplicated: true };
   }
+  if (!Number.isFinite(params.amount) || D(params.amount).lte(0) || !D(roundMoney(params.amount)).eq(D(params.amount))) throw new DomainValidationError('Invalid payment amount.', 'INVALID_PAYMENT_AMOUNT');
 
   const [invoice] = await db.select().from(invoices).where(eq(invoices.id, params.invoiceId));
   if (!invoice) {
@@ -358,6 +367,7 @@ export async function recordTuitionPaymentAndActivateEnrollment(
   });
 
   return { payment, deduplicated: false };
+  });
 }
 
 /**

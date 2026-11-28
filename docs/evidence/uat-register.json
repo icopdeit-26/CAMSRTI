@@ -1,0 +1,4743 @@
+{
+  "baseline": "0075dcca2690ceb9f906bb84282c4621b8fd2b85",
+  "note": "Reserved IDs only; exact scenario definitions and test mappings pending. No PASS inferred.",
+  "scenarios": [
+    {
+      "id": "UAT-001",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-002",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-003",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-004",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-005",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-006",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-007",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-008",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-009",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-010",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-011",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-012",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-013",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-014",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-015",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-016",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-017",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-018",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-019",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-020",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-021",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-022",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-023",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-024",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-025",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-026",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-027",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-028",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-029",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-030",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-031",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-032",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-033",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-034",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-035",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-036",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-037",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-038",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-039",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-040",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-041",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-042",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-043",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-044",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-045",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-046",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-047",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-048",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-049",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-050",
+      "domain": "ORG",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-051",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-052",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-053",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-054",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-055",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-056",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-057",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-058",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-059",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-060",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-061",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-062",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-063",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-064",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-065",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-066",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-067",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-068",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-069",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-070",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-071",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-072",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-073",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-074",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-075",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-076",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-077",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-078",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-079",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-080",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-081",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-082",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-083",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-084",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-085",
+      "domain": "PARTNER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-086",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-087",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-088",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-089",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-090",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-091",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-092",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-093",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-094",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-095",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-096",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-097",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-098",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-099",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-100",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-101",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-102",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-103",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-104",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-105",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-106",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-107",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-108",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-109",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-110",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-111",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-112",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-113",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-114",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-115",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-116",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-117",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-118",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-119",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-120",
+      "domain": "CRM",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-121",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-122",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-123",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-124",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-125",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-126",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-127",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-128",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-129",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-130",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-131",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-132",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-133",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-134",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-135",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-136",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-137",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-138",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-139",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-140",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-141",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-142",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-143",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-144",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-145",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-146",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-147",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-148",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-149",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-150",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-151",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-152",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-153",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-154",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-155",
+      "domain": "ADMISSION",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-156",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-157",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-158",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-159",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-160",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-161",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-162",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-163",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-164",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-165",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-166",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-167",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-168",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-169",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-170",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-171",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-172",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-173",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-174",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-175",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-176",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-177",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-178",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-179",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-180",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-181",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-182",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-183",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-184",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-185",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-186",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-187",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-188",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-189",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-190",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-191",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-192",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-193",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-194",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-195",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-196",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-197",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-198",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-199",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-200",
+      "domain": "ACADEMIC",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-201",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": "Overlapping trainer assignments",
+      "requirement": "V2-WP03-SEC13",
+      "test": "tests/trainer-lifecycle.integration.test.ts :: prevents Trainer double-booking and preserves immutable Rate Card snapshot",
+      "evidence": null,
+      "expected": "Double booking rejected"
+    },
+    {
+      "id": "UAT-202",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": "Trainer read scope requires authorized HQ role and MFA; personal roles remain personal",
+      "requirement": "V2-WP01-SEC03-SEC15",
+      "test": "tests/security-rbac-isolation.test.ts :: restricts national trainer consolidation to explicitly authorized MFA roles",
+      "evidence": null,
+      "expected": "tenant/tenant/national/personal"
+    },
+    {
+      "id": "UAT-203",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-204",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-205",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-206",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-207",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-208",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-209",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-210",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-211",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-212",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-213",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-214",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-215",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-216",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-217",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-218",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-219",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-220",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-221",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-222",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-223",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-224",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-225",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-226",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-227",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-228",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-229",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-230",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-231",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-232",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-233",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-234",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-235",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-236",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-237",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-238",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-239",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-240",
+      "domain": "TRAINER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-241",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": "Eight approved hours converted to mandays",
+      "requirement": "V2-WP03-SEC13",
+      "test": "tests/trainer-lifecycle.integration.test.ts :: prevents Trainer double-booking and preserves immutable Rate Card snapshot",
+      "evidence": null,
+      "expected": "1.0000 mandays"
+    },
+    {
+      "id": "UAT-242",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": "Trainer credit reversal",
+      "requirement": "V2-WP03-SEC13",
+      "test": "tests/trainer-lifecycle.integration.test.ts :: prevents Trainer double-booking and preserves immutable Rate Card snapshot",
+      "evidence": null,
+      "expected": "-15.0000 credits"
+    },
+    {
+      "id": "UAT-243",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": "Explicit approval requires persisted submitted timesheet",
+      "requirement": "V2-WP01-SEC04",
+      "test": "tests/trainer-lifecycle.integration.test.ts :: rejects missing persisted timesheet on explicit approval",
+      "evidence": null,
+      "expected": "INVALID_TIMESHEET_APPROVAL"
+    },
+    {
+      "id": "UAT-244",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-245",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-246",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-247",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-248",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-249",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-250",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-251",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-252",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-253",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-254",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-255",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-256",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-257",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-258",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-259",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-260",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-261",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-262",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-263",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-264",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-265",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-266",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-267",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-268",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-269",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-270",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-271",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-272",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-273",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-274",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-275",
+      "domain": "CREDITS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-276",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": "Trainer payment replay with changed amount",
+      "requirement": "V2-WP03-SEC13",
+      "test": "tests/trainer-lifecycle.integration.test.ts :: prevents Trainer double-booking and preserves immutable Rate Card snapshot",
+      "evidence": null,
+      "expected": "Idempotency conflict"
+    },
+    {
+      "id": "UAT-277",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": "Concurrent identical trainer payment",
+      "requirement": "V2-WP03-SEC13",
+      "test": "tests/trainer-lifecycle.integration.test.ts :: prevents Trainer double-booking and preserves immutable Rate Card snapshot",
+      "evidence": null,
+      "expected": "Same payment ID"
+    },
+    {
+      "id": "UAT-278",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": "Trainer payment exceeding payable",
+      "requirement": "V2-WP03-SEC13",
+      "test": "tests/trainer-lifecycle.integration.test.ts :: prevents Trainer double-booking and preserves immutable Rate Card snapshot",
+      "evidence": null,
+      "expected": "Overpayment prevented"
+    },
+    {
+      "id": "UAT-279",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": "Reject trainer fee exceeding approved cohort budget",
+      "requirement": "V2-WP03-SEC13",
+      "test": "tests/trainer-lifecycle.integration.test.ts :: prevents trainer fee generation when cohort budget is exceeded",
+      "evidence": null,
+      "expected": "BUDGET_OVERRUN"
+    },
+    {
+      "id": "UAT-280",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-281",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-282",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-283",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-284",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-285",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-286",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-287",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-288",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-289",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-290",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-291",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-292",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-293",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-294",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-295",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-296",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-297",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-298",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-299",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-300",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-301",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-302",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-303",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-304",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-305",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-306",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-307",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-308",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-309",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-310",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-311",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-312",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-313",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-314",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-315",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-316",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-317",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-318",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-319",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-320",
+      "domain": "FEE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-321",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-322",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-323",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-324",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-325",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-326",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-327",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-328",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-329",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-330",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-331",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-332",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-333",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-334",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-335",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-336",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-337",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-338",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-339",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-340",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-341",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-342",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-343",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-344",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-345",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-346",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-347",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-348",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-349",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-350",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-351",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-352",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-353",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-354",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-355",
+      "domain": "LMS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-356",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-357",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-358",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-359",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-360",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-361",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-362",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-363",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-364",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-365",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-366",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-367",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-368",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-369",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-370",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-371",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-372",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-373",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-374",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-375",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-376",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-377",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-378",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-379",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-380",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-381",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-382",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-383",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-384",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-385",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-386",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-387",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-388",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-389",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-390",
+      "domain": "LAB",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-391",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": "Identical tuition payment replay returns existing payment",
+      "requirement": "V2-WP03-SEC13",
+      "test": "tests/trainer-lifecycle.integration.test.ts :: executes Lead -> Admission -> Enrollment -> Payment -> Graduation -> Public Certificate -> Refund Reversal",
+      "evidence": null,
+      "expected": "deduplicated true"
+    },
+    {
+      "id": "UAT-392",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": "Reused payment key with different amount is rejected",
+      "requirement": "V2-WP03-SEC13",
+      "test": "tests/trainer-lifecycle.integration.test.ts :: executes Lead -> Admission -> Enrollment -> Payment -> Graduation -> Public Certificate -> Refund Reversal",
+      "evidence": null,
+      "expected": "Idempotency key conflict"
+    },
+    {
+      "id": "UAT-393",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": "Explicit refund processing requires persisted request",
+      "requirement": "V2-WP03-SEC13",
+      "test": "tests/trainer-lifecycle.integration.test.ts :: executes Lead -> Admission -> Enrollment -> Payment -> Graduation -> Public Certificate -> Refund Reversal",
+      "evidence": null,
+      "expected": "INVALID_REFUND_APPROVAL"
+    },
+    {
+      "id": "UAT-394",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-395",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-396",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-397",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-398",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-399",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-400",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-401",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-402",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-403",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-404",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-405",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-406",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-407",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-408",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-409",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-410",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-411",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-412",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-413",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-414",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-415",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-416",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-417",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-418",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-419",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-420",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-421",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-422",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-423",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-424",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-425",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-426",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-427",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-428",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-429",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-430",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-431",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-432",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-433",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-434",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-435",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-436",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-437",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-438",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-439",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-440",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-441",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-442",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-443",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-444",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-445",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-446",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-447",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-448",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-449",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-450",
+      "domain": "FINANCE",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-451",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-452",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-453",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-454",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-455",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-456",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-457",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-458",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-459",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-460",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-461",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-462",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-463",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-464",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-465",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-466",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-467",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-468",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-469",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-470",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-471",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-472",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-473",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-474",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-475",
+      "domain": "CAREER",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-476",
+      "domain": "GOV",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-477",
+      "domain": "GOV",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-478",
+      "domain": "GOV",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-479",
+      "domain": "GOV",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-480",
+      "domain": "GOV",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-481",
+      "domain": "GOV",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-482",
+      "domain": "GOV",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-483",
+      "domain": "GOV",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-484",
+      "domain": "GOV",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-485",
+      "domain": "GOV",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-486",
+      "domain": "GOV",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-487",
+      "domain": "GOV",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-488",
+      "domain": "GOV",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-489",
+      "domain": "GOV",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-490",
+      "domain": "GOV",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-491",
+      "domain": "GOV",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-492",
+      "domain": "GOV",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-493",
+      "domain": "GOV",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-494",
+      "domain": "GOV",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-495",
+      "domain": "GOV",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-496",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-497",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-498",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-499",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-500",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-501",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-502",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-503",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-504",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-505",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-506",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-507",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-508",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-509",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-510",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-511",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-512",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-513",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-514",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-515",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-516",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-517",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-518",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-519",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-520",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-521",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-522",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-523",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-524",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    },
+    {
+      "id": "UAT-525",
+      "domain": "OPS",
+      "status": "NOT RUN",
+      "scenario": null,
+      "requirement": null,
+      "test": null,
+      "evidence": null
+    }
+  ]
+}

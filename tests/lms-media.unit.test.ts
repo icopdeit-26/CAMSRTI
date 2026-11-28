@@ -1,0 +1,3 @@
+import {describe,it,expect} from 'vitest';
+import {detectMedia,mediaDigest} from '../src/lib/learning/media';
+describe('Media validation',()=>{it('rejects traversal and executable extension',()=>{expect(()=>detectMedia('../x.pdf',Buffer.from('%PDF-'))).toThrow();expect(()=>detectMedia('x.exe',Buffer.from('%PDF-'))).toThrow();});it('rejects spoofed extension',()=>expect(()=>detectMedia('x.pdf',Buffer.from('hello'))).toThrow());it('recognizes PDF signature',()=>expect(detectMedia('x.pdf',Buffer.from('%PDF-1.7'))).toBe('application/pdf'));it('detects changed bytes',()=>expect(mediaDigest(Buffer.from('a'))).not.toBe(mediaDigest(Buffer.from('b'))));});

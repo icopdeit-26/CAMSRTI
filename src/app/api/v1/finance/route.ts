@@ -1,8 +1,12 @@
+import { D, roundMoney } from '@/lib/money';
+import { recordAuditEvent } from '@/lib/security/audit';
 import { z } from 'zod';
-import { eq, desc } from 'drizzle-orm';
-import { getDb } from '@/db/client';
+import { eq, desc, and, sql } from 'drizzle-orm';
+import { getDb, type AppDatabase } from '@/db/client';
 import {
   invoices,
+  partners,
+  cohorts,
   payments,
   refunds,
   partnerSettlements,
@@ -63,7 +67,7 @@ export async function GET(request: Request) {
         session.isHeadquarters
           ? db.select().from(journalEntries).orderBy(desc(journalEntries.createdAt))
           : db.select().from(journalEntries).where(eq(journalEntries.tenantId, session.tenantId)),
-        db.select().from(journalLines),
+        session.isHeadquarters ? db.select().from(journalLines) : db.select({ id: journalLines.id, journalEntryId: journalLines.journalEntryId, accountCode: journalLines.accountCode, costCenterId: journalLines.costCenterId, debitAmount: journalLines.debitAmount, creditAmount: journalLines.creditAmount, memo: journalLines.memo }).from(journalLines).innerJoin(journalEntries, eq(journalLines.journalEntryId, journalEntries.id)).where(eq(journalEntries.tenantId, session.tenantId)),
         session.isHeadquarters
           ? db.select().from(integrationOutbox).orderBy(desc(integrationOutbox.createdAt))
           : db
@@ -125,12 +129,13 @@ const financeActionSchema = z.discriminatedUnion('action', [
     externalReference: z.string().optional(),
   }),
   z.object({
-    action: z.literal('process_refund'),
+    action: z.literal('request_refund'),
     invoiceId: z.string().uuid(),
     refundAmount: z.number().positive(),
-    reason: z.string().min(4),
-    requestedBy: z.string().uuid().optional(),
+    reason: z.string().min(4).max(2000),
   }),
+  z.object({ action:z.literal('process_refund'),refundId:z.string().uuid() }),
+  z.object({ action:z.literal('reject_refund'),refundId:z.string().uuid() }),
   z.object({
     action: z.literal('calculate_settlement'),
     partnerId: z.string().uuid(),
@@ -175,7 +180,7 @@ export async function POST(request: Request) {
         assertPermission(session, 'finance:post');
         const [inv] = await db.select().from(invoices).where(eq(invoices.id, data.invoiceId));
         if (!inv) throw new DomainValidationError('Invoice not found.', 'INVOICE_NOT_FOUND');
-        assertTenantAccess(session, inv.tenantId, { allowHqReadConsolidation: true });
+        assertTenantAccess(session, inv.tenantId);
         const result = await recordTuitionPaymentAndActivateEnrollment(db, {
           invoiceId: data.invoiceId,
           amount: data.amount,
@@ -188,22 +193,57 @@ export async function POST(request: Request) {
         return apiSuccess(result, 201, corrId);
       }
 
-      case 'process_refund': {
-        assertPermission(session, 'refund:approve');
-        assertFinanceApprovalAuthority(session, data.refundAmount);
-        const result = await processStudentRefund(db, {
-          invoiceId: data.invoiceId,
-          refundAmount: data.refundAmount,
-          reason: data.reason,
-          requestedBy: data.requestedBy ?? session.sub,
-          approvedBy: session.sub,
-          actorRole: session.roleCode,
+      case 'request_refund': {
+        assertPermission(session,'finance:post');
+        const result=await db.transaction(async transaction=>{
+          await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
+          const tx=transaction as unknown as AppDatabase;
+          const [invoice]=await tx.select().from(invoices).where(eq(invoices.id,data.invoiceId));
+          if(!invoice)throw new DomainValidationError('Invoice not found.','INVOICE_NOT_FOUND',404);
+          assertTenantAccess(session,invoice.tenantId);
+          if(['void','refunded'].includes(invoice.invoiceStatus)||D(data.refundAmount).gt(D(invoice.paidAmount))||!D(roundMoney(data.refundAmount)).eq(data.refundAmount))throw new DomainValidationError('Invalid refund amount or invoice status.','INVALID_REFUND_AMOUNT');
+          const existing=await tx.select().from(refunds).where(eq(refunds.invoiceId,invoice.id));
+          if(existing.some(r=>['requested','approved'].includes(r.status)))throw new DomainValidationError('Refund request already pending.','DUPLICATE_REFUND_REQUEST',409);
+          const [row]=await tx.insert(refunds).values({tenantId:invoice.tenantId,invoiceId:invoice.id,enrollmentId:invoice.enrollmentId,refundNumber:'REF-'+crypto.randomUUID(),refundAmount:roundMoney(data.refundAmount),reason:data.reason,status:'requested',requestedBy:session.sub}).returning();
+          if(!row)throw new Error('Refund insert failed');
+          await recordAuditEvent(tx,{tenantId:invoice.tenantId,actorUserId:session.sub,actorRole:session.roleCode,action:'finance.refund.requested',entityType:'refund',entityId:row.id,payload:{invoiceId:invoice.id,amount:row.refundAmount}});
+          return row;
         });
-        return apiSuccess(result, 201, corrId);
+        return apiSuccess(result,201,corrId);
+      }
+      case 'process_refund': {
+        assertPermission(session,'refund:approve');
+        const [row]=await db.select().from(refunds).where(eq(refunds.id,data.refundId));
+        if(!row)throw new DomainValidationError('Refund not found.','REFUND_NOT_FOUND',404);
+        assertTenantAccess(session,row.tenantId);
+        assertFinanceApprovalAuthority(session,row.refundAmount);
+        const result=await processStudentRefund(db,{refundId:row.id,invoiceId:row.invoiceId,refundAmount:Number(row.refundAmount),reason:row.reason,requestedBy:row.requestedBy,approvedBy:session.sub,actorRole:session.roleCode});
+        return apiSuccess(result,200,corrId);
+      }
+      case 'reject_refund': {
+        assertPermission(session,'refund:approve');
+        const result=await db.transaction(async transaction=>{
+          await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
+          const tx=transaction as unknown as AppDatabase;
+          const [row]=await tx.select().from(refunds).where(eq(refunds.id,data.refundId));
+          if(!row)throw new DomainValidationError('Refund not found.','REFUND_NOT_FOUND',404);
+          assertTenantAccess(session,row.tenantId);
+          if(row.status!=='requested'||row.requestedBy===session.sub)throw new DomainValidationError('Independent pending refund required.','INVALID_REFUND_APPROVAL',403);
+          const [updated]=await tx.update(refunds).set({status:'rejected',approvedBy:session.sub}).where(eq(refunds.id,row.id)).returning();
+          await recordAuditEvent(tx,{tenantId:row.tenantId,actorUserId:session.sub,actorRole:session.roleCode,action:'finance.refund.rejected',entityType:'refund',entityId:row.id,payload:{invoiceId:row.invoiceId}});
+          return updated;
+        });
+        return apiSuccess(result,200,corrId);
       }
 
       case 'calculate_settlement': {
         assertPermission(session, 'settlement:approve');
+        const [target] = await db.select().from(partners).where(and(eq(partners.id, data.partnerId), eq(partners.tenantId, session.tenantId)));
+        if (!target) throw new DomainValidationError('Record not found in tenant.', 'OBJECT_NOT_FOUND', 404);
+        if (data.cohortId) {
+        const [cohort] = await db.select().from(cohorts).where(and(eq(cohorts.id, data.cohortId), eq(cohorts.tenantId, session.tenantId)));
+        if (!cohort) throw new DomainValidationError('Record not found in tenant.', 'OBJECT_NOT_FOUND', 404);
+        }
         const result = await generatePartnerSettlement(db, {
           partnerId: data.partnerId,
           cohortId: data.cohortId,
