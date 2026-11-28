@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LogOut, Shield, Building2, Layers } from 'lucide-react';
 import { ENTERPRISE_PORTALS } from '@/config/portals';
@@ -14,21 +15,24 @@ interface PortalShellProps {
 
 export function PortalShell({ session, activePortalKey, children }: PortalShellProps) {
   const router = useRouter();
+  const [mobileOpen,setMobileOpen]=useState(false);
+  const [logoutError,setLogoutError]=useState('');
 
   const allowedPortals = ENTERPRISE_PORTALS.filter((p) =>
     p.allowedRoles.includes(session.roleCode)
   );
 
   async function handleLogout() {
-    await fetch('/api/v1/auth/logout', { method: 'POST' });
+    try { const response=await fetch('/api/v1/auth/logout', { method: 'POST' }); if(!response.ok)throw new Error(); } catch {setLogoutError('Sign out failed. Retry.');return;}
     router.push('/login');
     router.refresh();
   }
 
   return (
-    <div className="min-h-screen flex bg-[#F8FAFC] text-[#111827]">
+    <div className="min-h-screen flex flex-col md:flex-row bg-[#F8FAFC] text-[#111827]">
       {/* Left Enterprise Navigation Sidebar */}
-      <aside className="w-72 shrink-0 bg-[#2B124C] text-white flex flex-col justify-between border-r border-white/10">
+      <button type="button" className="md:hidden p-3 bg-[#2B124C] text-white text-left" aria-expanded={mobileOpen} aria-controls="enterprise-sidebar" onClick={()=>setMobileOpen(v=>!v)}>Navigation</button>
+      <aside id="enterprise-sidebar" className={`${mobileOpen?'flex':'hidden md:flex'} w-full md:w-72 shrink-0 bg-[#2B124C] text-white flex-col justify-between border-r border-white/10`}>
         <div>
           <div className="p-5 border-b border-white/10 flex items-center gap-3">
             <div className="h-9 w-9 rounded-lg bg-[#7047EB] flex items-center justify-center font-bold text-[#F2A640]">
@@ -54,15 +58,15 @@ export function PortalShell({ session, activePortalKey, children }: PortalShellP
             </div>
           </div>
 
-          <nav className="p-3 space-y-1">
+          <nav aria-label="Enterprise navigation" className="p-3 space-y-1">
             <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
               Authorized Portals ({allowedPortals.length})
             </div>
             {allowedPortals.map((portal) => {
               const isActive = portal.key === activePortalKey;
               return (
+                <div key={portal.key}>
                 <Link
-                  key={portal.key}
                   href={portal.href}
                   className={`block rounded-lg px-3 py-2 text-xs transition-colors ${
                     isActive
@@ -78,12 +82,13 @@ export function PortalShell({ session, activePortalKey, children }: PortalShellP
                     <span>{portal.modules.join(', ')}</span>
                   </div>
                 </Link>
+                </div>
               );
             })}
           </nav>
         </div>
 
-        <div className="p-4 border-t border-white/10 space-y-2">
+        <div className="p-4 border-t border-white/10 space-y-2">{logoutError&&<p role="alert" className="text-xs">{logoutError}</p>}
           <Link
             href="/"
             className="block w-full text-center rounded-lg border border-white/20 py-2 text-xs text-slate-200 hover:bg-white/10"
@@ -103,7 +108,7 @@ export function PortalShell({ session, activePortalKey, children }: PortalShellP
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 bg-white border-b border-slate-200 px-6 flex items-center justify-between">
+        <header className="min-h-14 bg-white border-b border-slate-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2">
           <div className="text-sm font-semibold text-[#111827]">
             {ENTERPRISE_PORTALS.find((p) => p.key === activePortalKey)?.name ?? 'Enterprise Portal Hub'}
           </div>
@@ -116,7 +121,7 @@ export function PortalShell({ session, activePortalKey, children }: PortalShellP
             </span>
           </div>
         </header>
-        <main className="p-6 flex-1 overflow-y-auto">{children}</main>
+        <main id="main-content" className="p-3 md:p-6 flex-1 overflow-y-auto">{children}</main>
       </div>
     </div>
   );

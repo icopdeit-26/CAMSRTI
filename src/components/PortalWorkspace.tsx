@@ -1,6 +1,10 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { ContentDraftStudio } from './ContentDraftStudio';
+import { LearningActivityWorkspace } from './LearningActivityWorkspace';
+import { LearningResourcesWorkspace } from './LearningResourcesWorkspace';
+import { LearningAnalyticsWorkspace } from './LearningAnalyticsWorkspace';
 import { FinanceDockingOperations } from '@/components/FinanceDockingOperations';
 import { ContentOperations, AssessmentOperations } from '@/components/AcademicOperations';
 import { RefundOperations } from '@/components/RefundOperations';
@@ -537,6 +541,8 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
 
       {/* 10. Student & Career / Alumni Portals */}
       {portalKey === 'student_learning' && <><LearnerOperations /><AssessmentOperations student canConfigure={false} userId={session.sub} /></>}
+      {portalKey === 'academic_management' && session.isHeadquarters && session.mfaVerified && ['academy_director','national_academic_manager','super_admin'].includes(session.roleCode) && session.permissions.includes('academic:configure') && <ContentDraftStudio programs={(data.programs as Array<{id:string;name:string}>) ?? []}/>}
+      {((portalKey === 'academic_management' && session.isHeadquarters && session.mfaVerified && session.permissions.includes('academic:configure')) || (portalKey === 'trainer_faculty' && session.permissions.includes('assessment:grade')) || (portalKey === 'student_learning' && session.permissions.includes('learning:view'))) && <><LearningActivityWorkspace/><LearningResourcesWorkspace/><LearningAnalyticsWorkspace/></>}
       {(portalKey === 'trainer_faculty' || portalKey === 'trainer_manager') && session.permissions.includes('assessment:grade') && <AssessmentOperations student={false} canConfigure={false} userId={session.sub} />}
       {(portalKey === 'student_learning' || portalKey === 'career_alumni') && (
         <div className="space-y-6">
