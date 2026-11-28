@@ -42,6 +42,8 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
   const [partnerBrand, setPartnerBrand] = useState('');
   const [partnerCity, setPartnerCity] = useState('Bandung');
 
+  const [labStudentId,setLabStudentId]=useState('');
+  const [labCohortId,setLabCohortId]=useState('');
   const [labProvisionedToken, setLabProvisionedToken] = useState<string | null>(null);
   const [aiAdvisory, setAiAdvisory] = useState<Record<string, unknown> | null>(null);
 
@@ -406,13 +408,20 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
         <div className="space-y-6">
           {labProvisionedToken && (
             <div className="rounded-xl bg-[#2B124C] text-white p-4 text-xs space-y-1">
-              <div className="font-bold text-[#F2A640]">Ephemeral Lab Access Token Issued (Shown Once, Stored as SHA-256 Hash Only)</div>
+              <div className="font-bold text-[#F2A640]">Local reservation token (remote infrastructure unverified)</div>
               <div className="font-mono break-all">{labProvisionedToken}</div>
             </div>
           )}
 
           <div className="bg-white rounded-xl border border-slate-200 p-6">
-            <h3 className="font-bold text-sm text-[#2B124C]">Isolated Cyber Range Templates</h3>
+            <h3 id="lab-templates" className="font-bold text-sm text-[#2B124C]">Isolated Cyber Range Templates</h3>
+            <label className="block text-sm mt-3">Student
+              <select value={labStudentId && labCohortId ? labStudentId+'|'+labCohortId : ''} onChange={e => { const [student,cohort] = e.target.value.split('|'); setLabStudentId(student ?? ''); setLabCohortId(cohort ?? ''); }} className="block w-full border rounded p-2">
+                <option value="">Select student in your tenant</option>
+                {((data.eligibleStudents as Array<{id: string; fullName: string; cohortId:string}>) ?? []).map(s => <option key={s.id+'|'+s.cohortId} value={s.id+'|'+s.cohortId}>{s.fullName} · {s.cohortId}</option>)}
+              </select>
+            </label>
+            <p className="text-xs text-slate-600 mt-2">Control-plane reservation only; remote infrastructure is not verified.</p>
             <div className="mt-4 grid md:grid-cols-3 gap-4">
               {((data.templates as Array<Record<string, unknown>>) ?? []).map((tpl) => (
                 <div key={String(tpl.id)} className="rounded-lg border border-slate-200 p-4 space-y-2">
@@ -421,16 +430,17 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
                   <div className="text-xs text-slate-500">Isolation: {String(tpl.isolationProfile)}</div>
                   <button
                     type="button"
+                    disabled={!labStudentId || !labCohortId || !session.permissions.includes('cyberlab:provision')}
                     onClick={() =>
                       void postAction(
                         '/api/v1/cyberlab/sessions',
-                        { action: 'provision', templateId: tpl.id, durationMinutes: 60 },
+                        { action: 'provision', templateId: tpl.id, studentId: labStudentId, cohortId: labCohortId, durationMinutes: 60 },
                         (res) => setLabProvisionedToken((res as { ephemeralAccessToken: string }).ephemeralAccessToken)
                       )
                     }
                     className="w-full py-2 rounded-lg bg-[#2B124C] text-white text-xs font-semibold hover:bg-[#3d1b6b]"
                   >
-                    Provision Isolated Session
+                    Create local reservation
                   </button>
                 </div>
               ))}
@@ -438,7 +448,8 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
           </div>
 
           <div className="bg-white rounded-xl border border-slate-200 p-6">
-            <h3 className="font-bold text-sm text-[#2B124C] mb-3">Active & Historical Lab Sessions</h3>
+            <h3 id="lab-sessions" className="font-bold text-sm text-[#2B124C] mb-3">Active & Historical Lab Sessions</h3>
+            <button type="button" onClick={()=>void postAction("/api/v1/cyberlab/sessions",{action:"expire_local_sessions"})} className="mb-3 rounded border px-3 py-2 text-xs">Reconcile expired local reservations</button>
             <div className="space-y-2">
               {((data.sessions as Array<Record<string, unknown>>) ?? []).map((s) => (
                 <div key={String(s.id)} className="flex items-center justify-between border border-slate-100 rounded-lg p-3 text-xs">
@@ -446,7 +457,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
                     <span className="font-mono font-bold">{String(s.sessionCode)}</span> · {String(s.networkSegment)} ·{' '}
                     <span className="font-semibold">{String(s.status)}</span>
                   </div>
-                  {s.status === 'active' && (
+                  {s.status === 'active' && session.permissions.includes('cyberlab:shutdown') && (
                     <button
                       type="button"
                       onClick={() =>
@@ -458,7 +469,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
                       }
                       className="px-3 py-1 rounded bg-red-600 text-white font-semibold"
                     >
-                      Emergency Shutdown
+                      Record local shutdown
                     </button>
                   )}
                 </div>

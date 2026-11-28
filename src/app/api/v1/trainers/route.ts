@@ -1,4 +1,4 @@
-import { eq, desc, and, inArray } from 'drizzle-orm';
+import { eq, desc, and } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import {
   trainers,
@@ -12,6 +12,7 @@ import {
 } from '@/db/schema';
 import {
   apiError,
+  DomainValidationError,
   apiSuccess,
   enforceRateLimit,
   getCorrelationId,
@@ -22,6 +23,7 @@ import {
   assertMfaIfPrivileged,
   assertPermission,
   sanitizeTrainerForSession,
+  trainerReadScope,
 } from '@/lib/security/rbac';
 
 export async function GET(request: Request) {
@@ -34,74 +36,34 @@ export async function GET(request: Request) {
     assertPermission(session, 'trainer:view');
 
     const db = getDb();
-    const isPersonalTrainerRole = ['trainer', 'lead_trainer', 'lab_instructor', 'teaching_assistant', 'mentor', 'assessor', 'examination_proctor'].includes(
-      session.roleCode
-    );
-
-    const rawTrainers = session.isHeadquarters && !isPersonalTrainerRole ? await db.select().from(trainers) : await db.select().from(trainers).where(eq(trainers.tenantId,session.tenantId));
-    const sanitizedTrainers = rawTrainers.filter(t=>!isPersonalTrainerRole || t.userId===session.sub).map((t) => sanitizeTrainerForSession(session, t));
-
-    const ownTrainer = rawTrainers.find((t) => t.userId === session.sub);
-
-    if (isPersonalTrainerRole && !ownTrainer) return apiSuccess({trainers:[],certifications:[],rateCards:[],assignments:[],timesheets:[],creditLedger:[],feeCalculations:[],payments:[]},200,corrId);
-    const visibleIds = sanitizedTrainers.map(t=>t.id);
-    const [certs, rateCards, assignments, timesheets, creditLedger, feeCalcs, paymentsList] =
-      await Promise.all([
-        visibleIds.length ? db.select().from(trainerCertifications).where(inArray(trainerCertifications.trainerId,visibleIds)) : Promise.resolve([]),
-        isPersonalTrainerRole ? Promise.resolve([]) : db.select().from(trainerRateCards).where(eq(trainerRateCards.tenantId,session.tenantId)),
-        session.isHeadquarters && !isPersonalTrainerRole
-          ? db.select().from(trainerAssignments).orderBy(desc(trainerAssignments.createdAt))
-          : isPersonalTrainerRole && ownTrainer
-            ? db
-                .select()
-                .from(trainerAssignments)
-                .where(and(eq(trainerAssignments.trainerId, ownTrainer.id),eq(trainerAssignments.tenantId,session.tenantId)))
-            : db
-                .select()
-                .from(trainerAssignments)
-                .where(eq(trainerAssignments.tenantId, session.tenantId)),
-        isPersonalTrainerRole && ownTrainer
-          ? db.select().from(trainerTimesheets).where(and(eq(trainerTimesheets.trainerId, ownTrainer.id),eq(trainerTimesheets.tenantId,session.tenantId)))
-          : session.isHeadquarters
-            ? db.select().from(trainerTimesheets).orderBy(desc(trainerTimesheets.createdAt))
-            : db.select().from(trainerTimesheets).where(eq(trainerTimesheets.tenantId, session.tenantId)),
-        isPersonalTrainerRole && ownTrainer
-          ? db
-              .select()
-              .from(trainerCreditLedger)
-              .where(and(eq(trainerCreditLedger.trainerId, ownTrainer.id),eq(trainerCreditLedger.tenantId,session.tenantId)))
-              .orderBy(desc(trainerCreditLedger.postedAt))
-          : session.isHeadquarters
-            ? db.select().from(trainerCreditLedger).orderBy(desc(trainerCreditLedger.postedAt))
-            : db
-                .select()
-                .from(trainerCreditLedger)
-                .where(eq(trainerCreditLedger.tenantId, session.tenantId)),
-        isPersonalTrainerRole && ownTrainer
-          ? db
-              .select()
-              .from(trainerFeeCalculations)
-              .where(and(eq(trainerFeeCalculations.trainerId, ownTrainer.id),eq(trainerFeeCalculations.tenantId,session.tenantId)))
-              .orderBy(desc(trainerFeeCalculations.createdAt))
-          : session.isHeadquarters
-            ? db.select().from(trainerFeeCalculations).orderBy(desc(trainerFeeCalculations.createdAt))
-            : db
-                .select()
-                .from(trainerFeeCalculations)
-                .where(eq(trainerFeeCalculations.tenantId, session.tenantId)),
-        isPersonalTrainerRole && ownTrainer
-          ? db.select().from(trainerPayments).where(and(eq(trainerPayments.trainerId, ownTrainer.id),eq(trainerPayments.tenantId,session.tenantId)))
-          : session.isHeadquarters
-            ? db.select().from(trainerPayments)
-            : db.select().from(trainerPayments).where(eq(trainerPayments.tenantId, session.tenantId)),
-      ]);
+    const scope=trainerReadScope(session);
+    const personal=scope==='personal';
+    const national=scope==='national';
+    const rawTrainers=personal
+      ? await db.select().from(trainers).where(and(eq(trainers.tenantId,session.tenantId),eq(trainers.userId,session.sub)))
+      : national ? await db.select().from(trainers) : await db.select().from(trainers).where(eq(trainers.tenantId,session.tenantId));
+    const ownTrainer=personal?rawTrainers[0]:undefined;
+    if(personal&&rawTrainers.length!==1)throw new DomainValidationError('Unique trainer profile required.','TRAINER_SCOPE_DENIED',403);
+    const sanitizedTrainers=rawTrainers.map(t=>sanitizeTrainerForSession(session,t));
+    const canCredits=personal||session.permissions.includes('trainer_credits:view');
+    const canFees=personal||session.permissions.includes('trainer_fee:view');
+    const [certs,rateCards,assignments,timesheets,creditLedger,feeCalcs,paymentsList]=await Promise.all([
+      personal&&ownTrainer?db.select().from(trainerCertifications).where(and(eq(trainerCertifications.tenantId,session.tenantId),eq(trainerCertifications.trainerId,ownTrainer.id))):national?db.select().from(trainerCertifications):db.select().from(trainerCertifications).where(eq(trainerCertifications.tenantId,session.tenantId)),
+      canFees&&!personal?(national?db.select().from(trainerRateCards):db.select().from(trainerRateCards).where(eq(trainerRateCards.tenantId,session.tenantId))):Promise.resolve([]),
+      personal&&ownTrainer?db.select().from(trainerAssignments).where(and(eq(trainerAssignments.tenantId,session.tenantId),eq(trainerAssignments.trainerId,ownTrainer.id))):national?db.select().from(trainerAssignments).orderBy(desc(trainerAssignments.createdAt)):db.select().from(trainerAssignments).where(eq(trainerAssignments.tenantId,session.tenantId)),
+      personal&&ownTrainer?db.select().from(trainerTimesheets).where(and(eq(trainerTimesheets.tenantId,session.tenantId),eq(trainerTimesheets.trainerId,ownTrainer.id))):national?db.select().from(trainerTimesheets):db.select().from(trainerTimesheets).where(eq(trainerTimesheets.tenantId,session.tenantId)),
+      !canCredits?Promise.resolve([]):personal&&ownTrainer?db.select().from(trainerCreditLedger).where(and(eq(trainerCreditLedger.tenantId,session.tenantId),eq(trainerCreditLedger.trainerId,ownTrainer.id))):national?db.select().from(trainerCreditLedger):db.select().from(trainerCreditLedger).where(eq(trainerCreditLedger.tenantId,session.tenantId)),
+      !canFees?Promise.resolve([]):personal&&ownTrainer?db.select().from(trainerFeeCalculations).where(and(eq(trainerFeeCalculations.tenantId,session.tenantId),eq(trainerFeeCalculations.trainerId,ownTrainer.id))):national?db.select().from(trainerFeeCalculations):db.select().from(trainerFeeCalculations).where(eq(trainerFeeCalculations.tenantId,session.tenantId)),
+      !canFees?Promise.resolve([]):personal&&ownTrainer?db.select().from(trainerPayments).where(and(eq(trainerPayments.tenantId,session.tenantId),eq(trainerPayments.trainerId,ownTrainer.id))):national?db.select().from(trainerPayments):db.select().from(trainerPayments).where(eq(trainerPayments.tenantId,session.tenantId)),
+    ]);
+    const safeAssignments=canFees?assignments:assignments.map(a=>({...a,rateCardSnapshot:null,plannedFee:null,rateCardId:null}));
 
     return apiSuccess(
       {
         trainers: sanitizedTrainers,
         certifications: certs,
         rateCards,
-        assignments,
+        assignments: safeAssignments,
         timesheets,
         creditLedger,
         feeCalculations: feeCalcs,
