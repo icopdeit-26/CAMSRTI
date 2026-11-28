@@ -47,10 +47,10 @@ export async function assignTrainerToCohort(
     actorRole: string;
   }
 ) {
-  if (params.endAt <= params.startAt) {
+  if (!Number.isFinite(params.startAt.getTime()) || !Number.isFinite(params.endAt.getTime()) || params.endAt <= params.startAt) {
     throw new DomainValidationError('Assignment endAt must be after startAt.', 'INVALID_DATE_RANGE');
   }
-  if (params.plannedHours <= 0) {
+  if (!Number.isFinite(params.plannedHours) || params.plannedHours <= 0 || params.plannedHours > (params.endAt.getTime() - params.startAt.getTime()) / 3600000) {
     throw new DomainValidationError('Planned hours must be greater than zero.', 'INVALID_PLANNED_HOURS');
   }
 
@@ -63,6 +63,7 @@ export async function assignTrainerToCohort(
   if (!cohort) {
     throw new DomainValidationError('Cohort not found.', 'COHORT_NOT_FOUND');
   }
+  if (cohort.tenantId !== params.tenantId) throw new DomainValidationError('Cohort tenant mismatch.', 'TENANT_MISMATCH', 403);
   const [program] = await db.select().from(programs).where(eq(programs.id, cohort.programId));
   if (!program) {
     throw new DomainValidationError('Program not found.', 'PROGRAM_NOT_FOUND');

@@ -263,6 +263,9 @@ export async function recordTuitionPaymentAndActivateEnrollment(
     actorRole: string;
   }
 ) {
+  if (!Number.isFinite(params.amount) || !D(params.amount).gt(0) || !D(roundMoney(params.amount)).eq(D(params.amount))) {
+    throw new DomainValidationError('Payment must be positive with at most two decimal places.', 'INVALID_PAYMENT_AMOUNT');
+  }
   const existing = await db
     .select()
     .from(payments)
@@ -283,6 +286,9 @@ export async function recordTuitionPaymentAndActivateEnrollment(
     );
   }
 
+  if (invoice.invoiceType !== 'student_tuition' || !invoice.enrollmentId) throw new DomainValidationError('Tuition enrollment invoice required.', 'INVALID_INVOICE_TYPE', 409);
+  const [linkedEnrollment] = await db.select().from(enrollments).where(and(eq(enrollments.id, invoice.enrollmentId), eq(enrollments.tenantId, invoice.tenantId)));
+  if (!linkedEnrollment || !['pending_payment', 'active'].includes(linkedEnrollment.status)) throw new DomainValidationError('Eligible tenant enrollment required.', 'INVALID_ENROLLMENT_STATE', 409);
   const newPaid = D(invoice.paidAmount).plus(D(params.amount));
   if (newPaid.gt(D(invoice.totalAmount))) {
     throw new DomainValidationError(

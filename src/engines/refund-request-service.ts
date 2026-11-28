@@ -52,3 +52,15 @@ export async function confirmRefundDisbursement(db:AppDatabase,p:{tenantId:strin
   await recordAuditEvent(db,{tenantId:p.tenantId,actorUserId:p.actorId,actorRole:p.role,action:'finance.refund.disbursement_confirmed',entityType:'refund',entityId:row.id,payload:{amount:row.refundAmount}});
   return updated;
 }
+
+export async function rejectRefund(db:AppDatabase,p:{tenantId:string;refundId:string;actorId:string;role:string;reason:string}) {
+  const reason=p.reason.trim();
+  if(reason.length<5||reason.length>1000)throw new DomainValidationError('Rejection reason required.','REFUND_REJECTION_REASON_REQUIRED');
+  const [row]=await db.select().from(refunds).where(and(eq(refunds.id,p.refundId),eq(refunds.tenantId,p.tenantId)));
+  if(!row||row.status!=='requested')throw new DomainValidationError('Requested refund not found.','REFUND_NOT_REQUESTED',409);
+  assertNoSelfApproval(p.actorId,row.requestedBy,'refund rejection');
+  const [updated]=await db.update(refunds).set({status:'rejected'}).where(and(eq(refunds.id,row.id),eq(refunds.tenantId,p.tenantId),eq(refunds.status,'requested'))).returning();
+  if(!updated)throw new DomainValidationError('Refund request changed.','REFUND_REVIEW_CONFLICT',409);
+  await recordAuditEvent(db,{tenantId:p.tenantId,actorUserId:p.actorId,actorRole:p.role,action:'finance.refund.rejected',entityType:'refund',entityId:row.id,payload:{reason}});
+  return updated;
+}

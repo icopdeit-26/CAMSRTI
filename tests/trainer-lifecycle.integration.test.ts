@@ -316,6 +316,10 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
     });
     expect(enrollment.status).toBe('pending_payment');
 
+    // Invalid monetary values must never mutate the invoice or ledger.
+    for (const amount of [0, -1, 0.001, Infinity, NaN]) {
+      await expect(recordTuitionPaymentAndActivateEnrollment(db, {invoiceId: invoice!.id, amount, idempotencyKey: `INVALID-${String(amount)}`, actorUserId: financeMgrId, actorRole: 'national_finance_manager'})).rejects.toThrow(/Payment must be positive/);
+    }
     // Pay invoice -> activates enrollment + creates balanced journal
     const payRes = await recordTuitionPaymentAndActivateEnrollment(db, {
       invoiceId: invoice!.id,

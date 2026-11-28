@@ -1,4 +1,4 @@
-import { requestRefund, approveRefund, confirmRefundDisbursement } from '@/engines/refund-request-service';
+import { requestRefund, approveRefund, confirmRefundDisbursement, rejectRefund } from '@/engines/refund-request-service';
 import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
 import { eq, desc, inArray } from 'drizzle-orm';
@@ -130,6 +130,7 @@ const financeActionSchema = z.discriminatedUnion('action', [
   }),
   z.object({action:z.literal('request_refund'),invoiceId:z.string().uuid(),amount:z.number().positive(),reason:z.string().trim().min(5).max(1000)}),
   z.object({action:z.literal('approve_refund'),refundId:z.string().uuid()}),
+  z.object({action:z.literal('reject_refund'),refundId:z.string().uuid(),reason:z.string().trim().min(5).max(1000)}),
   z.object({action:z.literal('confirm_refund_disbursement'),refundId:z.string().uuid(),bankReference:z.string().trim().min(5).max(120)}),
   z.object({
     action: z.literal('process_refund'),
@@ -201,6 +202,7 @@ export async function POST(request: Request) {
         return apiSuccess(created,201,corrId);
       }
       case 'approve_refund':
+      case 'reject_refund':
       case 'confirm_refund_disbursement': {
         assertPermission(session,'refund:approve');
         const [row]=await db.select().from(refunds).where(eq(refunds.id,data.refundId));
@@ -208,7 +210,7 @@ export async function POST(request: Request) {
         assertTenantAccess(session,row.tenantId);
         assertFinanceApprovalAuthority(session,row.refundAmount);
         const context={tenantId:session.tenantId,refundId:row.id,actorId:session.sub,role:session.roleCode};
-        const result=data.action==='approve_refund'?await approveRefund(db,context):await confirmRefundDisbursement(db,{...context,bankReference:data.bankReference});
+        const result=data.action==='approve_refund'?await approveRefund(db,context):data.action==='reject_refund'?await rejectRefund(db,{...context,reason:data.reason}):await confirmRefundDisbursement(db,{...context,bankReference:data.bankReference});
         return apiSuccess(result,200,corrId);
       }
       case 'process_refund': {

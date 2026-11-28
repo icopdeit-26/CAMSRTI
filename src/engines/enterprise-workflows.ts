@@ -306,6 +306,7 @@ export async function convertAdmissionToEnrollment(
     throw new DomainValidationError('Invalid discount amount.', 'INVALID_DISCOUNT');
   }
   const netTuition = contracted.minus(discount);
+  if (!netTuition.gt(0) || !D(roundMoney(discount)).eq(discount)) throw new DomainValidationError('Positive net tuition and exact discount required; fully subsidized enrollment needs a separate approval workflow.', 'DISCOUNT_POLICY_REQUIRED', 409);
 
   const enrollmentCode = `ENR-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`;
   const [enrollment] = await db
@@ -522,6 +523,11 @@ export async function generatePartnerSettlement(
   if (!partner) {
     throw new DomainValidationError('Partner not found.', 'PARTNER_NOT_FOUND');
   }
+  if (params.cohortId) {
+    const [cohort] = await db.select().from(cohorts).where(and(eq(cohorts.id, params.cohortId), eq(cohorts.tenantId, partner.tenantId)));
+    if (!cohort) throw new DomainValidationError('Partner and cohort must belong to the same tenant.', 'SETTLEMENT_TENANT_MISMATCH', 403);
+  }
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(params.periodCode)) throw new DomainValidationError('Settlement period must be YYYY-MM.', 'INVALID_SETTLEMENT_PERIOD');
   const [contract] = await db
     .select()
     .from(partnerContracts)
