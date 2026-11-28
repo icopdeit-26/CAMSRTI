@@ -4,11 +4,26 @@ on:
   push:
     branches: [main, develop, 'feature/**', 'fix/**']
   pull_request:
+  workflow_dispatch:
 
 jobs:
   verify-and-build:
     name: Lint, Typecheck, Tests, DB Migration & Production Build
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: ci_build
+          POSTGRES_USER: ci_build
+          POSTGRES_PASSWORD: ci_build
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci_build -d ci_build"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
 
     steps:
       - name: Checkout repository
@@ -59,7 +74,7 @@ jobs:
           DATABASE_URL: postgresql://ci_build:ci_build@127.0.0.1:5432/ci_build
         run: |
           set -o pipefail
-          npm run build 2>&1 | tee ci-evidence/build.log
+          { npm run db:migrate && npm run build; } 2>&1 | tee ci-evidence/build.log
 
       - name: Record diagnostic evidence
         if: always()
