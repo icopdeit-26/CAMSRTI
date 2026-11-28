@@ -22,7 +22,7 @@ import { recordAuditEvent } from '@/lib/security/audit';
 import {
   apiError,
   apiSuccess,
-  enforceRateLimit,
+  enforceSharedLoginLimit,
   getClientIp,
   getCorrelationId,
   DomainValidationError,
@@ -37,7 +37,7 @@ const loginSchema = z.object({
 export async function POST(request: Request) {
   const corrId = getCorrelationId(request);
   try {
-    enforceRateLimit(request, 'auth:login');
+    await enforceSharedLoginLimit('ip:'+getClientIp(request),120);
     const body = await request.json();
     const parsed = loginSchema.safeParse(body);
     if (!parsed.success) {
@@ -46,6 +46,7 @@ export async function POST(request: Request) {
 
     const db = getDb();
     const normalizedEmail = parsed.data.email.trim().toLowerCase();
+    await enforceSharedLoginLimit('account:'+normalizedEmail,10);
     const [user] = await db.select().from(users).where(eq(users.email, normalizedEmail));
     if (!user || !user.isActive) {
       throw new DomainValidationError('Invalid email or password.', 'INVALID_CREDENTIALS', 401);
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
       throw new DomainValidationError('Invalid email or password.', 'INVALID_CREDENTIALS', 401);
     }
 
-    let mfaVerified = !user.mfaEnabled;
+    let mfaVerified = false;
     if (user.mfaEnabled) {
       if (!parsed.data.totpCode || !user.mfaSecret) {
         return NextResponse.json(
@@ -89,10 +90,13 @@ export async function POST(request: Request) {
 
     const [tenant] = await db.select().from(tenants).where(eq(tenants.id, membership.tenantId));
     const [role] = await db.select().from(roles).where(eq(roles.id, membership.roleId));
-    if (!tenant || !role) {
+    if (!tenant || tenant.status !== 'active' || !role) {
       throw new DomainValidationError('Tenant or role configuration missing.', 'ROLE_CONFIG_ERROR', 500);
     }
 
+    if (role.isPrivileged && !mfaVerified) {
+      throw new DomainValidationError('Privileged accounts require MFA enrollment and verification.', 'MFA_REQUIRED', 403);
+    }
     const rpRows = await db
       .select({ code: permissions.code })
       .from(rolePermissions)

@@ -56,7 +56,7 @@ jobs:
       - name: Production Next.js Build
         env:
           SESSION_SECRET: ci-build-placeholder-secret-not-for-production-use-only
-          DATABASE_URL: pglite://./data/ci_verify_pg
+          DATABASE_URL: postgresql://ci_build:ci_build@127.0.0.1:5432/ci_build
         run: |
           set -o pipefail
           npm run build 2>&1 | tee ci-evidence/build.log

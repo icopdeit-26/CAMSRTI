@@ -24,7 +24,7 @@ export interface SessionPayload {
 
 function getSecretKey(): Uint8Array {
   if (process.env.NODE_ENV === 'production' && (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32)) {
-    throw new Error('A production session secret of at least 32 characters is required.');
+    throw new Error('Production SESSION_SECRET must be configured.');
   }
   const secret =
     process.env.SESSION_SECRET ??
@@ -55,7 +55,7 @@ export async function signSessionToken(payload: SessionPayload): Promise<string>
 
 export async function verifySessionToken(token: string): Promise<SessionPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, getSecretKey());
+    const { payload } = await jwtVerify(token, getSecretKey(), { algorithms: ['HS256'], requiredClaims: ['sub', 'iat', 'exp'] });
     if (!payload.sub || !payload.tenantId || !payload.roleCode) {
       return null;
     }
