@@ -3,6 +3,7 @@ import { drizzle as drizzlePglite, type PgliteDatabase } from 'drizzle-orm/pglit
 import { drizzle as drizzleNodePg, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import fs from 'fs';
+import { createHash } from 'node:crypto';
 import path from 'path';
 import * as schema from './schema';
 
@@ -13,7 +14,7 @@ interface DbContainer {
   dialect: 'pglite' | 'postgres';
   close: () => Promise<void>;
   rawExecute: (sqlText: string) => Promise<void>;
-  atomicMigration: (statements: string[], filename: string) => Promise<void>;
+  atomicMigration: (statements: string[], filename: string, checksum?: string) => Promise<void>;
 }
 
 const globalForDb = globalThis as unknown as {
@@ -45,10 +46,10 @@ export function createDatabase(databaseUrl?: string): DbContainer {
       rawExecute: async (sqlText: string) => {
         await client.exec(sqlText);
       },
-      atomicMigration: async (statements, filename) => {
+      atomicMigration: async (statements, filename, checksum) => {
         await client.transaction(async tx => {
           for (const stmt of statements) await tx.exec(stmt);
-          await tx.query('INSERT INTO _rti_schema_migrations (filename) VALUES ($1)', [filename]);
+          await tx.query('INSERT INTO _rti_schema_migrations (filename, checksum) VALUES ($1, $2)', [filename, checksum ?? null]);
         });
       },
     };
@@ -70,15 +71,16 @@ export function createDatabase(databaseUrl?: string): DbContainer {
     rawExecute: async (sqlText: string) => {
       await pool.query(sqlText);
     },
-    atomicMigration: async (statements, filename) => {
+    atomicMigration: async (statements, filename, checksum) => {
       const connection = await pool.connect();
       try {
         await connection.query('BEGIN');
         await connection.query('SELECT pg_advisory_xact_lock(79132601)');
-        const existing = await connection.query('SELECT filename FROM _rti_schema_migrations WHERE filename = $1', [filename]);
+        const existing = await connection.query('SELECT filename, checksum FROM _rti_schema_migrations WHERE filename = $1', [filename]);
+        if (existing.rowCount && existing.rows[0].checksum && checksum && existing.rows[0].checksum !== checksum) throw new Error('Migration checksum mismatch: ' + filename);
         if (!existing.rowCount) {
           for (const stmt of statements) await connection.query(stmt);
-          await connection.query('INSERT INTO _rti_schema_migrations (filename) VALUES ($1)', [filename]);
+          await connection.query('INSERT INTO _rti_schema_migrations (filename, checksum) VALUES ($1, $2)', [filename, checksum ?? null]);
         }
         await connection.query('COMMIT');
       } catch (err) { await connection.query('ROLLBACK'); throw err; } finally { connection.release(); }
@@ -105,8 +107,10 @@ export async function runSqlMigrations(
     CREATE TABLE IF NOT EXISTS _rti_schema_migrations (
       id SERIAL PRIMARY KEY,
       filename VARCHAR(255) NOT NULL UNIQUE,
-      applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      checksum VARCHAR(64)
     );
+    ALTER TABLE _rti_schema_migrations ADD COLUMN IF NOT EXISTS checksum VARCHAR(64);
   `);
 
   if (!fs.existsSync(migrationsDir)) {
@@ -121,24 +125,24 @@ export async function runSqlMigrations(
   const applied: string[] = [];
 
   for (const filename of sqlFiles) {
-    // Check if migration already applied
-    const check = await container.db.execute(
-      `SELECT filename FROM _rti_schema_migrations WHERE filename = '${filename.replace(/'/g, "''")}'`
-    );
-    const rows = Array.isArray(check) ? check : (check as { rows?: unknown[] }).rows ?? [];
-    if (rows.length > 0) {
-      continue;
-    }
-
     const fullPath = path.join(migrationsDir, filename);
     const sqlContent = fs.readFileSync(fullPath, 'utf-8');
+    const checksum = createHash('sha256').update(sqlContent).digest('hex');
+    const check = await container.db.execute(
+      `SELECT filename, checksum FROM _rti_schema_migrations WHERE filename = '${filename.replace(/'/g, "''")}'`
+    );
+    const rows = (Array.isArray(check) ? check : (check as { rows?: unknown[] }).rows ?? []) as { checksum: string | null }[];
+    if (rows.length > 0) {
+      if (rows[0]?.checksum && rows[0].checksum !== checksum) throw new Error('Migration checksum mismatch: ' + filename);
+      continue;
+    }
     // Drizzle separates statements with "--> statement-breakpoint"
     const statements = sqlContent
       .split('--> statement-breakpoint')
       .map((s) => s.trim())
       .filter((s) => s.length > 0);
 
-    await container.atomicMigration(statements, filename);
+    await container.atomicMigration(statements, filename, checksum);
     applied.push(filename);
   }
 
