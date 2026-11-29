@@ -1,3 +1,4 @@
+import {canAccessReleasedModule} from '@/lib/learning/release-scope';
 import { and, asc, eq, inArray, isNull, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { withAtomicMutation } from '@/db/atomic';
@@ -34,7 +35,7 @@ export async function GET(request: Request) {
         .where(and(eq(assessmentResults.studentId, student.id), eq(assessmentResults.tenantId, session.tenantId))),
     ]);
     const releaseRows = allModules.length ? await db.select().from(learningReleases).where(inArray(learningReleases.moduleId,allModules.map(m=>m.id))) : [];
-    const modules = allModules.filter(m=>{const release=releaseRows.find(r=>r.moduleId===m.id);return !release||ownEnrollments.some(e=>e.cohortId===release.cohortId&&e.programId===m.programId);});
+    const modules = allModules.filter(m=>{const release=releaseRows.find(r=>r.moduleId===m.id);return canAccessReleasedModule(m,release,ownEnrollments);});
     const exams=await db.select({id:assessments.id,title:assessments.title,assessmentType:assessments.assessmentType,scheduledAt:assessments.scheduledAt,maxScore:assessments.maxScore,passingScore:assessments.passingScore}).from(assessments).where(and(eq(assessments.tenantId,session.tenantId),inArray(assessments.cohortId,ownEnrollments.map(e=>e.cohortId)),inArray(assessments.publicationStatus,['legacy','published'])));
     const scopedResults=results.filter(r=>exams.some(e=>e.id===r.assessmentId));
     const complete = new Set(progress.filter(p => p.status === 'completed').map(p => p.moduleId));
@@ -63,6 +64,7 @@ export async function POST(request: Request) {
       const [module] = await db.select().from(learningModules).where(eq(learningModules.id,parsed.data.moduleId));
       if (!module || module.publicationStatus !== 'published') throw new DomainValidationError('Module not found.', 'MODULE_NOT_FOUND',404);
       const [release] = await db.select().from(learningReleases).where(eq(learningReleases.moduleId,module.id));
+      if(module.moduleCode.startsWith('REL-')&&!release)throw new DomainValidationError('Scoped release unavailable.','MODULE_NOT_FOUND',404);
       const [enrollment] = await db.select({id:enrollments.id}).from(enrollments).innerJoin(cohorts,and(eq(cohorts.id,enrollments.cohortId),eq(cohorts.tenantId,enrollments.tenantId))).where(and(eq(enrollments.studentId,student.id),eq(enrollments.tenantId,session.tenantId),eq(enrollments.programId,module.programId),eq(enrollments.paymentStatus,'paid'),eq(enrollments.status,'active'),module.curriculumVersion ? eq(cohorts.curriculumVersion,module.curriculumVersion) : undefined,release ? eq(enrollments.cohortId,release.cohortId) : undefined));
       if (!enrollment) throw new DomainValidationError('Active paid enrollment required.', 'ENROLLMENT_REQUIRED',403);
       if (!['lesson','reading','video'].includes(module.contentType) || !module.contentBody?.trim()) throw new DomainValidationError('Assessment or lab completion requires verified evidence.', 'VERIFIED_COMPLETION_REQUIRED',409);

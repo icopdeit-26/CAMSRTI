@@ -1,7 +1,8 @@
 import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { getDb } from '@/db/client';
+import {readAuthorizedTenantScopes,setTenantContext} from '@/db/tenant-context';
 import { programs, specializations, competencyLevels, cohorts, classSessions } from '@/db/schema';
 import {
   apiError,
@@ -24,29 +25,18 @@ export async function GET(request: Request) {
   try {
     enforceRateLimit(request);
     const db = getDb();
-    const [progList, specList, levelList] = await Promise.all([
-      db.select().from(programs),
-      db.select().from(specializations),
-      db.select().from(competencyLevels),
-    ]);
-
     const session = await getRequestSession(request);
-    if (session) {
-      assertMfaIfPrivileged(session);
-    }
-    const canViewAcademic = !!session && (session.roleCode === 'super_admin' || session.permissions.includes('academic:view'));
-    const cohortList = session && canViewAcademic
-      ? session.isHeadquarters
-        ? await db.select().from(cohorts)
-        : await db.select().from(cohorts).where(eq(cohorts.tenantId, session.tenantId))
-      : [];
-
-    const sessionList = session && canViewAcademic
-      ? session.isHeadquarters
-        ? await db.select().from(classSessions)
-        : await db.select().from(classSessions).where(eq(classSessions.tenantId, session.tenantId))
-      : [];
-
+    if(session)assertMfaIfPrivileged(session);
+    const canViewAcademic=!!session&&(session.roleCode==='super_admin'||session.permissions.includes('academic:view'));
+    const [progList,specList,levelList]=await Promise.all([
+      canViewAcademic?db.select().from(programs):db.select().from(programs).where(eq(programs.status,'published')),
+      db.select().from(specializations),db.select().from(competencyLevels)
+    ]);
+    const batches=session&&canViewAcademic?await readAuthorizedTenantScopes(db,session,'academic',async(tx,tenantId)=>({
+      cohorts:await tx.select().from(cohorts).where(eq(cohorts.tenantId,tenantId)),
+      sessions:await tx.select().from(classSessions).where(eq(classSessions.tenantId,tenantId))
+    })):[];
+    const cohortList=batches.flatMap(b=>b.cohorts),sessionList=batches.flatMap(b=>b.sessions);
     return apiSuccess(
       {
         programs: progList,
@@ -91,7 +81,8 @@ export async function POST(request: Request) {
     }
 
     return await withAtomicMutation(async db => {
-    const [program] = await db.select().from(programs).where(eq(programs.id, parsed.data.programId));
+    await setTenantContext(db,session.tenantId);
+    const [program] = await db.select().from(programs).where(and(eq(programs.id, parsed.data.programId),eq(programs.status,'published')));
     if (!program) {
       throw new DomainValidationError('Program not found.', 'PROGRAM_NOT_FOUND');
     }
