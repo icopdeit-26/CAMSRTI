@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { SignJWT, jwtVerify } from 'jose';
 import * as OTPAuth from 'otpauth';
+import {isHostingerBusiness, assertHostingerEnvironment} from '@/config/hosting';
 
 export const SESSION_COOKIE_NAME = 'rti_cams_session';
 
@@ -23,6 +24,7 @@ export interface SessionPayload {
 }
 
 function getSecretKey(): Uint8Array {
+  if(isHostingerBusiness()) assertHostingerEnvironment();
   if (process.env.NODE_ENV === 'production' && (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32)) {
     throw new Error('Production SESSION_SECRET must be configured.');
   }
