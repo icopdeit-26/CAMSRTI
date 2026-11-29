@@ -1,5 +1,7 @@
 name: Native PostgreSQL 16 Acceptance
 on:
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:
