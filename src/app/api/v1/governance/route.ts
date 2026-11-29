@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { eq, desc, count } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { withTenantTransaction, setTenantContext } from '@/db/tenant-context';
-import { auditEvents, featureFlags, qualityFindings, roles, integrationOutbox, labSessions, tenants } from '@/db/schema';
+import { featureFlags, qualityFindings, roles, integrationOutbox, labSessions, tenants } from '@/db/schema';
 import {
   apiError,
   apiSuccess,
@@ -18,7 +18,7 @@ import {
   assertMfaIfPrivileged,
   assertPermission,
 } from '@/lib/security/rbac';
-import { verifyAuditChain, recordAuditEvent } from '@/lib/security/audit';
+import { readGovernanceAudit, recordAuditEvent } from '@/lib/security/audit';
 import { generateAiAdvisory } from '@/engines/enterprise-workflows';
 
 export async function GET(request: Request) {
@@ -33,9 +33,8 @@ export async function GET(request: Request) {
 
     if (!session.permissions.includes('governance:audit') || !['super_admin','academy_director','internal_auditor','quality_assurance_officer','compliance_officer','security_administrator'].includes(session.roleCode)) throw new DomainValidationError('Explicit HQ audit entitlement required.', 'GOVERNANCE_SCOPE_DENIED',403);
     const db = getDb();
-    const [audits, chainStatus, flags, roleList, tenantList] = await Promise.all([
-      db.select().from(auditEvents).orderBy(desc(auditEvents.sequenceNumber)).limit(50),
-      verifyAuditChain(db),
+    const [{audits,chainStatus}, flags, roleList, tenantList] = await Promise.all([
+      readGovernanceAudit(db,session),
       db.select().from(featureFlags),
       db.select().from(roles),
       db.select({id:tenants.id}).from(tenants).where(eq(tenants.status,'active')),

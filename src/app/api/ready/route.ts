@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { getDbContainer } from '@/db/client';
 import { assertHostingerEnvironment, isHostingerBusiness } from '@/config/hosting';
+import { verifyAuditReaderConnection } from '@/lib/security/audit';
 
 export const dynamic = 'force-dynamic';
 export async function GET() {
@@ -25,6 +26,10 @@ export async function GET() {
         const child=await container.db.execute(sql`SELECT c.relrowsecurity AND c.relforcerowsecurity AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid) AS enforced FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname IN ('journal_lines','learning_releases')`);
         const childRows=(Array.isArray(child)?child:(child as {rows?:unknown[]}).rows??[]) as {enforced:boolean}[];
         if(childRows.length!==2||childRows.some(r=>r.enforced!==true))throw new Error('Production child RLS incomplete');
+        const gateway=await container.db.execute(sql`SELECT to_regprocedure('cams_audit_private.chain_head()') IS NOT NULL AND to_regprocedure('cams_audit_private.append_event(jsonb)') IS NOT NULL AND NOT has_table_privilege(current_user,'public.audit_events','INSERT,UPDATE,DELETE,TRUNCATE') AND has_function_privilege(current_user,'cams_audit_private.chain_head()','EXECUTE') AND has_function_privilege(current_user,'cams_audit_private.append_event(jsonb)','EXECUTE') AS safe`);
+        const gatewayRows=(Array.isArray(gateway)?gateway:(gateway as {rows?:unknown[]}).rows??[]) as {safe:boolean}[];
+        if(gatewayRows[0]?.safe!==true)throw new Error('Production append-only audit gateway incomplete');
+        await verifyAuditReaderConnection();
       }
     }
     if (process.env.NODE_ENV === 'production' && container.dialect !== 'postgres') throw new Error('Production requires PostgreSQL');

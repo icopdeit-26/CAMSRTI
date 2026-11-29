@@ -18,7 +18,11 @@ BEGIN
    IF r.tablename='_rti_schema_migrations' THEN EXECUTE format('GRANT SELECT ON TABLE public.%I TO %I',r.tablename,target);
    ELSIF r.tablename IN ('roles','permissions','role_permissions') THEN EXECUTE format('GRANT SELECT ON TABLE public.%I TO %I',r.tablename,target);
    ELSIF r.tablename='feature_flags' THEN EXECUTE format('GRANT SELECT, UPDATE ON TABLE public.%I TO %I',r.tablename,target);
-   ELSIF r.tablename='audit_events' THEN EXECUTE format('GRANT SELECT, INSERT ON TABLE public.%I TO %I',r.tablename,target);
+   ELSIF r.tablename='audit_events' THEN
+     IF to_regprocedure('cams_audit_private.append_event(jsonb)') IS NOT NULL THEN
+       EXECUTE format('GRANT SELECT ON TABLE public.%I TO %I',r.tablename,target);
+     ELSE EXECUTE format('GRANT SELECT, INSERT ON TABLE public.%I TO %I',r.tablename,target);
+     END IF;
    ELSE EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.%I TO %I',r.tablename,target);
    END IF;
  END LOOP;

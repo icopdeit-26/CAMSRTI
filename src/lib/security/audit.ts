@@ -1,7 +1,8 @@
 import { desc, eq, sql } from 'drizzle-orm';
-import type { AppDatabase } from '@/db/client';
+import { createDatabase, type AppDatabase } from '@/db/client';
 import { auditEvents } from '@/db/schema';
-import { sha256Hex } from './auth';
+import { sha256Hex, type SessionPayload } from './auth';
+import { AuthorizationError } from './rbac';
 import { redactSensitiveData } from './logger';
 
 const GENESIS_HASH = '0'.repeat(64);
@@ -158,6 +159,10 @@ export async function verifyAuditChain(
     .from(auditEvents)
     .orderBy(auditEvents.sequenceNumber);
 
+  return verifyAuditRows(rows);
+}
+
+function verifyAuditRows(rows: (typeof auditEvents.$inferSelect)[]): { valid: boolean; totalChecked: number; brokenAtSequence?: number } {
   let expectedPrevious = GENESIS_HASH;
   let expectedSequence = 1;
   for (const row of rows) {
@@ -188,4 +193,52 @@ export async function verifyAuditChain(
     expectedPrevious = row.eventHash;
   }
   return { valid: true, totalChecked: rows.length };
+}
+
+/** Isolated global verifier; the normal runtime never gains a global audit SELECT policy. */
+async function assertAuditReaderIdentity(db:AppDatabase){
+  const rows=resultRows<{safe:boolean}>(await db.execute(sql`
+    SELECT current_user='cams_audit_reader'
+      AND NOT (r.rolsuper OR r.rolbypassrls OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication)
+      AND NOT has_schema_privilege(current_user,'public','CREATE')
+      AND NOT pg_has_role(current_user,'cams_audit_gateway','MEMBER')
+      AND NOT has_table_privilege(current_user,'public.audit_events','INSERT,UPDATE,DELETE,TRUNCATE')
+      AND NOT EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+        WHERE n.nspname='public' AND c.relkind IN ('r','p')
+        AND (pg_has_role(current_user,c.relowner,'MEMBER') OR
+          (c.relname<>'audit_events' AND has_table_privilege(current_user,c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE'))))
+      AND EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='audit_events'
+        AND policyname='cams_audit_reader_global' AND cmd='SELECT' AND roles=ARRAY['cams_audit_reader'::name] AND qual='true')
+      AND has_table_privilege(current_user,'public.audit_events','SELECT') AS safe
+    FROM pg_roles r WHERE r.rolname=current_user
+  `));
+  if(rows.length!==1 || rows[0]?.safe!==true)throw new Error('Independent audit reader privilege validation failed');
+}
+function auditReaderUrl(){
+  const raw=process.env.CAMS_AUDIT_READER_DATABASE_URL;
+  const runtime=process.env.DATABASE_URL;
+  if(!raw||!runtime)throw new Error('Independent audit reader connection required');
+  const readerUrl=new URL(raw),runtimeUrl=new URL(runtime);
+  if(readerUrl.username!=='cams_audit_reader'||readerUrl.username===runtimeUrl.username||readerUrl.hostname!==runtimeUrl.hostname||readerUrl.port!==runtimeUrl.port||readerUrl.pathname!==runtimeUrl.pathname)throw new Error('Audit reader must use a separate identity on the same database endpoint');
+  return raw;
+}
+export async function verifyAuditReaderConnection(){
+  const reader=createDatabase(auditReaderUrl());
+  try{await assertAuditReaderIdentity(reader.db);}finally{await reader.close();}
+}
+export async function readGovernanceAudit(db:AppDatabase,session:SessionPayload){
+  if(!session.isHeadquarters||!session.mfaVerified||!session.permissions.includes('governance:audit')||
+    !['super_admin','academy_director','internal_auditor','quality_assurance_officer','compliance_officer','security_administrator'].includes(session.roleCode)){
+    throw new AuthorizationError('Explicit verified HQ audit entitlement required.');
+  }
+  if(!await hasRestrictedAuditVisibility(db)){
+    const rows=await db.select().from(auditEvents).orderBy(auditEvents.sequenceNumber);
+    return {chainStatus:verifyAuditRows(rows),audits:rows.slice(-50).reverse()};
+  }
+  const reader=createDatabase(auditReaderUrl());
+  try{
+    await assertAuditReaderIdentity(reader.db);
+    const rows=await reader.db.select().from(auditEvents).orderBy(auditEvents.sequenceNumber);
+    return {chainStatus:verifyAuditRows(rows),audits:rows.slice(-50).reverse()};
+  }finally{await reader.close();}
 }
