@@ -26,9 +26,9 @@ export async function changeMfaWithIndependentApproval(db:AppDatabase,input:MfaC
    const grants=await tx.select({role:roles.code}).from(tenantMemberships).innerJoin(roles,eq(roles.id,tenantMemberships.roleId)).where(and(eq(tenantMemberships.userId,actor.id),eq(tenantMemberships.tenantId,input.tenantId),eq(tenantMemberships.isActive,true)));
    if(!grants.some(g=>['super_admin','security_administrator'].includes(g.role)))throw new Error('Authorized security approver required');
   }
-  const changed=await tx.update(users).set({mfaEnabled:true,mfaSecret:input.newSecret,updatedAt:new Date()}).where(and(eq(users.id,target.id),eq(users.mfaEnabled,target.mfaEnabled))).returning({id:users.id});
+  const changed=await tx.update(users).set({mfaEnabled:true,mfaSecret:input.newSecret,updatedAt:new Date()}).where(and(eq(users.id,target.id),eq(users.mfaEnabled,target.mfaEnabled))).returning();
   if(changed.length!==1)throw new Error('Concurrent MFA state change');
-  const revoked=await tx.update(userSessions).set({revokedAt:new Date()}).where(and(eq(userSessions.userId,target.id),isNull(userSessions.revokedAt))).returning({id:userSessions.id});
+  const revoked=await tx.update(userSessions).set({revokedAt:new Date()}).where(and(eq(userSessions.userId,target.id),isNull(userSessions.revokedAt))).returning();
   await recordAuditEvent(tx,{tenantId:input.tenantId,actorUserId:input.checker.userId,actorRole:'security_approver',action:'auth.mfa.'+input.operation,entityType:'user',entityId:target.id,payload:{makerId:input.maker.userId,approvalReference:input.approvalReference,revokedSessions:revoked.length}});
   return {userId:target.id,revokedSessions:revoked.length};
  });
