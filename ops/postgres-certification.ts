@@ -1,4 +1,6 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, mkdtemp, copyFile, readdir, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Pool } from 'pg';
 import assert from 'node:assert/strict';
 import { createDatabase, runSqlMigrations } from '../src/db/client';
@@ -19,8 +21,27 @@ async function main() {
     await pool.query('CREATE DATABASE cams_bootstrap_ci');
     const bootstrapUrl = new URL(url); bootstrapUrl.pathname='/cams_bootstrap_ci';
     const initial = createDatabase(bootstrapUrl.toString());
+    const concurrent = createDatabase(bootstrapUrl.toString());
+    const fixture = await mkdtemp(join(tmpdir(), 'cams-migration-ci-'));
     try {
-      await runSqlMigrations(initial);
+      const baseline = '0000_initial_enterprise_schema.sql';
+      await copyFile(join('drizzle', baseline), join(fixture, baseline));
+      const initialResults = await Promise.all([runSqlMigrations(initial, fixture), runSqlMigrations(concurrent, fixture)]);
+      assert.deepEqual(initialResults.flat(), [baseline]);
+      const allFiles = (await readdir('drizzle')).filter(name => name.endsWith('.sql')).sort();
+      const upgraded = await Promise.all([runSqlMigrations(initial), runSqlMigrations(concurrent)]);
+      assert.deepEqual(upgraded.flat().sort(), allFiles.filter(name => name !== baseline));
+      assert.deepEqual(await runSqlMigrations(initial), []);
+      await writeFile(join(fixture, '9999_ci_rollback.sql'), 'CREATE TABLE cams_ci_rollback_probe(id integer);\n--> statement-breakpoint\nSELECT * FROM cams_nonexistent_rollback_fixture;');
+      await assert.rejects(runSqlMigrations(initial, fixture));
+      const probe = new Pool({connectionString:bootstrapUrl.toString(),max:1});
+      try {
+        assert.equal((await probe.query("SELECT to_regclass('public.cams_ci_rollback_probe') AS relation")).rows[0].relation,null);
+        assert.equal((await probe.query("SELECT filename FROM _rti_schema_migrations WHERE filename='9999_ci_rollback.sql'")).rowCount,0);
+      } finally { await probe.end(); }
+      await writeFile(join(fixture, baseline), '-- intentionally modified baseline for checksum test');
+      await assert.rejects(runSqlMigrations(initial, fixture), /checksum mismatch/);
+      console.log('PASS concurrent baseline install, existing schema upgrade, replay, rollback and checksum rejection');
       const {secret}=generateTotpSecret('bootstrap@example.invalid');
       const input={email:'bootstrap@example.invalid',fullName:'CI Administrator',legalName:'CI Organization',password:crypto.randomUUID(),mfaSecret:secret,mfaCode:generateCurrentTotpCode(secret)};
       await bootstrapProduction(initial.db,input);
@@ -33,7 +54,7 @@ async function main() {
       assert.equal(flags.length,13);
       assert.ok(flags.every(f=>!f.isEnabled));
       await assert.rejects(bootstrapProduction(initial.db,input),/clean migrated database/);
-    } finally {await initial.close();await pool.query('DROP DATABASE cams_bootstrap_ci');}
+    } finally {await concurrent.close();await initial.close();await rm(fixture,{recursive:true,force:true});await pool.query('DROP DATABASE cams_bootstrap_ci');}
     await seedEnterpriseDatabase(db.db);
     const version = await pool.query('SHOW server_version_num');
     assert.equal(Math.floor(Number(version.rows[0].server_version_num)/10000),16);
