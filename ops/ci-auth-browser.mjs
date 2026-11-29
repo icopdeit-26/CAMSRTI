@@ -9,7 +9,7 @@ import {setTimeout as sleep} from 'node:timers/promises';
 import {Pool} from 'pg';
 import {createDatabase} from '../src/db/client.ts';
 import {bootstrapProduction} from '../src/db/production-bootstrap.ts';
-import {generateTotpSecret,generateCurrentTotpCode,verifyTotpCode} from '../src/lib/security/auth.ts';
+import {generateTotpSecret,generateCurrentTotpCode,verifyTotpCode,hashPassword} from '../src/lib/security/auth.ts';
 
 const dbUrl=new URL(process.env.DATABASE_URL??'');
 if(process.env.CI!=='true'||dbUrl.hostname!=='127.0.0.1'||dbUrl.pathname!=='/ci_build')throw new Error('Disposable CI database required');
@@ -31,6 +31,35 @@ try{
  await pool.query("CREATE ROLE cams_browser_ci LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB PASSWORD '"+runtimePassword+"'");
  const grant=(await readFile('ops/hostinger-runtime-grants.sql','utf8')).replace(":'runtime_role'","'cams_browser_ci'");
  await pool.query(grant);
+ // Two tenants, one MFA-authorized HQ reviewer and one MFA-authenticated local reviewer.
+ const hq=(await pool.query("SELECT id,organization_id FROM tenants WHERE slug='rti-hq'")).rows[0];
+ const regional=(await pool.query("INSERT INTO tenants(organization_id,slug,name) VALUES ($1,'ci-region','CI region') RETURNING id",[hq.organization_id])).rows[0];
+ const role=(await pool.query("SELECT id FROM roles WHERE code='national_finance_manager'")).rows[0];
+ const credential=[];
+ for(const [name,tenant] of [['national',hq.id],['local',regional.id]]){
+  const mail=name+'@example.invalid',pw=randomBytes(24).toString('hex'),mfa=generateTotpSecret(mail).secret;
+  const user=(await pool.query("INSERT INTO users(email,full_name,password_hash,mfa_enabled,mfa_secret,default_tenant_id) VALUES ($1,$2,$3,true,$4,$5) RETURNING id",[mail,name,await hashPassword(pw),mfa,tenant])).rows[0];
+  await pool.query("INSERT INTO tenant_memberships(user_id,tenant_id,role_id) VALUES ($1,$2,$3)",[user.id,tenant,role.id]);
+  const journal=(await pool.query("INSERT INTO journal_entries(tenant_id,journal_number,period_code,source_type,description,total_debit,total_credit,created_by,approved_by) VALUES ($1,$2,'2026-11','ci_fixture','Synthetic',1,1,$3,$3) RETURNING id",[tenant,'CI-'+name,user.id])).rows[0];
+  await pool.query("INSERT INTO journal_lines(journal_entry_id,account_code,debit_amount,credit_amount) VALUES ($1,'CI',1,0),($1,'CI',0,1)",[journal.id]);
+  credential.push({mail,pw,mfa,tenant,journal:journal.id});
+ }
+ await pool.query(await readFile('ops/rls-journal-child-candidate.sql','utf8'));
+ await pool.query("ALTER TABLE user_sessions ENABLE ROW LEVEL SECURITY; ALTER TABLE user_sessions FORCE ROW LEVEL SECURITY; CREATE POLICY cams_session_scope ON user_sessions USING (tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid) WITH CHECK (tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid)");
+ const child=await pool.connect();
+ try{
+  await child.query('BEGIN');await child.query('SET LOCAL ROLE cams_browser_ci');
+  await child.query("SELECT set_config('app.tenant_id',$1,true)",[credential[1].tenant]);
+  assert.equal((await child.query('SELECT id FROM journal_lines')).rowCount,2);
+  assert.equal((await child.query('SELECT id FROM journal_lines WHERE journal_entry_id=$1',[credential[0].journal])).rowCount,0);
+  await child.query('SAVEPOINT denied_child');
+  await assert.rejects(child.query("INSERT INTO journal_lines(journal_entry_id,account_code) VALUES ($1,'CI')",[credential[0].journal]),/row-level security/i);
+  await child.query('ROLLBACK TO SAVEPOINT denied_child');
+  await child.query("SELECT set_config('app.tenant_id','',true)");
+  assert.equal((await child.query('SELECT id FROM journal_lines')).rowCount,0);
+  await child.query('ROLLBACK');
+ }finally{await child.query('ROLLBACK').catch(()=>{});child.release();}
+ console.log('PASS parent-scoped journal child RLS: own reads, cross-tenant insert denied, missing context empty');
  const runtime=new URL(dbUrl);runtime.username='cams_browser_ci';runtime.password=runtimePassword;
  await mkdir('.next/standalone/.next',{recursive:true});
  await cp('.next/static','.next/standalone/.next/static',{recursive:true});
@@ -68,6 +97,19 @@ try{
  const cookie=cookies.cookies.find(c=>c.name==='rti_cams_session');assert.ok(cookie?.httpOnly&&cookie?.secure);
  const revoked=await evaluate("fetch('/api/v1/auth/logout',{method:'POST'}).then(r=>r.status)");assert.equal(revoked,200);
  assert.equal(await evaluate("fetch('/api/v1/auth/session').then(r=>r.status)"),401);
+ // Actual authenticated HTTP route coverage under active session and journal RLS.
+ for(const [i,c] of credential.entries()){
+  const response=await fetch(base+'/api/v1/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:c.mail,password:c.pw,totpCode:generateCurrentTotpCode(c.mfa)})});
+  assert.equal(response.status,200,'finance fixture login');
+  const token=(await response.json()).data.token;
+  const finance=await fetch(base+'/api/v1/finance',{headers:{Authorization:'Bearer '+token}});
+  assert.equal(finance.status,200,'authenticated finance route');
+  const data=(await finance.json()).data;
+  assert.equal(data.journals.length,i===0?2:1);
+  assert.equal(data.journalLines.length,i===0?4:2);
+  if(i===1){assert.ok(data.journals.every(j=>j.tenantId===c.tenant));assert.ok(data.journalLines.every(l=>l.journalEntryId===c.journal));}
+ }
+ console.log('PASS authenticated HQ and regional finance route with journal child and session RLS enabled');
  const persisted=await pool.query("SELECT count(*)::int AS n FROM user_sessions WHERE revoked_at IS NOT NULL");assert.equal(persisted.rows[0].n,1);
  console.log('PASS isolated Chromium login form, MFA required, invalid MFA denial, valid TOTP, authorized portal, secure cookie, logout and persisted revocation');
 }finally{
