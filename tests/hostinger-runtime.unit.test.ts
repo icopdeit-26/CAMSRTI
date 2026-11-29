@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {assertHostingerEnvironment,pgRuntimeOptions} from '../src/config/hosting';
-const base = {NODE_ENV:'production',CAMS_HOSTING_PROFILE:'hostinger-business',APP_URL:'https://cams.rtiinstitute.id',APP_DOMAIN:'cams.rtiinstitute.id',DATABASE_URL:'postgresql://runtime:example@db.example.invalid/cams?sslmode=verify-full',SESSION_SECRET:'1234567890'.repeat(4)};
+const base = {NODE_ENV:'production' as const,CAMS_HOSTING_PROFILE:'hostinger-business',APP_URL:'https://cams.rtiinstitute.id',APP_DOMAIN:'cams.rtiinstitute.id',DATABASE_URL:'postgresql://runtime:example@db.example.invalid/cams?sslmode=verify-full',SESSION_SECRET:'1234567890'.repeat(4)};
 describe('Hostinger managed hosting contract',()=>{
  it('uses bounded external PostgreSQL connections',()=>{expect(pgRuntimeOptions(base.DATABASE_URL,base).max).toBe(4);expect(()=>assertHostingerEnvironment(base)).not.toThrow();});
  it('rejects weak TLS, local and embedded databases',()=>{for(const DATABASE_URL of ['postgres://a:b@localhost/cams?sslmode=verify-full','postgres://a:b@db.example.invalid/cams?sslmode=require','pglite://memory','postgres://a:b@db.example.invalid/cams?sslmode=verify-full&sslmode=disable'])expect(()=>assertHostingerEnvironment({...base,DATABASE_URL})).toThrow();});
