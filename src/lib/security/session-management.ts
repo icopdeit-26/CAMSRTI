@@ -21,7 +21,7 @@ export async function revokeOwnSession(db: AppDatabase, actor: SessionPayload, s
     const rows=await tx.update(userSessions).set({revokedAt:new Date()})
       .where(and(eq(userSessions.id,sessionId),eq(userSessions.userId,actor.sub),
         eq(userSessions.tenantId,actor.tenantId),isNull(userSessions.revokedAt),gt(userSessions.expiresAt,new Date())))
-      .returning({id:userSessions.id});
+      .returning();
     if(rows.length!==1)return false;
     await recordAuditEvent(tx,{tenantId:actor.tenantId,actorUserId:actor.sub,actorRole:actor.roleCode,
       action:'auth.session.revoked',entityType:'user_session',entityId:sessionId,

@@ -25,7 +25,7 @@ describe('V7 self-service session management',()=>{
        {userId:otherUser!.id,tenantId:admin.tenantId,tokenHash:'fixture-other-user',expiresAt:future},
        {userId:admin.userId,tenantId:otherTenant!.id,tokenHash:'fixture-other-tenant',expiresAt:future},
        {userId:admin.userId,tenantId:admin.tenantId,tokenHash:'fixture-expired',expiresAt:new Date(0)}
-     ]).returning({id:userSessions.id});
+     ]).returning();
      const actor:SessionPayload={sub:admin.userId,email:'session-admin@example.invalid',fullName:'Fixture admin',
        tenantId:admin.tenantId,tenantSlug:'rti-hq',isHeadquarters:true,roleCode:'super_admin',portalKey:'headquarters',
        isPrivileged:true,canApproveFinance:false,approvalAuthorityLimit:'0.00',mfaVerified:true,permissions:[],sessionId:ids[0]!.id};
