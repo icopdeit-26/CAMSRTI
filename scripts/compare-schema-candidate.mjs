@@ -1,3 +1,4 @@
+import {normalizePgType} from './schema-type-normalization.mjs';
 import {readdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {Pool} from 'pg';
 const url=process.env.DATABASE_URL;
@@ -16,7 +17,7 @@ try{
  const catalog=await pool.query("SELECT c.relname AS table_name,a.attname AS column_name,pg_catalog.format_type(a.atttypid,a.atttypmod) AS type,a.attnotnull AS not_null,pg_get_expr(d.adbin,d.adrelid) AS default_expression FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid JOIN pg_namespace n ON n.oid=c.relnamespace LEFT JOIN pg_attrdef d ON d.adrelid=c.oid AND d.adnum=a.attnum WHERE n.nspname='public' AND c.relkind IN ('r','p') AND a.attnum>0 AND NOT a.attisdropped ORDER BY c.relname,a.attnum");
  const constraints=await pool.query("SELECT c.relname AS table_name,k.conname AS name,k.contype AS type,pg_get_constraintdef(k.oid) AS definition FROM pg_constraint k JOIN pg_class c ON c.oid=k.conrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' ORDER BY c.relname,k.conname");
  const indexes=await pool.query("SELECT tablename,indexname,indexdef FROM pg_indexes WHERE schemaname='public' ORDER BY tablename,indexname");
- const normalize=s=>String(s).toLowerCase().replace(/\\s+/g,'').replace(/^varchar(?=\\()/,'charactervarying').replace(/^timestamptz$/,'timestampwithtimezone').replace(/^bool$/,'boolean');
+ const normalize=normalizePgType;
  const actualByKey=new Map(catalog.rows.map(x=>[x.table_name+'.'+x.column_name,x]));
  const typeDifferences=[],nullabilityDifferences=[],declaredIndexMissing=[],declaredConstraintMissing=[];
  const indexNames=new Set(indexes.rows.map(x=>x.tablename+'.'+x.indexname));

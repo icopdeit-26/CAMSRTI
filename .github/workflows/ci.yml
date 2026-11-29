@@ -47,6 +47,11 @@ jobs:
           set -o pipefail
           npm ci 2>&1 | tee ci-evidence/install.log
 
+      - name: Schema comparison syntax and regression
+        run: |
+          node --check scripts/compare-schema-candidate.mjs
+          node --test scripts/schema-type-normalization.test.mjs
+
       - name: Run ESLint
         run: |
           set -o pipefail
