@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { sql } from 'drizzle-orm';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { createDatabase, runSqlMigrations } from '@/db/client';
 import { consumeSharedLimit } from '@/lib/security/shared-rate-limit';
@@ -28,7 +29,9 @@ describe('Consolidated security and migration foundation', () => {
     const container = createDatabase('pglite://memory');
     try {
       await runSqlMigrations(container);
-      await expect(container.atomicMigration(['CREATE TABLE test_atomic_ddl(id int)', 'INSERT INTO missing_table VALUES (1)'], 'test-failed.sql')).rejects.toThrow();
+      const statements = ['CREATE TABLE test_atomic_ddl(id int)', 'INSERT INTO missing_table VALUES (1)'];
+      const checksum = createHash('sha256').update(statements.join(';\n')).digest('hex');
+      await expect(container.atomicMigration(statements, 'test-failed.sql', checksum)).rejects.toThrow();
       const result = await container.db.execute(sql`SELECT to_regclass('test_atomic_ddl') AS relation`);
       const rows = (Array.isArray(result) ? result : (result as { rows?: unknown[] }).rows ?? []) as { relation: string | null }[];
       expect(rows[0]?.relation).toBeNull();
