@@ -22,8 +22,14 @@ export function pgRuntimeOptions(url: string, env: NodeJS.ProcessEnv = process.e
 }
 export function assertHostingerEnvironment(env: NodeJS.ProcessEnv = process.env) {
   if (!isHostingerBusiness(env)) return;
-  if (env.NODE_ENV !== 'production' || env.APP_URL !== 'https://' + HOSTINGER_DOMAIN ||
-      env.APP_DOMAIN !== HOSTINGER_DOMAIN) throw new Error('Hostinger production origin mismatch');
+  if (env.NODE_ENV !== 'production') throw new Error('Managed runtime requires production mode');
+  const stage=env.CAMS_DEPLOYMENT_STAGE??'production';
+  if(stage==='production'){
+    if(env.APP_URL!=='https://'+HOSTINGER_DOMAIN||env.APP_DOMAIN!==HOSTINGER_DOMAIN) throw new Error('Hostinger production origin mismatch');
+  }else if(stage==='staging'){
+    const origin=new URL(env.CAMS_STAGING_ORIGIN??'');
+    if(origin.protocol!=='https:'||origin.username||origin.password||origin.pathname!=='/'||origin.search||origin.hash||origin.port||origin.hostname===HOSTINGER_DOMAIN||env.APP_URL!==origin.origin||env.APP_DOMAIN!==origin.hostname)throw new Error('Staging origin must be explicitly isolated');
+  }else throw new Error('Invalid deployment stage');
   if (!env.DATABASE_URL || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32 ||
       /placeholder|replace-with|dev-only/i.test(env.SESSION_SECRET)) throw new Error('Production secrets unavailable');
   pgRuntimeOptions(env.DATABASE_URL, env);

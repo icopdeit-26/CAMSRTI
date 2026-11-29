@@ -17,6 +17,7 @@ import {
   verifyTotpCode,
   signSessionToken,
   sha256Hex,
+  sessionTtlSeconds,
 } from '@/lib/security/auth';
 import { recordAuditEvent } from '@/lib/security/audit';
 import {
@@ -108,7 +109,8 @@ export async function POST(request: Request) {
 
     const permissionCodes = rpRows.map((r) => r.code);
     const sessionId = crypto.randomUUID();
-    const expiresAt = new Date(Date.now() + 8 * 60 * 60 * 1000);
+    const ttlSeconds = sessionTtlSeconds();
+    const expiresAt = new Date(Date.now() + ttlSeconds * 1000);
 
     const token = await signSessionToken({
       sub: user.id,
@@ -127,7 +129,8 @@ export async function POST(request: Request) {
       sessionId,
     });
 
-    await db.insert(userSessions).values({
+    await db.transaction(async tx => {
+    await tx.insert(userSessions).values({
       id: sessionId,
       userId: user.id,
       tenantId: tenant.id,
@@ -138,9 +141,9 @@ export async function POST(request: Request) {
       expiresAt,
     });
 
-    await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
+    await tx.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
 
-    await recordAuditEvent(db, {
+    await recordAuditEvent(tx as unknown as ReturnType<typeof getDb>, {
       tenantId: tenant.id,
       actorUserId: user.id,
       actorRole: role.code,
@@ -150,6 +153,7 @@ export async function POST(request: Request) {
       correlationId: corrId,
       ipAddress: getClientIp(request),
       payload: { email: user.email, roleCode: role.code, mfaVerified },
+    });
     });
 
     const response = apiSuccess(
@@ -178,7 +182,7 @@ export async function POST(request: Request) {
       sameSite: 'lax',
       secure: process.env.NODE_ENV === 'production',
       path: '/',
-      maxAge: 8 * 60 * 60,
+      maxAge: ttlSeconds,
     });
 
     return response;

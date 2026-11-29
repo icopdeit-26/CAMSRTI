@@ -16,6 +16,13 @@ export async function GET() {
       const checks = (Array.isArray(privilege) ? privilege : (privilege as {rows?: unknown[]}).rows ?? []) as {unsafe:boolean}[];
       if (checks.length !== 1 || checks[0]?.unsafe !== false) throw new Error('Runtime database privilege separation required');
       if (!/^[a-f0-9]{40}$/.test(process.env.NEXT_PUBLIC_CAMS_BUILD_SHA ?? '')) throw new Error('Deployment commit unknown');
+      // Production readiness must not be green with zero/partial direct tenant RLS.
+      // This is a necessary catalog check, not a substitute for route or policy certification.
+      if((process.env.CAMS_DEPLOYMENT_STAGE??'production')==='production'){
+        const coverage=await container.db.execute(sql`SELECT count(*)::int AS total, count(*) FILTER (WHERE c.relrowsecurity AND c.relforcerowsecurity AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid))::int AS enforced FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace JOIN pg_attribute a ON a.attrelid=c.oid AND a.attname='tenant_id' AND NOT a.attisdropped WHERE n.nspname='public' AND c.relkind IN ('r','p')`);
+        const rows=(Array.isArray(coverage)?coverage:(coverage as {rows?:unknown[]}).rows??[]) as {total:number;enforced:number}[];
+        if(!rows[0]||rows[0].total<54||rows[0].total!==rows[0].enforced)throw new Error('Production direct tenant RLS incomplete');
+      }
     }
     if (process.env.NODE_ENV === 'production' && container.dialect !== 'postgres') throw new Error('Production requires PostgreSQL');
     const required = fs.readdirSync(path.resolve(process.cwd(), 'drizzle')).filter(f => f.endsWith('.sql'));

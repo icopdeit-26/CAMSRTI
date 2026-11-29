@@ -46,12 +46,17 @@ export function sha256Hex(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex');
 }
 
+export function sessionTtlSeconds(raw = process.env.SESSION_TTL_HOURS ?? '8'): number {
+  if (!/^(?:[1-9]|1[0-2])$/.test(raw)) throw new Error('Invalid session lifetime');
+  return Number(raw) * 3600;
+}
+
 export async function signSessionToken(payload: SessionPayload): Promise<string> {
-  const ttlHours = Number(process.env.SESSION_TTL_HOURS ?? '8');
+  const ttlSeconds = sessionTtlSeconds();
   return new SignJWT({ ...payload })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime(`${ttlHours}h`)
+    .setExpirationTime(`${ttlSeconds}s`)
     .sign(getSecretKey());
 }
 
