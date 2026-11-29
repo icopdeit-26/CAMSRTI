@@ -1,4 +1,4 @@
-import { desc, sql } from 'drizzle-orm';
+import { desc, eq, sql } from 'drizzle-orm';
 import type { AppDatabase } from '@/db/client';
 import { auditEvents } from '@/db/schema';
 import { sha256Hex } from './auth';
@@ -57,24 +57,34 @@ function computeAuditHash(params: {
 
 /** The existing ledger is globally sequenced. A tenant-filtered subset cannot
  * establish its next sequence or prove its integrity. Fail closed until the
- * dedicated global audit append/verification design is independently certified.
+ * dedicated global read verifier is independently certified.
  */
+function resultRows<T>(result:unknown):T[]{
+  return (Array.isArray(result)?result:(result as {rows?:unknown[]}).rows??[]) as T[];
+}
+async function hasRestrictedAuditVisibility(db:AppDatabase):Promise<boolean>{
+  const rows=resultRows<{restricted:boolean}>(await db.execute(sql`SELECT row_security_active('public.audit_events'::regclass) AS restricted`));
+  if(rows.length!==1 || typeof rows[0]?.restricted!=='boolean')throw new Error('Audit visibility could not be established');
+  return rows[0].restricted;
+}
 export async function assertGlobalAuditVisibility(db:AppDatabase):Promise<void>{
- const result=await db.execute(sql`SELECT row_security_active('public.audit_events'::regclass) AS restricted`);
- const rows=(Array.isArray(result)?result:(result as {rows?:unknown[]}).rows??[]) as {restricted:boolean}[];
- if(rows[0]?.restricted!==false)throw new Error('Global audit chain unavailable under tenant-filtered visibility');
+  if(await hasRestrictedAuditVisibility(db))throw new Error('Global audit chain unavailable under tenant-filtered visibility');
 }
 
 export async function recordAuditEvent(db: AppDatabase, input: AuditInput) {
   return db.transaction(async tx => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(79132602)`);
-    await assertGlobalAuditVisibility(tx as unknown as AppDatabase);
-    return appendAuditEvent(tx as unknown as AppDatabase, input);
+    const scoped=tx as unknown as AppDatabase;
+    return appendAuditEvent(scoped, input, await hasRestrictedAuditVisibility(scoped));
   });
 }
 
-async function appendAuditEvent(db: AppDatabase, input: AuditInput) {
-  const latest = await db
+async function appendAuditEvent(db: AppDatabase, input: AuditInput, restricted:boolean) {
+  // The restricted gateway has no global payload read API. Its owner is a
+  // dedicated NOLOGIN/NOBYPASSRLS role with an explicit table policy.
+  const latest = restricted
+    ? resultRows<{sequenceNumber:number;eventHash:string}>(await db.execute(sql`SELECT sequence_number AS "sequenceNumber", event_hash AS "eventHash" FROM cams_audit_private.chain_head()`))
+    : await db
     .select({
       sequenceNumber: auditEvents.sequenceNumber,
       eventHash: auditEvents.eventHash,
@@ -102,6 +112,21 @@ async function appendAuditEvent(db: AppDatabase, input: AuditInput) {
     payloadJson,
     previousHash,
   });
+
+  if(restricted){
+    // No tenant context is manufactured from input; the SQL gateway checks
+    // the tenant already established by the authorized business transaction.
+    const rows=resultRows<{id:string}>(await db.execute(sql`SELECT cams_audit_private.append_event(${JSON.stringify({
+      sequence_number:sequenceNumber,tenant_id:input.tenantId??null,actor_user_id:input.actorUserId??null,
+      actor_role:input.actorRole??null,action:input.action,entity_type:input.entityType,entity_id:input.entityId??null,
+      correlation_id:input.correlationId??null,ip_address:input.ipAddress??null,payload:sanitizedPayload,
+      previous_hash:previousHash,event_hash:eventHash,
+    })}::jsonb) AS id`));
+    if(!rows[0]?.id)throw new Error('Audit append failed');
+    const [created]=await db.select().from(auditEvents).where(eq(auditEvents.id,rows[0].id));
+    if(!created)throw new Error('Audit append result not visible in tenant scope');
+    return created;
+  }
 
   const [created] = await db
     .insert(auditEvents)
