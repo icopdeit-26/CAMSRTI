@@ -4,11 +4,19 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { getDbContainer } from '@/db/client';
+import { assertHostingerEnvironment, isHostingerBusiness } from '@/config/hosting';
 
 export const dynamic = 'force-dynamic';
 export async function GET() {
   try {
+    assertHostingerEnvironment();
     const container = getDbContainer();
+    if (isHostingerBusiness()) {
+      const privilege = await container.db.execute(sql`SELECT r.rolsuper OR r.rolbypassrls OR r.rolcreaterole OR r.rolcreatedb OR has_schema_privilege(current_user,'public','CREATE') OR EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p','S') AND pg_has_role(current_user,c.relowner,'MEMBER')) AS unsafe FROM pg_roles r WHERE r.rolname=current_user`);
+      const checks = (Array.isArray(privilege) ? privilege : (privilege as {rows?: unknown[]}).rows ?? []) as {unsafe:boolean}[];
+      if (checks.length !== 1 || checks[0].unsafe !== false) throw new Error('Runtime database privilege separation required');
+      if (!/^[a-f0-9]{40}$/.test(process.env.NEXT_PUBLIC_CAMS_BUILD_SHA ?? '')) throw new Error('Deployment commit unknown');
+    }
     if (process.env.NODE_ENV === 'production' && container.dialect !== 'postgres') throw new Error('Production requires PostgreSQL');
     const required = fs.readdirSync(path.resolve(process.cwd(), 'drizzle')).filter(f => f.endsWith('.sql'));
     if (required.length === 0) throw new Error('No migration manifest');
@@ -21,8 +29,8 @@ export async function GET() {
       if (!expected) throw new Error('Unverified historical migration checksum');
       if (createHash('sha256').update(fs.readFileSync(path.resolve(process.cwd(),'drizzle',file))).digest('hex')!==expected) throw new Error('Migration checksum mismatch');
     }
-    return NextResponse.json({ ready: true, service: 'rti-cyberacademy' });
+    return NextResponse.json({ ready: true, service: 'rti-cyberacademy', commit: process.env.NEXT_PUBLIC_CAMS_BUILD_SHA ?? 'unknown' }, {headers:{'Cache-Control':'no-store'}});
   } catch {
-    return NextResponse.json({ ready: false }, { status: 503 });
+    return NextResponse.json({ ready: false }, { status: 503, headers:{'Cache-Control':'no-store'} });
   }
 }

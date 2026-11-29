@@ -6,6 +6,7 @@ import fs from 'fs';
 import { createHash } from 'node:crypto';
 import path from 'path';
 import * as schema from './schema';
+import { pgRuntimeOptions, isHostingerBusiness } from '../config/hosting';
 
 export type AppDatabase = PgliteDatabase<typeof schema> | NodePgDatabase<typeof schema>;
 
@@ -36,6 +37,8 @@ export function createDatabase(databaseUrl?: string): DbContainer {
   const url = databaseUrl ?? process.env.DATABASE_URL ?? 'pglite://./data/rti_cams_pg';
 
   if (process.env.NODE_ENV === 'production' && !/^postgres(?:ql)?:\/\//.test(url)) throw new Error('Production requires an explicit PostgreSQL database URL.');
+
+  if (isHostingerBusiness() && !/^postgres(?:ql)?:\/\//.test(url)) throw new Error('Hostinger requires external PostgreSQL');
 
   if (url.startsWith('pglite://')) {
     const target = url.slice('pglite://'.length);
@@ -76,9 +79,7 @@ export function createDatabase(databaseUrl?: string): DbContainer {
 
   const pool = new Pool({
     connectionString: url,
-    max: 20,
-    idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 10000,
+    ...pgRuntimeOptions(url),
   });
   const db = drizzleNodePg(pool, { schema });
   return {

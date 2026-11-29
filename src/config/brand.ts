@@ -19,7 +19,7 @@ export const brandConfig: BrandConfig = {
   name: 'RTI CyberAcademy',
   shortName: 'RTI CAMS',
   owner: 'RTI Institute',
-  domain: process.env.APP_DOMAIN ?? 'academy.rtiinstitute.id',
+  domain: process.env.APP_DOMAIN ?? 'cams.rtiinstitute.id',
   tagline: 'National Enterprise Cybersecurity Academy Ecosystem',
   colors: {
     deepPurple: '#2B124C',

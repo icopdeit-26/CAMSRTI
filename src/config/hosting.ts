@@ -1,0 +1,30 @@
+export const HOSTINGER_DOMAIN = 'cams.rtiinstitute.id';
+export const HOSTINGER_PROFILE = 'hostinger-business';
+export function isHostingerBusiness(env: NodeJS.ProcessEnv = process.env) {
+  return env.CAMS_HOSTING_PROFILE === HOSTINGER_PROFILE;
+}
+export function pgRuntimeOptions(url: string, env: NodeJS.ProcessEnv = process.env) {
+  const profile = isHostingerBusiness(env);
+  if (profile) {
+    const parsed = new URL(url);
+    if (!['postgres:', 'postgresql:'].includes(parsed.protocol) || !parsed.hostname ||
+        ['localhost','127.0.0.1','::1','[::1]'].includes(parsed.hostname) ||
+        parsed.searchParams.getAll('sslmode').length !== 1 ||
+        parsed.searchParams.get('sslmode') !== 'verify-full') {
+      throw new Error('Hostinger requires external PostgreSQL with sslmode=verify-full');
+    }
+  }
+  const raw = env.CAMS_DB_POOL_MAX ?? (profile ? '4' : '20');
+  if (!/^\d+$/.test(raw) || Number(raw) < 1 || Number(raw) > (profile ? 10 : 50)) {
+    throw new Error('Invalid database pool limit');
+  }
+  return { max: Number(raw), idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000 };
+}
+export function assertHostingerEnvironment(env: NodeJS.ProcessEnv = process.env) {
+  if (!isHostingerBusiness(env)) return;
+  if (env.NODE_ENV !== 'production' || env.APP_URL !== 'https://' + HOSTINGER_DOMAIN ||
+      env.APP_DOMAIN !== HOSTINGER_DOMAIN) throw new Error('Hostinger production origin mismatch');
+  if (!env.DATABASE_URL || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32 ||
+      /placeholder|replace-with|dev-only/i.test(env.SESSION_SECRET)) throw new Error('Production secrets unavailable');
+  pgRuntimeOptions(env.DATABASE_URL, env);
+}
