@@ -10,6 +10,7 @@ import { ContentOperations, AssessmentOperations } from '@/components/AcademicOp
 import { RefundOperations } from '@/components/RefundOperations';
 import { TrainerTransactions } from '@/components/TrainerTransactions';
 import { AdmissionOperations } from '@/components/AdmissionOperations';
+import { CohortProposalWorkspace } from '@/components/CohortProposalWorkspace';
 import { CampaignOperations, LearnerOperations } from '@/components/ModuleOperations';
 import { formatIDR } from '@/lib/money';
 import type { SessionPayload } from '@/lib/security/auth';
@@ -311,7 +312,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             columns={['leadCode', 'fullName', 'email', 'interestedProgramCode', 'score', 'stage']}
             rows={(data.leads as Array<Record<string, unknown>>) ?? []}
           />
-          <CampaignOperations canCreate={session.permissions.includes('crm:create')} />
+          <CampaignOperations canCreate={session.permissions.includes('crm:create')} canReview={session.isHeadquarters&&session.mfaVerified&&session.roleCode==='academy_director'&&session.canApproveFinance&&session.permissions.includes('finance:approve')} />
         </div>
       )}
 
@@ -345,6 +346,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             columns={['cohortCode', 'name', 'deliveryMethod', 'maxCapacity', 'approvedBudgetAmount', 'status']}
             rows={(data.cohorts as Array<Record<string, unknown>>) ?? []}
           />
+          <CohortProposalWorkspace programs={(data.programs as Array<{id:string;name:string;status:string}>)??[]} cohorts={(data.cohorts as Array<{id:string;tenantId:string;name:string;status:string;isMaker?:boolean;approvalStatus?:string}>)??[]} tenantId={session.tenantId} canCreate={session.permissions.includes('cohort:create')} canReview={session.isHeadquarters&&session.mfaVerified&&session.roleCode==='academy_director'&&session.canApproveFinance&&session.permissions.includes('finance:approve')} refresh={loadPortalData}/>
           <DataTable anchor="class-schedule" title="M13 · Class Sessions" columns={['sessionNumber', 'title', 'scheduledStart', 'scheduledEnd', 'deliveryMode', 'status']} rows={(data.sessions as Array<Record<string, unknown>>) ?? []} />
           {session.permissions.includes('academic:configure') && ['academy_director','national_academic_manager'].includes(session.roleCode) && <><AssessmentOperations student={false} canConfigure userId={session.sub} />{session.isHeadquarters && <ContentOperations userId={session.sub} />}</>}
         </div>

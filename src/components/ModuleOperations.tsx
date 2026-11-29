@@ -1,11 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-type Campaign = { id: string; code: string; name: string; channel: string; budgetAmount: string; spentAmount: string; status: string; metrics?: {leadCount:number;convertedCount:number;conversionRatePct:string|null;costPerLead:string|null;costPerConversion:string|null} };
+type Campaign = { id: string; code: string; name: string; channel: string; budgetAmount: string; spentAmount: string; status: string; isMaker?:boolean; approvalStatus?:string; metrics?: {leadCount:number;convertedCount:number;conversionRatePct:string|null;costPerLead:string|null;costPerConversion:string|null} };
 type Lesson = { contentType: string; id: string; moduleCode: string; title: string; contentBody: string | null; locked: boolean; progressPct: number };
 type Result = { id: string; score: string; passed: boolean; feedback: string | null };
 
-export function CampaignOperations({ canCreate }: { canCreate: boolean }) {
+export function CampaignOperations({ canCreate,canReview }: { canCreate: boolean;canReview:boolean }) {
   const [rows, setRows] = useState<Campaign[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -47,7 +47,7 @@ export function CampaignOperations({ canCreate }: { canCreate: boolean }) {
     {rows.length === 0 && <p className="text-sm text-slate-500">No campaigns in current tenant.</p>}
     <div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead><tr>{['Code','Name','Channel','Budget','Spent','Status','Leads','Converted','Conversion %','Cost/lead','Cost/conversion','Action'].map(h => <th key={h} className="p-2">{h}</th>)}</tr></thead>
       <tbody>{rows.map(r => <tr key={r.id} className="border-t">{[r.code,r.name,r.channel,r.budgetAmount,r.spentAmount,r.status,r.metrics?.leadCount??'—',r.metrics?.convertedCount??'—',r.metrics?.conversionRatePct??'—',r.metrics?.costPerLead??'—',r.metrics?.costPerConversion??'—'].map((v,i) => <td key={i} className="p-2">{v}</td>)}
-        <td className="p-2">{canCreate && r.status === 'draft' && <button disabled={busy} type="button" className="underline" onClick={() => void mutate('PATCH',{ id:r.id,status:'archived' })}>Archive draft</button>}</td></tr>)}</tbody></table></div>
+        <td className="p-2">{canCreate&&r.isMaker&&r.status==='draft'&&<div className="flex flex-col gap-2"><button disabled={busy} type="button" className="underline" onClick={()=>void mutate('PATCH',{id:r.id,action:'submit'})}>Submit budget</button><button disabled={busy} type="button" className="underline" onClick={()=>void mutate('PATCH',{id:r.id,action:'archive'})}>Archive draft</button></div>}{canReview&&!r.isMaker&&r.approvalStatus==='pending'&&<div className="flex flex-col gap-2"><button disabled={busy} type="button" className="underline" onClick={()=>void mutate('PATCH',{id:r.id,action:'approve'})}>Approve budget & activate</button><button disabled={busy} type="button" className="underline" onClick={()=>{const reason=window.prompt('Rejection reason (at least 5 characters)');if(reason)void mutate('PATCH',{id:r.id,action:'reject',reason});}}>Reject</button></div>}</td></tr>)}</tbody></table></div>
   </section>;
 }
 

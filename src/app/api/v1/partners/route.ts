@@ -16,6 +16,7 @@ import {
   assertAuthenticated,
   assertMfaIfPrivileged,
   assertPermission,
+  executiveReadScope,
 } from '@/lib/security/rbac';
 import { getExecutiveDashboardMetrics, onboardRegionalPartner } from '@/engines/enterprise-workflows';
 import type { PartnerSettlementScheme } from '@/engines/finance-engine';
@@ -43,7 +44,7 @@ export async function GET(request: Request) {
     }
     const allPartners=batches.flatMap(b=>b.partners),allContracts=batches.flatMap(b=>b.contracts),allOffices=batches.flatMap(b=>b.offices);
     const kpis=session.permissions.includes('executive:view')
-      ? await getExecutiveDashboardMetrics(db,national?null:session.tenantId)
+      ? await getExecutiveDashboardMetrics(db,executiveReadScope(session)==='national'?null:session.tenantId)
       : null;
 
     return apiSuccess({ partners: allPartners, contracts: allContracts, offices: allOffices, kpis }, 200, corrId);

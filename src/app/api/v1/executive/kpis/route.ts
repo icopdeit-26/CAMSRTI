@@ -10,6 +10,7 @@ import {
   assertAuthenticated,
   assertMfaIfPrivileged,
   assertPermission,
+  executiveReadScope,
 } from '@/lib/security/rbac';
 import { getExecutiveDashboardMetrics } from '@/engines/enterprise-workflows';
 
@@ -23,7 +24,7 @@ export async function GET(request: Request) {
     assertPermission(session, 'executive:view');
 
     const db = getDb();
-    const scopeTenant = session.isHeadquarters ? null : session.tenantId;
+    const scopeTenant = executiveReadScope(session)==='national' ? null : session.tenantId;
     const metrics = await getExecutiveDashboardMetrics(db, scopeTenant);
     return apiSuccess(metrics, 200, corrId);
   } catch (err) {
