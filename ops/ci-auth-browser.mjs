@@ -58,6 +58,8 @@ try{
  for(const table of ['students','graduation_records','certificates','alumni_profiles','competency_passports','enrollments']){
   await pool.query("ALTER TABLE "+table+" ENABLE ROW LEVEL SECURITY; ALTER TABLE "+table+" FORCE ROW LEVEL SECURITY; CREATE POLICY cams_academic_scope ON "+table+" USING (tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid) WITH CHECK (tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid)");
  }
+ await pool.query("ALTER TABLE tenant_memberships ENABLE ROW LEVEL SECURITY; ALTER TABLE tenant_memberships FORCE ROW LEVEL SECURITY; CREATE POLICY cams_membership_scope ON tenant_memberships USING (tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid) WITH CHECK (tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid)");
+ await pool.query(await readFile('ops/rls-preauth-certificate-candidate.sql','utf8'));
  await pool.query(await readFile('ops/rls-journal-child-candidate.sql','utf8'));
  await pool.query("ALTER TABLE user_sessions ENABLE ROW LEVEL SECURITY; ALTER TABLE user_sessions FORCE ROW LEVEL SECURITY; CREATE POLICY cams_session_scope ON user_sessions USING (tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid) WITH CHECK (tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid)");
  const child=await pool.connect();
