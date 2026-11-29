@@ -10,6 +10,7 @@ import {
   sanitizeTrainerForSession,
   trainerReadScope,
   financeReadScope,
+  businessReadScope,
 } from '@/lib/security/rbac';
 import { verifyAuditChain, recordAuditEvent } from '@/lib/security/audit';
 import { auditEvents, trainers, tenants } from '@/db/schema';
@@ -152,6 +153,17 @@ describe('Security, RBAC, SoD, Tenant Isolation & Audit Integrity', () => {
     });
     expect(actual).toContain(jktTenantId);expect(actual).toContain(sbyTenantId);
     expect(await readAuthorizedTenantScopes(db,{...session,roleCode:'regional_finance_officer'},'finance',async(_tx,id)=>id)).toEqual([hqTenantId]);
+  });
+
+  it('restricts national CRM, admission and academic scope by domain-specific role and verified MFA',()=>{
+    const hq=makeSession({tenantId:hqTenantId,isHeadquarters:true,roleCode:'academy_director',permissions:['crm:view','admission:view','academic:view']});
+    for(const domain of ['crm','admission','academic'] as const){
+      expect(businessReadScope(hq,domain)).toBe('national');
+      expect(businessReadScope({...hq,mfaVerified:false},domain)).toBe('tenant');
+      expect(businessReadScope({...hq,isHeadquarters:false},domain)).toBe('tenant');
+      expect(businessReadScope({...hq,roleCode:'partner_administrator'},domain)).toBe('tenant');
+      expect(businessReadScope({...hq,permissions:[]},domain)).toBe('tenant');
+    }
   });
 
   it('requires a dedicated AI advisory permission beyond audit access',()=>{

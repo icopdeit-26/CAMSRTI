@@ -52,6 +52,7 @@ const createLeadSchema = z.object({
 
 export async function POST(request: Request) {
   const corrId = getCorrelationId(request);
+  let anonymous=false;
   try {
     enforceRateLimit(request, 'crm:lead');
     const body = await request.json();
@@ -61,6 +62,7 @@ export async function POST(request: Request) {
     }
 
     const session = await getRequestSession(request);
+    anonymous=!session;
     return await withAtomicMutation(async db => {
 
     let targetTenantId = session?.tenantId;
@@ -91,9 +93,10 @@ export async function POST(request: Request) {
       actorRole: session?.roleCode,
     });
 
-    return session?apiSuccess(created,201,corrId):apiSuccess({received:true},201,corrId);
+    return session?apiSuccess(created,201,corrId):apiSuccess({received:true},202,corrId);
     });
   } catch (err) {
+    if(anonymous&&err instanceof DomainValidationError&&err.code==='DUPLICATE_LEAD')return apiSuccess({received:true},202,corrId);
     return apiError(err, corrId);
   }
 }

@@ -55,9 +55,20 @@ function computeAuditHash(params: {
   return sha256Hex(canonical);
 }
 
+/** The existing ledger is globally sequenced. A tenant-filtered subset cannot
+ * establish its next sequence or prove its integrity. Fail closed until the
+ * dedicated global audit append/verification design is independently certified.
+ */
+export async function assertGlobalAuditVisibility(db:AppDatabase):Promise<void>{
+ const result=await db.execute(sql`SELECT row_security_active('public.audit_events'::regclass) AS restricted`);
+ const rows=(Array.isArray(result)?result:(result as {rows?:unknown[]}).rows??[]) as {restricted:boolean}[];
+ if(rows[0]?.restricted!==false)throw new Error('Global audit chain unavailable under tenant-filtered visibility');
+}
+
 export async function recordAuditEvent(db: AppDatabase, input: AuditInput) {
   return db.transaction(async tx => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(79132602)`);
+    await assertGlobalAuditVisibility(tx as unknown as AppDatabase);
     return appendAuditEvent(tx as unknown as AppDatabase, input);
   });
 }
@@ -116,6 +127,7 @@ async function appendAuditEvent(db: AppDatabase, input: AuditInput) {
 export async function verifyAuditChain(
   db: AppDatabase
 ): Promise<{ valid: boolean; totalChecked: number; brokenAtSequence?: number }> {
+  await assertGlobalAuditVisibility(db);
   const rows = await db
     .select()
     .from(auditEvents)
