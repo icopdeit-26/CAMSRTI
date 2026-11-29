@@ -62,7 +62,8 @@ export function createDatabase(databaseUrl?: string): DbContainer {
         return client.transaction(async tx => {
           const existing = await tx.query<{checksum: string | null}>('SELECT checksum FROM _rti_schema_migrations WHERE filename = $1', [filename]);
           if (existing.rows.length) {
-            if (existing.rows[0]?.checksum && existing.rows[0].checksum !== checksum) throw new Error('Migration checksum mismatch: ' + filename);
+            if (!existing.rows[0]?.checksum) throw new Error('Unverified historical migration checksum: ' + filename);
+            if (existing.rows[0].checksum !== checksum) throw new Error('Migration checksum mismatch: ' + filename);
             return false;
           }
           for (const stmt of statements) await tx.exec(stmt);
@@ -104,7 +105,8 @@ export function createDatabase(databaseUrl?: string): DbContainer {
         await connection.query('BEGIN');
         await connection.query('SELECT pg_advisory_xact_lock(79132601)');
         const existing = await connection.query('SELECT filename, checksum FROM _rti_schema_migrations WHERE filename = $1', [filename]);
-        if (existing.rowCount && existing.rows[0].checksum && checksum && existing.rows[0].checksum !== checksum) throw new Error('Migration checksum mismatch: ' + filename);
+        if (existing.rowCount && !existing.rows[0].checksum) throw new Error('Unverified historical migration checksum: ' + filename);
+        if (existing.rowCount && existing.rows[0].checksum !== checksum) throw new Error('Migration checksum mismatch: ' + filename);
         if (!existing.rowCount) {
           for (const stmt of statements) await connection.query(stmt);
           await connection.query('INSERT INTO _rti_schema_migrations (filename, checksum) VALUES ($1, $2)', [filename, checksum]);

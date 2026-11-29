@@ -11,7 +11,8 @@
       "targetBeforeIncrement": "c7729477af5958c9695932a5cd5df40a26646e7c",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "c7729477af5958c9695932a5cd5df40a26646e7c"
     },
     {
       "path": ".github/workflows/ci.yml",
@@ -20,7 +21,8 @@
       "targetBeforeIncrement": "32e4976ac6c4a6e6318c7134eb0015445ecbbbb4",
       "classification": "DIVERGENT",
       "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Retain target: pinned actions, broader triggers, diagnostic evidence and PostgreSQL runtime jobs."
+      "note": "Retain target: pinned actions, broader triggers, diagnostic evidence and PostgreSQL runtime jobs.",
+      "targetAtReview": "32e4976ac6c4a6e6318c7134eb0015445ecbbbb4"
     },
     {
       "path": "Dockerfile",
@@ -29,7 +31,8 @@
       "targetBeforeIncrement": "fb8f4d31511626ed82e1d4e291e11fab6f064823",
       "classification": "DIVERGENT",
       "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Retain target build-only environment placeholders; source runtime layers preserved."
+      "note": "Retain target build-only environment placeholders; source runtime layers preserved.",
+      "targetAtReview": "fb8f4d31511626ed82e1d4e291e11fab6f064823"
     },
     {
       "path": "docker-compose.yml",
@@ -38,7 +41,8 @@
       "targetBeforeIncrement": "debe6693c890bdb735007f5f5173b07aa1c95205",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "debe6693c890bdb735007f5f5173b07aa1c95205"
     },
     {
       "path": "docs/APPROVAL_UI_ACCEPTANCE.md",
@@ -46,8 +50,11 @@
       "source": "c2e64c1d345778bff528ee6bd05e7cbe0ce34e75",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/APPROVAL_UI_ACCEPTANCE.md",
+      "archiveBlob": "c2e64c1d345778bff528ee6bd05e7cbe0ce34e75"
     },
     {
       "path": "docs/HOSTINGER_DEPLOYMENT.md",
@@ -55,8 +62,11 @@
       "source": "162da3e6d596cc7bfe2dbeb78751ecb270fb20f0",
       "targetBeforeIncrement": "f535235b66f14af532754d651b464973a6957354",
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence. Environment isolation ported; conflicting domain requires confirmation.",
+      "targetAtReview": "f535235b66f14af532754d651b464973a6957354",
+      "archivePath": "docs/history/pr1/HOSTINGER_DEPLOYMENT.md",
+      "archiveBlob": "162da3e6d596cc7bfe2dbeb78751ecb270fb20f0"
     },
     {
       "path": "docs/OPERATIONS_RUNBOOK.md",
@@ -64,8 +74,11 @@
       "source": "292517d13eef847ceee826c98d881c51936abdcd",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/OPERATIONS_RUNBOOK.md",
+      "archiveBlob": "292517d13eef847ceee826c98d881c51936abdcd"
     },
     {
       "path": "docs/P12_FINAL_RELEASE.md",
@@ -73,8 +86,11 @@
       "source": "c5335f87479d85492fc466f875ef725a9707b30d",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/P12_FINAL_RELEASE.md",
+      "archiveBlob": "c5335f87479d85492fc466f875ef725a9707b30d"
     },
     {
       "path": "docs/PHASE_COMPLETION_GATES.md",
@@ -82,8 +98,11 @@
       "source": "911f816bc95254331f5e48f616a928529dad709b",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/PHASE_COMPLETION_GATES.md",
+      "archiveBlob": "911f816bc95254331f5e48f616a928529dad709b"
     },
     {
       "path": "docs/PRODUCTION_BOOTSTRAP.md",
@@ -92,7 +111,8 @@
       "targetBeforeIncrement": "79265a37b0df0bcdedcec1dd70485920c20d0c8e",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "79265a37b0df0bcdedcec1dd70485920c20d0c8e"
     },
     {
       "path": "docs/SAFE_RELEASE_EVIDENCE.md",
@@ -100,8 +120,11 @@
       "source": "ba9d809f8637bb4830a034d48e6218834f0bd213",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/SAFE_RELEASE_EVIDENCE.md",
+      "archiveBlob": "ba9d809f8637bb4830a034d48e6218834f0bd213"
     },
     {
       "path": "docs/V3_CI_RECOVERY.md",
@@ -109,8 +132,11 @@
       "source": "c836628e9b024b364459a81f8d9612ac67708b60",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/V3_CI_RECOVERY.md",
+      "archiveBlob": "c836628e9b024b364459a81f8d9612ac67708b60"
     },
     {
       "path": "docs/V3_WP04_AI_PERMISSION.md",
@@ -118,8 +144,11 @@
       "source": "a625cd0e14e138437a098b2efd0de1e7c23cfc9f",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/V3_WP04_AI_PERMISSION.md",
+      "archiveBlob": "a625cd0e14e138437a098b2efd0de1e7c23cfc9f"
     },
     {
       "path": "docs/WAVE01_BATCH02.md",
@@ -127,8 +156,11 @@
       "source": "a95d13a85d0b9f63fffb6e928eac2c7e51d67130",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH02.md",
+      "archiveBlob": "a95d13a85d0b9f63fffb6e928eac2c7e51d67130"
     },
     {
       "path": "docs/WAVE01_BATCH03.md",
@@ -136,8 +168,11 @@
       "source": "a7d58e7c9c5f1adcf0f155d157093bde1cc41fad",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH03.md",
+      "archiveBlob": "a7d58e7c9c5f1adcf0f155d157093bde1cc41fad"
     },
     {
       "path": "docs/WAVE01_BATCH04.md",
@@ -145,8 +180,11 @@
       "source": "e5d7488e4198f3dcec0404e1290bc8a26d50a4a7",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH04.md",
+      "archiveBlob": "e5d7488e4198f3dcec0404e1290bc8a26d50a4a7"
     },
     {
       "path": "docs/WAVE01_BATCH05.md",
@@ -154,8 +192,11 @@
       "source": "311bea04ff35c7bc2261b023027bf4042794b948",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH05.md",
+      "archiveBlob": "311bea04ff35c7bc2261b023027bf4042794b948"
     },
     {
       "path": "docs/WAVE01_BATCH06.md",
@@ -163,8 +204,11 @@
       "source": "00ab07b271e906e6571b878c92693298d6103388",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH06.md",
+      "archiveBlob": "00ab07b271e906e6571b878c92693298d6103388"
     },
     {
       "path": "docs/WAVE01_BATCH07.md",
@@ -172,8 +216,11 @@
       "source": "47c5bfd1120da4093def53c453976465f6545d18",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH07.md",
+      "archiveBlob": "47c5bfd1120da4093def53c453976465f6545d18"
     },
     {
       "path": "docs/WAVE01_BATCH08.md",
@@ -181,8 +228,11 @@
       "source": "5f9dce5ce922deb67748f015f0b6e20f01e2ae70",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH08.md",
+      "archiveBlob": "5f9dce5ce922deb67748f015f0b6e20f01e2ae70"
     },
     {
       "path": "docs/WAVE01_BATCH09.md",
@@ -190,8 +240,11 @@
       "source": "84055bfc4113ba5de35a09a15f328018ebf91d60",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH09.md",
+      "archiveBlob": "84055bfc4113ba5de35a09a15f328018ebf91d60"
     },
     {
       "path": "docs/WAVE01_BATCH10.md",
@@ -199,8 +252,11 @@
       "source": "a4fbee6399de0e96cd36dcb705032f0ee612604a",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH10.md",
+      "archiveBlob": "a4fbee6399de0e96cd36dcb705032f0ee612604a"
     },
     {
       "path": "docs/WAVE01_BATCH11.md",
@@ -208,8 +264,11 @@
       "source": "c3e5ff990f0521e4701d7395c9f7aa9296e8bf27",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH11.md",
+      "archiveBlob": "c3e5ff990f0521e4701d7395c9f7aa9296e8bf27"
     },
     {
       "path": "docs/WAVE01_BATCH12.md",
@@ -217,8 +276,11 @@
       "source": "c59ff1a6ba5d839a0ddf4ba0fca3d6bf972d919f",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH12.md",
+      "archiveBlob": "c59ff1a6ba5d839a0ddf4ba0fca3d6bf972d919f"
     },
     {
       "path": "docs/WAVE01_BATCH13.md",
@@ -226,8 +288,11 @@
       "source": "85a1a3d844673cca0e15d9e9403af91154e1dc47",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH13.md",
+      "archiveBlob": "85a1a3d844673cca0e15d9e9403af91154e1dc47"
     },
     {
       "path": "docs/WAVE01_BATCH14.md",
@@ -235,8 +300,11 @@
       "source": "28a10b6a68a4f2aaeed2c7326366ef79f23d9045",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH14.md",
+      "archiveBlob": "28a10b6a68a4f2aaeed2c7326366ef79f23d9045"
     },
     {
       "path": "docs/WAVE01_EVIDENCE.md",
@@ -244,8 +312,11 @@
       "source": "5c62ef851675e9ce6b8a998be1cbb4273a315630",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_EVIDENCE.md",
+      "archiveBlob": "5c62ef851675e9ce6b8a998be1cbb4273a315630"
     },
     {
       "path": "docs/WAVE01_V3_REMEDIATION.md",
@@ -253,8 +324,11 @@
       "source": "ec3e766fdefc852cb8aad7225eff61bd4e40c726",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_V3_REMEDIATION.md",
+      "archiveBlob": "ec3e766fdefc852cb8aad7225eff61bd4e40c726"
     },
     {
       "path": "docs/WAVE01_V4_BATCH01.md",
@@ -262,8 +336,11 @@
       "source": "3663d5824d27e0b99a2aeae516eb707dae3f44eb",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_V4_BATCH01.md",
+      "archiveBlob": "3663d5824d27e0b99a2aeae516eb707dae3f44eb"
     },
     {
       "path": "docs/WAVE02_V4_BATCH01.md",
@@ -271,8 +348,11 @@
       "source": "ebd8cbcfd572adbbc4a5eafbd80d826a1c580d82",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE02_V4_BATCH01.md",
+      "archiveBlob": "ebd8cbcfd572adbbc4a5eafbd80d826a1c580d82"
     },
     {
       "path": "docs/WAVE02_V4_BATCH02.md",
@@ -280,8 +360,11 @@
       "source": "0a1b64fead9610caf32b159f10a1b07efd5f741c",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEW_REQUIRED",
-      "note": "Historical source evidence or divergent file requires review; no automatic closure."
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE02_V4_BATCH02.md",
+      "archiveBlob": "0a1b64fead9610caf32b159f10a1b07efd5f741c"
     },
     {
       "path": "docs/evidence/uat-register.json",
@@ -290,7 +373,8 @@
       "targetBeforeIncrement": "b4be3a14288906065f0c4920270664543b83c18f",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "b4be3a14288906065f0c4920270664543b83c18f"
     },
     {
       "path": "drizzle/0001_learning_progress_scope.sql",
@@ -299,7 +383,8 @@
       "targetBeforeIncrement": "ce3ff84d570f7c11881f8b3b37964b14446e7ee2",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "ce3ff84d570f7c11881f8b3b37964b14446e7ee2"
     },
     {
       "path": "drizzle/0002_learning_content_drafts.sql",
@@ -308,7 +393,8 @@
       "targetBeforeIncrement": "ed4e44b2448b887b3cff77b3ad102fef0526fe03",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "ed4e44b2448b887b3cff77b3ad102fef0526fe03"
     },
     {
       "path": "drizzle/0003_learning_releases.sql",
@@ -317,7 +403,8 @@
       "targetBeforeIncrement": "022df9d3fabffdea99c753082be43081248b89a7",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "022df9d3fabffdea99c753082be43081248b89a7"
     },
     {
       "path": "drizzle/0004_lms_activities.sql",
@@ -326,7 +413,8 @@
       "targetBeforeIncrement": "cad8eae2dd974a64e52651e53365b9e4dce73137",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "cad8eae2dd974a64e52651e53365b9e4dce73137"
     },
     {
       "path": "drizzle/0005_lms_resources.sql",
@@ -335,7 +423,8 @@
       "targetBeforeIncrement": "6af837c3fe68c9a1318e84c3aacfea9cf4e93d89",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "6af837c3fe68c9a1318e84c3aacfea9cf4e93d89"
     },
     {
       "path": "drizzle/0006_lms_transcripts.sql",
@@ -344,7 +433,8 @@
       "targetBeforeIncrement": "6b69586c6aa9f6cbd16de0a81c171b4b1ea4ec6a",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "6b69586c6aa9f6cbd16de0a81c171b4b1ea4ec6a"
     },
     {
       "path": "drizzle/0007_lms_media.sql",
@@ -353,7 +443,8 @@
       "targetBeforeIncrement": "c8792507ba6ec8587fc80af94973034c7fb53567",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "c8792507ba6ec8587fc80af94973034c7fb53567"
     },
     {
       "path": "drizzle/0008_lms_final_controls.sql",
@@ -362,7 +453,8 @@
       "targetBeforeIncrement": "d3b9a001d2295c5adb31c9f0728b034131fd429f",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "d3b9a001d2295c5adb31c9f0728b034131fd429f"
     },
     {
       "path": "drizzle/0009_api_rate_limit.sql",
@@ -371,7 +463,8 @@
       "targetBeforeIncrement": "c0db137decabb4c1796dda4c5ee29d87d5a6ffe5",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "c0db137decabb4c1796dda4c5ee29d87d5a6ffe5"
     },
     {
       "path": "drizzle/0010_timesheet_maker.sql",
@@ -380,7 +473,8 @@
       "targetBeforeIncrement": "d459d79b588e87da1743e9edb372b8ac73b55127",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "d459d79b588e87da1743e9edb372b8ac73b55127"
     },
     {
       "path": "drizzle/0011_ai_advisory_permission.sql",
@@ -389,7 +483,8 @@
       "targetBeforeIncrement": "c80d30bc28c2b4ee5a1a3bc29e1bbcd920cd618a",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "c80d30bc28c2b4ee5a1a3bc29e1bbcd920cd618a"
     },
     {
       "path": "next.config.ts",
@@ -398,7 +493,8 @@
       "targetBeforeIncrement": "bf6ff14640ff536c1aed88eff354d8c9d55a1960",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "bf6ff14640ff536c1aed88eff354d8c9d55a1960"
     },
     {
       "path": "ops/backup-postgres.sh",
@@ -407,7 +503,8 @@
       "targetBeforeIncrement": "8d7d7f506c3f1d9e18524258b2c49603b504f683",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "8d7d7f506c3f1d9e18524258b2c49603b504f683"
     },
     {
       "path": "ops/ci-container-runtime.sh",
@@ -416,7 +513,8 @@
       "targetBeforeIncrement": "bd978fad286cb750b3e09ca62501dccbf28ca2f8",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "bd978fad286cb750b3e09ca62501dccbf28ca2f8"
     },
     {
       "path": "ops/clamd-client.conf",
@@ -425,7 +523,8 @@
       "targetBeforeIncrement": "30e7c90dcedc02f1ef634b792b23cb5a0c0a2299",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "30e7c90dcedc02f1ef634b792b23cb5a0c0a2299"
     },
     {
       "path": "ops/p12-staging-acceptance.sh",
@@ -433,8 +532,9 @@
       "source": "db3b53b933a9697f61ef303ec5f2d407ffd2492f",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Source staging-only script ported byte-for-byte in this increment, runtime not executed."
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Source staging-only script ported byte-for-byte in this increment, runtime not executed.",
+      "targetAtReview": "db3b53b933a9697f61ef303ec5f2d407ffd2492f"
     },
     {
       "path": "ops/postgres-certification.ts",
@@ -443,7 +543,8 @@
       "targetBeforeIncrement": "23d60b6245041ba9bc579a4e2cb3463c97217e14",
       "classification": "DIVERGENT",
       "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Retain target localhost restriction; native install/upgrade/concurrent replay/rollback/checksum test added in 293afa6; execution pending."
+      "note": "Retain target localhost restriction; native install/upgrade/concurrent replay/rollback/checksum test added in 293afa6; execution pending.",
+      "targetAtReview": "23d60b6245041ba9bc579a4e2cb3463c97217e14"
     },
     {
       "path": "ops/render-transcript.py",
@@ -452,7 +553,8 @@
       "targetBeforeIncrement": "6fe10c77536e9abd3df78c075e590e2cdd692f3d",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "6fe10c77536e9abd3df78c075e590e2cdd692f3d"
     },
     {
       "path": "ops/rls-staging-candidate.sql",
@@ -461,7 +563,8 @@
       "targetBeforeIncrement": "9bce5f9bbd73968e63eac7f9aa780f7673338264",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "9bce5f9bbd73968e63eac7f9aa780f7673338264"
     },
     {
       "path": "ops/staging-smoke.sh",
@@ -470,7 +573,8 @@
       "targetBeforeIncrement": "3faaf04a17e7cc976270a72034e5067f6134b6d6",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "3faaf04a17e7cc976270a72034e5067f6134b6d6"
     },
     {
       "path": "package.json",
@@ -479,7 +583,8 @@
       "targetBeforeIncrement": "c0e15d6465a28a32f6f14de7a0af772e891f9208",
       "classification": "DIVERGENT",
       "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Retain target: source prebuild plus bootstrap/MFA/certification scripts."
+      "note": "Retain target: source prebuild plus bootstrap/MFA/certification scripts.",
+      "targetAtReview": "c0e15d6465a28a32f6f14de7a0af772e891f9208"
     },
     {
       "path": "src/app/api/ready/route.ts",
@@ -487,8 +592,9 @@
       "source": "1e7b2792ae1067df5f7b0ac7eb01624427994ad6",
       "targetBeforeIncrement": "885dfcfbdb94995bbe0cf81bea5bde19f1d6420f",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Retain target dynamic SQL inventory and checksums; legacy null checksum not yet certified."
+      "disposition": "PORT_OR_CONTROL_CHANGE_PENDING_CI_AND_REVIEW",
+      "note": "Retain target dynamic SQL inventory and checksums; legacy null checksum not yet certified. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
+      "targetAtReview": "885dfcfbdb94995bbe0cf81bea5bde19f1d6420f"
     },
     {
       "path": "src/app/api/v1/auth/login/route.ts",
@@ -497,7 +603,8 @@
       "targetBeforeIncrement": "d8fde8c62b1299a43d198d4b4b571bffc0f2c3dc",
       "classification": "DIVERGENT",
       "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Retain target authorized membership selection and MFA for finance approvers."
+      "note": "Retain target authorized membership selection and MFA for finance approvers.",
+      "targetAtReview": "d8fde8c62b1299a43d198d4b4b571bffc0f2c3dc"
     },
     {
       "path": "src/app/api/v1/cyberlab/sessions/route.ts",
@@ -506,7 +613,8 @@
       "targetBeforeIncrement": "7bbd74602f4445a33cc60850d82c8b5a15c10f1b",
       "classification": "DIVERGENT",
       "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Retain target paid enrollment gate and transaction/audit; full semantic review still open."
+      "note": "Retain target paid enrollment gate and transaction/audit; full semantic review still open.",
+      "targetAtReview": "7bbd74602f4445a33cc60850d82c8b5a15c10f1b"
     },
     {
       "path": "src/app/api/v1/finance/route.ts",
@@ -515,7 +623,8 @@
       "targetBeforeIncrement": "fd916829fe7e3321aa5ebbc192890e45e8ba8c08",
       "classification": "DIVERGENT",
       "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Target has distinct refund approval/disbursement and scoped journal lines; preserve; remaining parity review."
+      "note": "Target has distinct refund approval/disbursement and scoped journal lines; preserve; remaining parity review.",
+      "targetAtReview": "fd916829fe7e3321aa5ebbc192890e45e8ba8c08"
     },
     {
       "path": "src/app/api/v1/governance/route.ts",
@@ -524,7 +633,8 @@
       "targetBeforeIncrement": "f49e1fec5e628d8423ea344e08856be10b3d8048",
       "classification": "DIVERGENT",
       "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Ported integration/lab aggregates in a7620bf; retained HQ/MFA and atomic action gates."
+      "note": "Ported integration/lab aggregates in a7620bf; retained HQ/MFA and atomic action gates.",
+      "targetAtReview": "f49e1fec5e628d8423ea344e08856be10b3d8048"
     },
     {
       "path": "src/app/api/v1/graduation/route.ts",
@@ -533,7 +643,8 @@
       "targetBeforeIncrement": "0d500311569a18ae9bf0945384e4933747507d36",
       "classification": "DIVERGENT",
       "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Target verified employer and self-service role scoping; remaining parity review."
+      "note": "Target verified employer and self-service role scoping; remaining parity review.",
+      "targetAtReview": "0d500311569a18ae9bf0945384e4933747507d36"
     },
     {
       "path": "src/app/api/v1/learning/activities/route.ts",
@@ -542,7 +653,8 @@
       "targetBeforeIncrement": "2ea9744b23d4ce887167f175d7e6491887312baf",
       "classification": "DIVERGENT",
       "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Retain target paid active enrollment restriction."
+      "note": "Retain target paid active enrollment restriction.",
+      "targetAtReview": "2ea9744b23d4ce887167f175d7e6491887312baf"
     },
     {
       "path": "src/app/api/v1/learning/analytics/route.ts",
@@ -551,7 +663,8 @@
       "targetBeforeIncrement": "902e60ec22417a3f0038276a1d54a8d36330a1ad",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "902e60ec22417a3f0038276a1d54a8d36330a1ad"
     },
     {
       "path": "src/app/api/v1/learning/drafts/route.ts",
@@ -560,7 +673,8 @@
       "targetBeforeIncrement": "16f783b1d7913f3604c634d2f2f6d8bdfb194a76",
       "classification": "DIVERGENT",
       "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Retain target version/publication metadata."
+      "note": "Retain target version/publication metadata.",
+      "targetAtReview": "16f783b1d7913f3604c634d2f2f6d8bdfb194a76"
     },
     {
       "path": "src/app/api/v1/learning/media/route.ts",
@@ -569,7 +683,8 @@
       "targetBeforeIncrement": "a5aa6f55706e1bd11006096764653fa5bda853e3",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "a5aa6f55706e1bd11006096764653fa5bda853e3"
     },
     {
       "path": "src/app/api/v1/learning/question-bank/route.ts",
@@ -578,7 +693,8 @@
       "targetBeforeIncrement": "075200f2fe8e23093c3a946079c494562620fc67",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "075200f2fe8e23093c3a946079c494562620fc67"
     },
     {
       "path": "src/app/api/v1/learning/resources/route.ts",
@@ -587,7 +703,8 @@
       "targetBeforeIncrement": "6704dc819f514cb0a79f544c860d125cd6844396",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "6704dc819f514cb0a79f544c860d125cd6844396"
     },
     {
       "path": "src/app/api/v1/learning/route.ts",
@@ -596,7 +713,8 @@
       "targetBeforeIncrement": "eb18bf5681cc381a970f394139e9041a7c97be09",
       "classification": "DIVERGENT",
       "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Target version and paid enrollment controls; remaining release/progress/assessment parity review."
+      "note": "Target version and paid enrollment controls; remaining release/progress/assessment parity review.",
+      "targetAtReview": "eb18bf5681cc381a970f394139e9041a7c97be09"
     },
     {
       "path": "src/app/api/v1/learning/transcripts/pdf/route.ts",
@@ -605,7 +723,8 @@
       "targetBeforeIncrement": "516fb547019ae5b799b1891cda1020181bdc192b",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "516fb547019ae5b799b1891cda1020181bdc192b"
     },
     {
       "path": "src/app/api/v1/learning/transcripts/print/route.ts",
@@ -614,7 +733,8 @@
       "targetBeforeIncrement": "a14c90b68ee1fb087d5494ea889dcc7f43746bc0",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "a14c90b68ee1fb087d5494ea889dcc7f43746bc0"
     },
     {
       "path": "src/app/api/v1/learning/transcripts/route.ts",
@@ -623,7 +743,8 @@
       "targetBeforeIncrement": "202b792f94ef23b66ffc5a2814648eee9119952e",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "202b792f94ef23b66ffc5a2814648eee9119952e"
     },
     {
       "path": "src/app/api/v1/trainers/actions/route.ts",
@@ -631,8 +752,9 @@
       "source": "a4ed9351fe8415ae669785d2495d7dbadb8a3a34",
       "targetBeforeIncrement": "8cc05dd4d410a0077cb6ab62b865ebaba2a4ac19",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Target checker sets eligible hours, independent submission and payable journaling; source reject and concurrency parity open."
+      "disposition": "PORT_OR_CONTROL_CHANGE_PENDING_CI_AND_REVIEW",
+      "note": "Target checker sets eligible hours, independent submission and payable journaling; source reject and concurrency parity open. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
+      "targetAtReview": "c680733947a44af016f1c8f77dcac9325cd1ae2c"
     },
     {
       "path": "src/app/api/v1/trainers/route.ts",
@@ -641,7 +763,8 @@
       "targetBeforeIncrement": "dbf269f089c9d7948bce39de33fd7963f03beef5",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "dbf269f089c9d7948bce39de33fd7963f03beef5"
     },
     {
       "path": "src/app/login/page.tsx",
@@ -650,7 +773,8 @@
       "targetBeforeIncrement": "79435ee2f156156f2bf72d469eef79103f1e9ec5",
       "classification": "DIVERGENT",
       "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Retain target membership picker and reset on identity change."
+      "note": "Retain target membership picker and reset on identity change.",
+      "targetAtReview": "79435ee2f156156f2bf72d469eef79103f1e9ec5"
     },
     {
       "path": "src/components/ApprovalWorkspace.tsx",
@@ -658,8 +782,9 @@
       "source": "5342f97ee49b7357198d67dae6c4dd925b5dda72",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Do not copy as-is: source refund request uses refundAmount/process_refund versus target amount/approve_refund/confirm_refund_disbursement; source timesheet approval lacks checker eligibleHours. Port required safe worklist features into target components later."
+      "disposition": "SUPERSEDED_CONTRACT_PORT_PENDING_REVIEW",
+      "note": "Worklist controls ported to TrainerTransactions and RefundOperations, preserving separate disbursement and checker eligible hours.",
+      "targetAtReview": null
     },
     {
       "path": "src/components/ContentDraftStudio.tsx",
@@ -668,7 +793,8 @@
       "targetBeforeIncrement": "5bea3c5b7928446956f75515f7ec4ede70235fe8",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "5bea3c5b7928446956f75515f7ec4ede70235fe8"
     },
     {
       "path": "src/components/LearningActivityWorkspace.tsx",
@@ -677,7 +803,8 @@
       "targetBeforeIncrement": "8ea9227fc9e5dc59eb99a97f2212d38a5247bffd",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "8ea9227fc9e5dc59eb99a97f2212d38a5247bffd"
     },
     {
       "path": "src/components/LearningAnalyticsWorkspace.tsx",
@@ -686,7 +813,8 @@
       "targetBeforeIncrement": "a2a214264192cb2466dca7d94bf132c59e8d061a",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "a2a214264192cb2466dca7d94bf132c59e8d061a"
     },
     {
       "path": "src/components/LearningResourcesWorkspace.tsx",
@@ -695,7 +823,8 @@
       "targetBeforeIncrement": "04324bf667d20176b959b568ee4f2f6f5462604a",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "04324bf667d20176b959b568ee4f2f6f5462604a"
     },
     {
       "path": "src/components/PortalShell.tsx",
@@ -703,8 +832,9 @@
       "source": "f9e43aefc46b54898d3a9c450fb620496fa97a53",
       "targetBeforeIncrement": "11caaa057185ae3f0f6221216a42cc87e1e467d7",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Source search navigation needs matching anchors in target UI; review open."
+      "disposition": "PORT_OR_CONTROL_CHANGE_PENDING_CI_AND_REVIEW",
+      "note": "Source search navigation needs matching anchors in target UI; review open. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
+      "targetAtReview": "55a22eb02854bd831b19c35005c95f97adb07bf5"
     },
     {
       "path": "src/components/PortalWorkspace.tsx",
@@ -712,8 +842,9 @@
       "source": "4de7212d7b1253ac9c9abe61257ca20b0e441f7e",
       "targetBeforeIncrement": "04bfa3a6e72c8897072c560536da4ee7f43a6451",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Partial port a7620bf: UI action guard, clear stale data, accessible feedback, status summaries; anchors and remaining UI semantics open."
+      "disposition": "PORT_OR_CONTROL_CHANGE_PENDING_CI_AND_REVIEW",
+      "note": "Partial port a7620bf: UI action guard, clear stale data, accessible feedback, status summaries; anchors and remaining UI semantics open. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
+      "targetAtReview": "0529a01e85548fe0796c72e770cf2e4b5e8426c1"
     },
     {
       "path": "src/config/module-registry.ts",
@@ -722,7 +853,8 @@
       "targetBeforeIncrement": "bc28d4926655ac2ea1c3af72f020845aae807b7d",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "bc28d4926655ac2ea1c3af72f020845aae807b7d"
     },
     {
       "path": "src/db/bootstrap.ts",
@@ -731,7 +863,8 @@
       "targetBeforeIncrement": "4e0bcf83c4913f1abbfc7bc5b13d4a30ba9f7248",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "4e0bcf83c4913f1abbfc7bc5b13d4a30ba9f7248"
     },
     {
       "path": "src/db/client.ts",
@@ -739,8 +872,9 @@
       "source": "361f2be1b1a7dbd8cfdfe47f0bd7c0fe29f53cec",
       "targetBeforeIncrement": "04fa891689db320a8f187fa437af2c495cca8cb7",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Ported via b24d baseline through 293afa6: locked initialization and accurate applied outcomes; legacy null checksums open."
+      "disposition": "PORT_OR_CONTROL_CHANGE_PENDING_CI_AND_REVIEW",
+      "note": "Ported via b24d baseline through 293afa6: locked initialization and accurate applied outcomes; legacy null checksums open. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
+      "targetAtReview": "04fa891689db320a8f187fa437af2c495cca8cb7"
     },
     {
       "path": "src/db/production-bootstrap.ts",
@@ -749,7 +883,8 @@
       "targetBeforeIncrement": "8d8fab4a9b8df17976453baa12a89f5cceefdc60",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "8d8fab4a9b8df17976453baa12a89f5cceefdc60"
     },
     {
       "path": "src/db/rbac-catalog.ts",
@@ -758,7 +893,8 @@
       "targetBeforeIncrement": "6d355534a658672ca28264d929b1f15e391e6718",
       "classification": "DIVERGENT",
       "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Line-set comparison found no unique nonblank lines; ordering/semantic review pending."
+      "note": "Line-set comparison found no unique nonblank lines; ordering/semantic review pending.",
+      "targetAtReview": "6d355534a658672ca28264d929b1f15e391e6718"
     },
     {
       "path": "src/db/schema/learning-lab.ts",
@@ -767,7 +903,8 @@
       "targetBeforeIncrement": "ffb6355f46865e134e2c2a7ad34f573ff5e385af",
       "classification": "DIVERGENT",
       "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Retain target publication metadata and submissions; source unique scope index retained."
+      "note": "Retain target publication metadata and submissions; source unique scope index retained.",
+      "targetAtReview": "ffb6355f46865e134e2c2a7ad34f573ff5e385af"
     },
     {
       "path": "src/db/schema/trainer.ts",
@@ -776,7 +913,8 @@
       "targetBeforeIncrement": "6ddeea2691f35695021ade1b9486c887e49fe7a3",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "6ddeea2691f35695021ade1b9486c887e49fe7a3"
     },
     {
       "path": "src/db/seed-data.ts",
@@ -785,7 +923,8 @@
       "targetBeforeIncrement": "9da0019b1840f6db7758ec877d2cab99b8952a8b",
       "classification": "DIVERGENT",
       "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Retain target AI flag OFF."
+      "note": "Retain target AI flag OFF.",
+      "targetAtReview": "9da0019b1840f6db7758ec877d2cab99b8952a8b"
     },
     {
       "path": "src/db/tenant-context.ts",
@@ -794,7 +933,8 @@
       "targetBeforeIncrement": "992345a6925b9da11af71e5101aef4553c65163d",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "992345a6925b9da11af71e5101aef4553c65163d"
     },
     {
       "path": "src/engines/enterprise-workflows.ts",
@@ -802,8 +942,9 @@
       "source": "eb547702e08682145f943d4e77976baf2d3dc346",
       "targetBeforeIncrement": "5e1221178222b7cb188244353f21736f2ffc4f9a",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Port collection precision and overlapping settlement guard in this increment; direct caller atomicity, refund parity remain open."
+      "disposition": "PORT_OR_CONTROL_CHANGE_PENDING_CI_AND_REVIEW",
+      "note": "Port collection precision and overlapping settlement guard in this increment; direct caller atomicity, refund parity remain open. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
+      "targetAtReview": "8206d26b8df69ebf2c7b55f160116932e08f923f"
     },
     {
       "path": "src/engines/operations-service.ts",
@@ -811,8 +952,9 @@
       "source": "42e045f9d0d06025d1e9d732e23b443c213bf0c8",
       "targetBeforeIncrement": "42aea34836bd1e6f453ffaf451654c91090c8e82",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Target preserves money precision/idempotency and adds active COA/cost center mapping; direct caller atomicity review open."
+      "disposition": "PORT_OR_CONTROL_CHANGE_PENDING_CI_AND_REVIEW",
+      "note": "Target preserves money precision/idempotency and adds active COA/cost center mapping; direct caller atomicity review open. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
+      "targetAtReview": "87a567d18b2e5c423f6f547fd1808ef5ce253dcf"
     },
     {
       "path": "src/engines/trainer-service.ts",
@@ -820,8 +962,9 @@
       "source": "56fbdd9e1550b831cc5c5e8cc0c50b5fb710adf7",
       "targetBeforeIncrement": "ffb68bcf5706396b6b940ed392c1c52533501fdd",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Target retains stricter assignment/date/duplicate guards; source aggregate budget and direct caller atomicity review open."
+      "disposition": "PORT_OR_CONTROL_CHANGE_PENDING_CI_AND_REVIEW",
+      "note": "Target retains stricter assignment/date/duplicate guards; source aggregate budget and direct caller atomicity review open. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
+      "targetAtReview": "e5345508a96c01c021701ff415d15fae66cb14c1"
     },
     {
       "path": "src/lib/http/api.ts",
@@ -830,7 +973,8 @@
       "targetBeforeIncrement": "2b1c64350cb2a336b50ea04125123a1e23014189",
       "classification": "DIVERGENT",
       "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Retain target DB session MFA equality and finance approver verification."
+      "note": "Retain target DB session MFA equality and finance approver verification.",
+      "targetAtReview": "2b1c64350cb2a336b50ea04125123a1e23014189"
     },
     {
       "path": "src/lib/learning/activity.ts",
@@ -839,7 +983,8 @@
       "targetBeforeIncrement": "5a2e628e2226e572b92bedec9d376ae49eac2ee6",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "5a2e628e2226e572b92bedec9d376ae49eac2ee6"
     },
     {
       "path": "src/lib/learning/analytics.ts",
@@ -848,7 +993,8 @@
       "targetBeforeIncrement": "a82039e47c255314c257351f4297c9fef47b068b",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "a82039e47c255314c257351f4297c9fef47b068b"
     },
     {
       "path": "src/lib/learning/media.ts",
@@ -857,7 +1003,8 @@
       "targetBeforeIncrement": "6e610562de240aaba022d13601b7648c7ee07b4b",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "6e610562de240aaba022d13601b7648c7ee07b4b"
     },
     {
       "path": "src/lib/learning/pdf.ts",
@@ -866,7 +1013,8 @@
       "targetBeforeIncrement": "f04c602a0ea4e77b627375ca022d9f720f7b84fb",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "f04c602a0ea4e77b627375ca022d9f720f7b84fb"
     },
     {
       "path": "src/lib/learning/range.ts",
@@ -875,7 +1023,8 @@
       "targetBeforeIncrement": "23ea4427c693c2552dc02ccb0a52d4218b0db97f",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "23ea4427c693c2552dc02ccb0a52d4218b0db97f"
     },
     {
       "path": "src/lib/learning/scope.ts",
@@ -884,7 +1033,8 @@
       "targetBeforeIncrement": "43b7830e7f233cbedeeb58076c0db389e27eb83a",
       "classification": "DIVERGENT",
       "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Retain target paid enrollment restriction."
+      "note": "Retain target paid enrollment restriction.",
+      "targetAtReview": "43b7830e7f233cbedeeb58076c0db389e27eb83a"
     },
     {
       "path": "src/lib/learning/transcript.ts",
@@ -893,7 +1043,8 @@
       "targetBeforeIncrement": "408c7e5954374f9864c65c035c68fa9d97addcc1",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "408c7e5954374f9864c65c035c68fa9d97addcc1"
     },
     {
       "path": "src/lib/security/audit.ts",
@@ -902,7 +1053,8 @@
       "targetBeforeIncrement": "a52ee1a823a90b15ddfc35092e8028915c7c7508",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "a52ee1a823a90b15ddfc35092e8028915c7c7508"
     },
     {
       "path": "src/lib/security/auth.ts",
@@ -911,7 +1063,8 @@
       "targetBeforeIncrement": "e97c34e75c4d73a693ada214ab24d672883854e4",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "e97c34e75c4d73a693ada214ab24d672883854e4"
     },
     {
       "path": "src/lib/security/integration-gates.ts",
@@ -920,7 +1073,8 @@
       "targetBeforeIncrement": "b39bda91be459996e4554ad16c283842db02c598",
       "classification": "DIVERGENT",
       "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Retain target scheduler feature gate."
+      "note": "Retain target scheduler feature gate.",
+      "targetAtReview": "b39bda91be459996e4554ad16c283842db02c598"
     },
     {
       "path": "src/lib/security/rbac.ts",
@@ -929,7 +1083,8 @@
       "targetBeforeIncrement": "dd00fb66eae48e578ef638c2b63251655c7a3d2c",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "dd00fb66eae48e578ef638c2b63251655c7a3d2c"
     },
     {
       "path": "src/lib/security/shared-rate-limit.ts",
@@ -938,7 +1093,8 @@
       "targetBeforeIncrement": "2282ab4136adddfdb18f968884287df96a4fa18b",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "2282ab4136adddfdb18f968884287df96a4fa18b"
     },
     {
       "path": "tests/integration-gates.unit.test.ts",
@@ -947,7 +1103,8 @@
       "targetBeforeIncrement": "6594b23e2cc07f0f003ce17685eff8e3af4ff315",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "6594b23e2cc07f0f003ce17685eff8e3af4ff315"
     },
     {
       "path": "tests/lms-activity.unit.test.ts",
@@ -956,7 +1113,8 @@
       "targetBeforeIncrement": "a4a57d77804ccf722b8419b76adf1c0624fe47c5",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "a4a57d77804ccf722b8419b76adf1c0624fe47c5"
     },
     {
       "path": "tests/lms-analytics.unit.test.ts",
@@ -965,7 +1123,8 @@
       "targetBeforeIncrement": "3a8439be65303e44754bc54019b1fabe8be9cbed",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "3a8439be65303e44754bc54019b1fabe8be9cbed"
     },
     {
       "path": "tests/lms-api-security.test.ts",
@@ -974,7 +1133,8 @@
       "targetBeforeIncrement": "67cc17501f2f989125f539d91463b3e3609dec5e",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "67cc17501f2f989125f539d91463b3e3609dec5e"
     },
     {
       "path": "tests/lms-media.unit.test.ts",
@@ -983,7 +1143,8 @@
       "targetBeforeIncrement": "8a7fc208f91101eac7905eda77b7116d3fb3490f",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "8a7fc208f91101eac7905eda77b7116d3fb3490f"
     },
     {
       "path": "tests/lms-pdf.unit.test.ts",
@@ -992,7 +1153,8 @@
       "targetBeforeIncrement": "6d004371b01f0a245097cc730c5260864f6e3a5f",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "6d004371b01f0a245097cc730c5260864f6e3a5f"
     },
     {
       "path": "tests/lms-range.unit.test.ts",
@@ -1001,7 +1163,8 @@
       "targetBeforeIncrement": "d35bdfc922ac3a8534d0b215bca5b2c4fb7af1da",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "d35bdfc922ac3a8534d0b215bca5b2c4fb7af1da"
     },
     {
       "path": "tests/lms-transcript.unit.test.ts",
@@ -1010,7 +1173,8 @@
       "targetBeforeIncrement": "9894630288e0ea9dacc73fb91637ee59bd2b8375",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "9894630288e0ea9dacc73fb91637ee59bd2b8375"
     },
     {
       "path": "tests/module-registry.unit.test.ts",
@@ -1019,7 +1183,8 @@
       "targetBeforeIncrement": "3d4ebd701f2946b4b5e9a7590ef7fdfca3563da3",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "3d4ebd701f2946b4b5e9a7590ef7fdfca3563da3"
     },
     {
       "path": "tests/production-bootstrap.integration.test.ts",
@@ -1028,7 +1193,8 @@
       "targetBeforeIncrement": "3c63e3b0bd1b5a8d67df4b9c8cfa41cf7dd8c9fb",
       "classification": "DIVERGENT",
       "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Retain target 13 feature flags; all disabled."
+      "note": "Retain target 13 feature flags; all disabled.",
+      "targetAtReview": "3c63e3b0bd1b5a8d67df4b9c8cfa41cf7dd8c9fb"
     },
     {
       "path": "tests/security-rbac-isolation.test.ts",
@@ -1037,7 +1203,8 @@
       "targetBeforeIncrement": "1b765730e165a039a2219bed3f89110c2a67fa90",
       "classification": "BYTE_IDENTICAL",
       "disposition": "BYTE_PARITY_VERIFIED",
-      "note": "Identical Git blob; independent approval and regression still required."
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "1b765730e165a039a2219bed3f89110c2a67fa90"
     },
     {
       "path": "tests/trainer-lifecycle.integration.test.ts",
@@ -1045,8 +1212,9 @@
       "source": "39910347810fdf75c406d7acc481996c682ba7f9",
       "targetBeforeIncrement": "1e3d3b4885d99512501b318e764a1cee536f5404",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
-      "note": "Add settlement regression in this increment; source concurrency and persisted approval cases still open."
+      "disposition": "PORT_OR_CONTROL_CHANGE_PENDING_CI_AND_REVIEW",
+      "note": "Add settlement regression in this increment; source concurrency and persisted approval cases still open. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
+      "targetAtReview": "5f75dfa289ca6e8f6ac00a25d6b8db50df29e6d6"
     }
   ],
   "migrations": [
@@ -1141,6 +1309,7 @@
       "sourceParity": "IDENTICAL"
     }
   ],
-  "metadata": "Drizzle _journal.json contains only 0000. Runtime custom SQL ledger is authoritative for execution; do not generate new migrations or edit already-applied SQL before reconciling snapshots and live ledger. Null historical checksums require independent baseline validation. No production DB accessed.",
-  "release": "HOLD"
+  "metadata": "15 SQL identities captured in drizzle/migration-manifest.json; custom runner authoritative; db:generate fails until snapshot reconstruction. NULL historical checksums fail closed; live ledger and independent review pending.",
+  "release": "HOLD",
+  "latestReviewedTarget": "df2fd689f54332b3b32bea5e7eec1b04054e8a3d"
 }

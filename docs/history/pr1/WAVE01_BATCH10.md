@@ -1,0 +1,2 @@
+# Wave 01 Batch 10
+Previous commit 02b80640: both CI workflows PASS. Added persisted refund request/reject/process actions with authenticated maker identity, independent approval, amount/tenant validation, transactional audit, and production guard against direct refund. Existing partial-refund behavior remains terminal and accounting policy requires approval; no external payment is executed. UI, full regression and actual Hostinger acceptance remain pending. No release approval.

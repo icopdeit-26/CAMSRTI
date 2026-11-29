@@ -25,6 +25,16 @@ describe('Consolidated security and migration foundation', () => {
       await expect(runSqlMigrations(container,dir)).rejects.toThrow(/checksum mismatch/);
     } finally {await container.close();await rm(dir,{recursive:true,force:true});}
   },60000);
+  it('blocks an unverified legacy checksum instead of silently blessing it', async () => {
+    const dir=await mkdtemp(path.join(tmpdir(),'cams-legacy-'));
+    const container=createDatabase('pglite://memory');
+    try {
+      await writeFile(path.join(dir,'0000_probe.sql'),'CREATE TABLE legacy_probe(id int);');
+      await runSqlMigrations(container,dir);
+      await container.rawExecute("UPDATE _rti_schema_migrations SET checksum=NULL WHERE filename='0000_probe.sql'");
+      await expect(runSqlMigrations(container,dir)).rejects.toThrow(/Unverified historical migration checksum/);
+    } finally {await container.close();await rm(dir,{recursive:true,force:true});}
+  },60000);
   it('rolls back failed migration and does not record it', async () => {
     const container = createDatabase('pglite://memory');
     try {

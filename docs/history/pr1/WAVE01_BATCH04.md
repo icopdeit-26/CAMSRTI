@@ -1,0 +1,2 @@
+# Wave 01 Batch 04
+Baseline 04af8556: runs 45860111531 and 45860098781 PASS. Added aggregate cohort trainer fee reservation check under existing serialized transaction, positive budget requirement and duplicate active assignment fee prevention for budget-controlled calls. Production database factory rejects PGlite/missing explicit PostgreSQL URL. Existing budget rejection assertion mapped to UAT-279; aggregate and concurrent budget tests still required. Redis, RLS activation, full UAT and Hostinger acceptance remain open. No release authorization.

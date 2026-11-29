@@ -1,0 +1,2 @@
+# V3 Wave 01 remediation
+Fixed confirmed duplicate export syntax. Bootstrap now rejects invalid catalog references, uses canonical fail-closed external integration flag inventory (12), tests invalid MFA, password hash verification and Super Admin financial segregation. Existing integration flags remain blocked. Latest CI must pass; no production release. Redis, granular RBAC, application-wide RLS and actual production provisioning remain open.

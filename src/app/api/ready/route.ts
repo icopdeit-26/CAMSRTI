@@ -18,7 +18,8 @@ export async function GET() {
     if (required.some(file => !applied.has(file))) throw new Error('Required migrations missing');
     for (const file of required) {
       const expected=applied.get(file);
-      if (expected && createHash('sha256').update(fs.readFileSync(path.resolve(process.cwd(),'drizzle',file))).digest('hex')!==expected) throw new Error('Migration checksum mismatch');
+      if (!expected) throw new Error('Unverified historical migration checksum');
+      if (createHash('sha256').update(fs.readFileSync(path.resolve(process.cwd(),'drizzle',file))).digest('hex')!==expected) throw new Error('Migration checksum mismatch');
     }
     return NextResponse.json({ ready: true, service: 'rti-cyberacademy' });
   } catch {

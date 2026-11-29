@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "authority": "Custom SQL runner; Drizzle metadata remains historical until reviewed snapshot reconstruction.",
+  "migrations": [
+    {
+      "filename": "0000_initial_enterprise_schema.sql",
+      "gitBlob": "225c6bba6219df21cdb2cfeccadd03dc9cc69d9e"
+    },
+    {
+      "filename": "0001_learning_progress_scope.sql",
+      "gitBlob": "ce3ff84d570f7c11881f8b3b37964b14446e7ee2"
+    },
+    {
+      "filename": "0001_persisted_maker_checker.sql",
+      "gitBlob": "ce55452e92476fd9b551ba63f206acad3d29f30e"
+    },
+    {
+      "filename": "0002_learning_content_drafts.sql",
+      "gitBlob": "ed4e44b2448b887b3cff77b3ad102fef0526fe03"
+    },
+    {
+      "filename": "0002_lms_publication_assessment.sql",
+      "gitBlob": "15a71fb93c47b6cf452745c1a9e6d893dc779852"
+    },
+    {
+      "filename": "0003_learning_releases.sql",
+      "gitBlob": "022df9d3fabffdea99c753082be43081248b89a7"
+    },
+    {
+      "filename": "0003_rticore_outbox_dispatch.sql",
+      "gitBlob": "55c239b0de8feff02b8f773cdd2f6bba55a77743"
+    },
+    {
+      "filename": "0004_lms_activities.sql",
+      "gitBlob": "cad8eae2dd974a64e52651e53365b9e4dce73137"
+    },
+    {
+      "filename": "0005_lms_resources.sql",
+      "gitBlob": "6af837c3fe68c9a1318e84c3aacfea9cf4e93d89"
+    },
+    {
+      "filename": "0006_lms_transcripts.sql",
+      "gitBlob": "6b69586c6aa9f6cbd16de0a81c171b4b1ea4ec6a"
+    },
+    {
+      "filename": "0007_lms_media.sql",
+      "gitBlob": "c8792507ba6ec8587fc80af94973034c7fb53567"
+    },
+    {
+      "filename": "0008_lms_final_controls.sql",
+      "gitBlob": "d3b9a001d2295c5adb31c9f0728b034131fd429f"
+    },
+    {
+      "filename": "0009_api_rate_limit.sql",
+      "gitBlob": "c0db137decabb4c1796dda4c5ee29d87d5a6ffe5"
+    },
+    {
+      "filename": "0010_timesheet_maker.sql",
+      "gitBlob": "d459d79b588e87da1743e9edb372b8ac73b55127"
+    },
+    {
+      "filename": "0011_ai_advisory_permission.sql",
+      "gitBlob": "c80d30bc28c2b4ee5a1a3bc29e1bbcd920cd618a"
+    }
+  ]
+}

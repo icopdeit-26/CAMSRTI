@@ -1,0 +1,2 @@
+# Dedicated AI advisory grant
+Adds ai:advisory in addition to existing governance:audit, HQ and MFA checks. New grant limited to academy_director; no automatic elevation of technical administrators or auditors. Existing initialized databases receive additive migration; clean databases remain empty for bootstrap. Existing advisory UI may show an unauthorized action until UI permission visibility is reconciled. Latest baseline CI failed all jobs with unavailable logs; this change is not a confirmed CI root-cause fix. No production release.

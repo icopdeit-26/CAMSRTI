@@ -21,3 +21,8 @@
 
 - **RPO Target:** <= 1 hour (automated `pg_dump` / WAL archiving to encrypted off-host object storage)
 - **RTO Target:** <= 4 hours (container redeploy + `pg_restore` + `/api/ready` smoke check)
+
+## Environment isolation and historical ledger gate
+Use distinct Compose project names, protected environment files and CAMS_HTTP_PORT per deployment. Verify existing named volumes and project identity before changes. Confirm the authorized production domain: PR #1 documented cams.rtiinstitute.id while the target documents academy.rtiinstitute.id. Do not infer a DNS migration.
+
+Existing databases with NULL migration checksums now fail closed. Back up and restore to staging; compare original deployed SQL, applied ledger, schema and historical release evidence before an authorized DBA records validated checksums. Never backfill from current files alone. No production migration or checksum backfill is authorized by this change.

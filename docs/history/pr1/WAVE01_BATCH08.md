@@ -1,0 +1,2 @@
+# Wave 01 Batch 08
+Separate persisted trainer submission, approval and rejection API actions. Approval uses existing submitted record and independent checker; legacy direct service method retained for existing internal tests, not public API. UI and dedicated endpoint regression remain outstanding, as do audit events for submission/rejection and business validation of date limits and credit weights. No production approval.
