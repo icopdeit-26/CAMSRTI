@@ -3,7 +3,8 @@ import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
 import { eq, desc, count } from 'drizzle-orm';
 import { getDb } from '@/db/client';
-import { auditEvents, featureFlags, qualityFindings, roles, integrationOutbox, labSessions } from '@/db/schema';
+import { withTenantTransaction, setTenantContext } from '@/db/tenant-context';
+import { auditEvents, featureFlags, qualityFindings, roles, integrationOutbox, labSessions, tenants } from '@/db/schema';
 import {
   apiError,
   apiSuccess,
@@ -30,16 +31,46 @@ export async function GET(request: Request) {
     assertPermission(session, 'governance:audit');
     if (!session.isHeadquarters || !session.mfaVerified) throw new DomainValidationError('Verified headquarters session required.', 'GOVERNANCE_SCOPE_DENIED',403);
 
+    if (!session.permissions.includes('governance:audit') || !['super_admin','academy_director','internal_auditor','quality_assurance_officer','compliance_officer','security_administrator'].includes(session.roleCode)) throw new DomainValidationError('Explicit HQ audit entitlement required.', 'GOVERNANCE_SCOPE_DENIED',403);
     const db = getDb();
-    const [audits, chainStatus, flags, findings, roleList, integrationSummary, labSummary] = await Promise.all([
+    const [audits, chainStatus, flags, roleList, tenantList] = await Promise.all([
       db.select().from(auditEvents).orderBy(desc(auditEvents.sequenceNumber)).limit(50),
       verifyAuditChain(db),
       db.select().from(featureFlags),
-      db.select().from(qualityFindings).orderBy(desc(qualityFindings.createdAt)),
       db.select().from(roles),
-      db.select({ targetSystem: integrationOutbox.targetSystem, status: integrationOutbox.status, total: count() }).from(integrationOutbox).groupBy(integrationOutbox.targetSystem, integrationOutbox.status),
-      db.select({ status: labSessions.status, total: count() }).from(labSessions).groupBy(labSessions.status),
+      db.select({id:tenants.id}).from(tenants).where(eq(tenants.status,'active')),
     ]);
+    // Only explicitly entitled, MFA-verified HQ governance roles may consolidate.
+    const national = session.permissions.includes('governance:audit') &&
+      ['super_admin','academy_director','internal_auditor','quality_assurance_officer','compliance_officer','security_administrator'].includes(session.roleCode);
+    const ids=national?tenantList.map(t=>t.id):[session.tenantId];
+    const scoped=[];
+    for(const tenantId of ids){
+      scoped.push(await withTenantTransaction(db,tenantId,async tx=>{
+        const [findings,integrationSummary,labSummary]=await Promise.all([
+          tx.select().from(qualityFindings).where(eq(qualityFindings.tenantId,tenantId)).orderBy(desc(qualityFindings.createdAt)),
+          tx.select({targetSystem:integrationOutbox.targetSystem,status:integrationOutbox.status,total:count()}).from(integrationOutbox).where(eq(integrationOutbox.tenantId,tenantId)).groupBy(integrationOutbox.targetSystem,integrationOutbox.status),
+          tx.select({status:labSessions.status,total:count()}).from(labSessions).where(eq(labSessions.tenantId,tenantId)).groupBy(labSessions.status),
+        ]);
+        return {findings,integrationSummary,labSummary};
+      }));
+    }
+    const findings=scoped.flatMap(s=>s.findings).sort((a,b)=>(b.createdAt?.getTime()??0)-(a.createdAt?.getTime()??0));
+    const integrationTotals=new Map<string,{targetSystem:string;status:string;total:number}>();
+    const labTotals=new Map<string,{status:string;total:number}>();
+    for(const s of scoped){
+      for(const item of s.integrationSummary){
+        const key=JSON.stringify([item.targetSystem,item.status]);
+        const old=integrationTotals.get(key);
+        integrationTotals.set(key,{...item,total:(old?.total??0)+item.total});
+      }
+      for(const item of s.labSummary){
+        const old=labTotals.get(item.status);
+        labTotals.set(item.status,{...item,total:(old?.total??0)+item.total});
+      }
+    }
+    const integrationSummary=[...integrationTotals.values()];
+    const labSummary=[...labTotals.values()];
 
     return apiSuccess(
       {
@@ -89,6 +120,7 @@ export async function POST(request: Request) {
     }
 
     return await withAtomicMutation(async db => {
+    await setTenantContext(db, session.tenantId);
 
     if (parsed.data.action === 'toggle_flag') {
       assertPermission(session, 'system:configure');
