@@ -3,6 +3,7 @@ import { recordAuditEvent } from '@/lib/security/audit';
 import { z } from 'zod';
 import { eq, desc, and, inArray, lte } from 'drizzle-orm';
 import { getDb } from '@/db/client';
+import { withTenantTransaction,setTenantContext } from '@/db/tenant-context';
 import { labTemplates, labSessions, students, enrollments } from '@/db/schema';
 import {
   apiError,
@@ -31,7 +32,7 @@ export async function GET(request: Request) {
     assertMfaIfPrivileged(session);
     assertPermission(session, 'cyberlab:view');
 
-    const db = getDb();
+    return await withTenantTransaction(getDb(),session.tenantId,async db=>{
     const templates = await db.select().from(labTemplates).where(eq(labTemplates.isActive, true));
     const operator = ['super_admin','lab_administrator','lab_instructor','lead_trainer','security_administrator'].includes(session.roleCode);
     const eligibleStudents = operator ? await db.select({ id: students.id, fullName: students.fullName, cohortId: enrollments.cohortId }).from(students).innerJoin(enrollments,eq(enrollments.studentId,students.id)).where(and(eq(students.tenantId, session.tenantId),eq(enrollments.tenantId,session.tenantId),eq(enrollments.status,'active'),eq(enrollments.paymentStatus,'paid'))) : [];
@@ -42,6 +43,7 @@ export async function GET(request: Request) {
     const safeSessions = sessions.map(({ ephemeralTokenHash: _h, ...rest }) => rest);
 
     return apiSuccess({ templates, sessions: safeSessions, eligibleStudents }, 200, corrId);
+    });
   } catch (err) {
     return apiError(err, corrId);
   }
@@ -78,6 +80,7 @@ export async function POST(request: Request) {
     }
 
     return await withAtomicMutation(async db => {
+    await setTenantContext(db,session.tenantId);
     if (parsed.data.action === 'expire_local_sessions') {
       assertPermission(session, 'cyberlab:shutdown');
       const expired = await db.update(labSessions).set({ status: 'expired', terminatedAt: new Date(), terminationReason: 'Local control-plane expiry' }).where(and(eq(labSessions.tenantId, session.tenantId), inArray(labSessions.status, ['reserved','active','provisioned']), lte(labSessions.expiresAt, new Date()))).returning();
