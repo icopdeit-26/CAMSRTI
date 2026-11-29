@@ -1,6 +1,8 @@
-import { open, realpath } from 'node:fs/promises';
+import { open, realpath, readdir, readFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {operatorDatabaseUrl} from './operator';
 import {sql} from 'drizzle-orm';
 import { createOperatorDatabase } from './operator';
 import { bootstrapProduction } from './production-bootstrap';
@@ -19,12 +21,26 @@ async function main(){
   if(!stat.isFile()||stat.size>16384||(stat.mode&0o077)!==0)throw new Error('Bootstrap file must be private (0600)');
   input=JSON.parse(await handle.readFile('utf8'));
  }finally{await handle.close();}
+ const staging=process.env.CAMS_DEPLOYMENT_STAGE==='staging';
+ if(staging){
+  const target=new URL(operatorDatabaseUrl()??'');
+  const expectedHost=process.env.CAMS_BOOTSTRAP_EXPECTED_HOST;
+  if(process.env.CAMS_HOSTING_PROFILE!=='hostinger-business'||!expectedHost||target.hostname!==expectedHost||target.username!=='cams_migrator'||target.hostname.includes('-pooler')||target.searchParams.get('sslmode')!=='verify-full')throw new Error('Explicit direct staging migrator identity and TLS required');
+ }
  const db=createOperatorDatabase();
  try{
   if(db.dialect!=='postgres')throw new Error('PostgreSQL required');
   const result=await db.db.execute(sql`SELECT current_database() AS name`);
   const rows=(Array.isArray(result)?result:(result as {rows?:unknown[]}).rows??[]) as {name:string}[];
   if(rows[0]?.name!==expected)throw new Error('Bootstrap database identity mismatch');
+  const ledger=await db.db.execute(sql`SELECT filename,checksum FROM public._rti_schema_migrations`);
+  const entries=(Array.isArray(ledger)?ledger:(ledger as {rows?:unknown[]}).rows??[]) as {filename:string;checksum:string|null}[];
+  const files=(await readdir(path.resolve(process.cwd(),'drizzle'))).filter(f=>f.endsWith('.sql'));
+  if(!files.length||entries.length!==files.length)throw new Error('Migration inventory mismatch');
+  for(const name of files){
+   const checksum=createHash('sha256').update(await readFile(path.resolve(process.cwd(),'drizzle',name))).digest('hex');
+   if(entries.find(e=>e.filename===name)?.checksum!==checksum)throw new Error('Migration checksum mismatch');
+  }
   await bootstrapProduction(db.db,input);
   console.log('Initial administrator provisioned. Remove the bootstrap input file securely.');
  }finally{await db.close();}

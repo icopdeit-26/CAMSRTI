@@ -54,6 +54,8 @@ jobs:
         run: |
           node --check scripts/compare-schema-candidate.mjs
           node --check scripts/hostinger-business-acceptance.mjs
+          node --check scripts/staging-tls-verify.mjs
+          node --check scripts/staging-prepare-admin.mjs
           node --test scripts/schema-type-normalization.test.mjs scripts/schema-foreign-key.test.mjs
 
       - name: Run ESLint

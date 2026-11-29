@@ -27,10 +27,15 @@ async function main(){
  const result=await login.json(),token=result.data?.token;
  assert.ok(typeof token==='string'&&token.length>0,'missing session token');
  const headers={Authorization:'Bearer '+token};
+ let readinessSummaryPlaceholder='NOT VERIFIED';
  try{
   const session=await req('/api/v1/auth/session',{headers});assert.equal(session.status,200,'authenticated session');
   const s=(await session.json()).data?.session;
   assert.ok(s?.roleCode==='super_admin'&&s?.isHeadquarters===true&&s?.mfaVerified===true,'verified HQ super admin required');
+  const business=await req('/api/v1/business-readiness',{headers});assert.equal(business.status,200,'business readiness');
+  const readiness=(await business.json()).data;
+  readinessSummaryPlaceholder=readiness.businessPrerequisitesReady?'PASS':'PENDING';
+  assert.ok(readiness.technicalReady&&readiness.administratorReady&&readiness.authenticatedMfa&&readiness.auditIntegrity,'administrator or audit prerequisites');
   const governance=await req('/api/v1/governance',{headers});assert.equal(governance.status,200,'governance');
   const g=(await governance.json()).data;assert.equal(g.auditChainIntegrity?.valid,true,'global audit chain integrity');
   assert.equal((await req('/api/v1/partners',{headers})).status,200,'partner workspace');
@@ -42,6 +47,6 @@ async function main(){
   const logout=await req('/api/v1/auth/logout',{method:'POST',headers});assert.equal(logout.status,200,'logout');
   assert.equal((await req('/api/v1/auth/session',{headers})).status,401,'revoked token');
  }
- console.log(JSON.stringify({commit:sha,https:'PASS',readiness:'PASS',mfa:'PASS',audit:'PASS',partner:'PASS',academic:'PASS',cyberlab:'PASS',integration:'PASS',financeSegregation:'PASS',revocation:'PASS',stakeholderUat:'NOT RUN'}));
+ console.log(JSON.stringify({commit:sha,https:'PASS',readiness:'PASS',mfa:'PASS',audit:'PASS',partner:'PASS',academic:'PASS',cyberlab:'PASS',integration:'PASS',financeSegregation:'PASS',revocation:'PASS',businessMasterData:readinessSummaryPlaceholder,stakeholderUat:'NOT RUN'}));
 }
 main().catch(()=>{console.error('Staging business acceptance failed. Inspect protected operator diagnostics; no credentials or response bodies printed.');process.exitCode=1;});

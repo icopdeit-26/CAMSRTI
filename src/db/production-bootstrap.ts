@@ -5,6 +5,7 @@ import { ROLE_DEFINITIONS, PERMISSION_DEFINITIONS, rolePermMap } from './rbac-ca
 import { hashPassword, verifyTotpCode } from '../lib/security/auth';
 import { externalIntegrationFlags } from '../lib/security/integration-gates';
 import { recordAuditEvent } from '../lib/security/audit';
+import { setTenantContext } from './tenant-context';
 export interface BootstrapInput {email:string;fullName:string;legalName:string;password:string;mfaSecret:string;mfaCode:string}
 export async function bootstrapProduction(db:AppDatabase,input:BootstrapInput){
  const email=input.email.trim().toLowerCase();
@@ -19,6 +20,7 @@ export async function bootstrapProduction(db:AppDatabase,input:BootstrapInput){
   }
   const [org]=await tx.insert(organizations).values({code:'RTI-HQ',name:'RTI Institute Headquarters',legalName:input.legalName,orgType:'headquarters'}).returning();
   const [tenant]=await tx.insert(tenants).values({organizationId:org!.id,slug:'rti-hq',name:'RTI Institute National HQ',isHeadquarters:true}).returning();
+  await setTenantContext(tx,tenant!.id);
   const roleList=await tx.insert(roles).values(ROLE_DEFINITIONS.map(r=>({code:r.code,name:r.name,portalKey:r.portalKey,isPrivileged:r.isPrivileged,canApproveFinance:r.canApproveFinance,approvalAuthorityLimit:r.limit}))).returning();
   const permList=await tx.insert(permissions).values(PERMISSION_DEFINITIONS.map(p=>({code:p.code,moduleCode:p.moduleCode,action:p.action}))).returning();
   for(const [code,grants] of Object.entries(rolePermMap)){

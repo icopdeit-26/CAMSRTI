@@ -121,6 +121,13 @@ try{
  await until(()=>evaluate("location.pathname.startsWith('/portal')"),'Authenticated portal navigation failed');
  const session=await evaluate("fetch('/api/v1/auth/session').then(async r=>({status:r.status,body:await r.json()}))");
  assert.equal(session.status,200);assert.equal(session.body.data.session.roleCode,'super_admin');assert.equal(session.body.data.session.mfaVerified,true);
+ assert.equal(await fetch(base+'/api/v1/business-readiness').then(r=>r.status),401);
+ const readiness=await evaluate("fetch('/api/v1/business-readiness').then(async r=>({status:r.status,body:await r.json()}))");
+ assert.equal(readiness.status,200,'authenticated readiness');
+ assert.equal(readiness.body.data.administratorReady,true);
+ assert.equal(readiness.body.data.authenticatedMfa,true);
+ assert.equal(readiness.body.data.productionCertification,'NOT_CERTIFIED');
+ assert.equal(readiness.body.data.businessPrerequisitesReady,false,'missing cohort must not claim business ready');
  const governance=await evaluate("fetch('/api/v1/governance').then(async r=>({status:r.status,body:await r.json()}))");
  assert.equal(governance.status,200,'dedicated audit reader governance route');
  assert.equal(governance.body.data.auditChainIntegrity.valid,true);
