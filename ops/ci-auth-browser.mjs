@@ -44,6 +44,20 @@ try{
   await pool.query("INSERT INTO journal_lines(journal_entry_id,account_code,debit_amount,credit_amount) VALUES ($1,'CI',1,0),($1,'CI',0,1)",[journal.id]);
   credential.push({mail,pw,mfa,tenant,journal:journal.id});
  }
+ // Synthetic academic reviewers and alumni, with active tenant policies on graduation tables.
+ const academicRole=(await pool.query("SELECT id FROM roles WHERE code='national_academic_manager'")).rows[0];
+ const academicCredentials=[];
+ for(const [name,tenant] of [['hq-academic',hq.id],['local-academic',regional.id]]){
+  const mail=name+'@example.invalid',pw=randomBytes(24).toString('hex'),mfa=generateTotpSecret(mail).secret;
+  const user=(await pool.query("INSERT INTO users(email,full_name,password_hash,mfa_enabled,mfa_secret,default_tenant_id) VALUES ($1,$2,$3,true,$4,$5) RETURNING id",[mail,name,await hashPassword(pw),mfa,tenant])).rows[0];
+  await pool.query("INSERT INTO tenant_memberships(user_id,tenant_id,role_id) VALUES ($1,$2,$3)",[user.id,tenant,academicRole.id]);
+  const student=(await pool.query("INSERT INTO students(tenant_id,student_number,full_name,email) VALUES ($1,$2,$3,$4) RETURNING id",[tenant,'CI-'+name,name,'student-'+mail])).rows[0];
+  await pool.query("INSERT INTO alumni_profiles(tenant_id,student_id,graduation_year) VALUES ($1,$2,'2026')",[tenant,student.id]);
+  academicCredentials.push({mail,pw,mfa,tenant});
+ }
+ for(const table of ['students','graduation_records','certificates','alumni_profiles','competency_passports','enrollments']){
+  await pool.query("ALTER TABLE "+table+" ENABLE ROW LEVEL SECURITY; ALTER TABLE "+table+" FORCE ROW LEVEL SECURITY; CREATE POLICY cams_academic_scope ON "+table+" USING (tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid) WITH CHECK (tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid)");
+ }
  await pool.query(await readFile('ops/rls-journal-child-candidate.sql','utf8'));
  await pool.query("ALTER TABLE user_sessions ENABLE ROW LEVEL SECURITY; ALTER TABLE user_sessions FORCE ROW LEVEL SECURITY; CREATE POLICY cams_session_scope ON user_sessions USING (tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid) WITH CHECK (tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid)");
  const child=await pool.connect();
@@ -72,7 +86,7 @@ try{
  ws=new WebSocket(target.webSocketDebuggerUrl);
  await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});
  let seq=0;const pending=new Map();
- ws.addEventListener('message',event=>{const m=JSON.parse(String(event.data));if(m.id&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(new Error('CDP command failed')):p.resolve(m.result);}});
+ ws.addEventListener('message',event=>{const m=JSON.parse(String(event.data));if(m.id&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);if(m.error){p.reject(new Error('CDP command failed'));}else{p.resolve(m.result);}}});
  const call=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
  const evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw new Error('Browser evaluation failed');return r.result.value;};
  const fill=async(selector,value)=>{await evaluate('document.querySelector('+JSON.stringify(selector)+').focus()');await call('Input.insertText',{text:value});};
@@ -110,6 +124,20 @@ try{
   if(i===1){assert.ok(data.journals.every(j=>j.tenantId===c.tenant));assert.ok(data.journalLines.every(l=>l.journalEntryId===c.journal));}
  }
  console.log('PASS authenticated HQ and regional finance route with journal child and session RLS enabled');
+ for(const [i,c] of academicCredentials.entries()){
+  const response=await fetch(base+'/api/v1/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:c.mail,password:c.pw,totpCode:generateCurrentTotpCode(c.mfa)})});
+  assert.equal(response.status,200,'academic fixture login');
+  const token=(await response.json()).data.token;
+  const headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
+  const result=await fetch(base+'/api/v1/graduation',{headers});
+  assert.equal(result.status,200,'authenticated graduation route');
+  const data=(await result.json()).data;
+  assert.equal(data.alumni.length,i===0?2:1,'HQ consolidation or regional isolation');
+  if(i===1)assert.ok(data.alumni.every(a=>a.tenantId===c.tenant));
+  const missing=await fetch(base+'/api/v1/graduation',{method:'POST',headers,body:JSON.stringify({enrollmentId:'00000000-0000-4000-8000-000000000001'})});
+  assert.equal(missing.status,404,'unknown enrollment must not be issued');
+ }
+ console.log('PASS authenticated HQ and regional graduation with active RLS, missing enrollment denial');
  const persisted=await pool.query("SELECT count(*)::int AS n FROM user_sessions WHERE revoked_at IS NOT NULL");assert.equal(persisted.rows[0].n,1);
  console.log('PASS isolated Chromium login form, MFA required, invalid MFA denial, valid TOTP, authorized portal, secure cookie, logout and persisted revocation');
 }finally{
