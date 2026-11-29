@@ -17,6 +17,17 @@ export async function GET() {
       const checks = (Array.isArray(privilege) ? privilege : (privilege as {rows?: unknown[]}).rows ?? []) as {unsafe:boolean}[];
       if (checks.length !== 1 || checks[0]?.unsafe !== false) throw new Error('Runtime database privilege separation required');
       if (!/^[a-f0-9]{40}$/.test(process.env.NEXT_PUBLIC_CAMS_BUILD_SHA ?? '')) throw new Error('Deployment commit unknown');
+      // The core business-test staging baseline has narrower coverage than production.
+      // Never report staging ready on the previously empty/unsecured schema.
+      if(process.env.CAMS_DEPLOYMENT_STAGE==='staging'){
+        const core=await container.db.execute(sql`SELECT count(*)::int AS enforced FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname IN ('students','graduation_records','certificates','alumni_profiles','competency_passports','enrollments','tenant_memberships','user_sessions','audit_events','journal_entries','journal_lines') AND c.relrowsecurity AND c.relforcerowsecurity AND EXISTS(SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid)`);
+        const coreRows=(Array.isArray(core)?core:(core as {rows?:unknown[]}).rows??[]) as {enforced:number}[];
+        if(coreRows[0]?.enforced!==11)throw new Error('Core staging RLS incomplete');
+        const gateway=await container.db.execute(sql`SELECT to_regprocedure('cams_audit_private.chain_head()') IS NOT NULL AND to_regprocedure('cams_audit_private.append_event(jsonb)') IS NOT NULL AND NOT has_table_privilege(current_user,'public.audit_events','INSERT,UPDATE,DELETE,TRUNCATE') AND has_function_privilege(current_user,'cams_audit_private.chain_head()','EXECUTE') AND has_function_privilege(current_user,'cams_audit_private.append_event(jsonb)','EXECUTE') AS safe`);
+        const gatewayRows=(Array.isArray(gateway)?gateway:(gateway as {rows?:unknown[]}).rows??[]) as {safe:boolean}[];
+        if(gatewayRows[0]?.safe!==true)throw new Error('Core staging audit gateway incomplete');
+        await verifyAuditReaderConnection();
+      }
       // Production readiness must not be green with zero/partial direct tenant RLS.
       // This is a necessary catalog check, not a substitute for route or policy certification.
       if((process.env.CAMS_DEPLOYMENT_STAGE??'production')==='production'){
