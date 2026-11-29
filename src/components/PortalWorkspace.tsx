@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { ContentDraftStudio } from './ContentDraftStudio';
 import { LearningActivityWorkspace } from './LearningActivityWorkspace';
 import { LearningResourcesWorkspace } from './LearningResourcesWorkspace';
@@ -21,6 +21,7 @@ interface PortalWorkspaceProps {
 }
 
 export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
+  const pendingAction = useRef(false);
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<Record<string, unknown>>({});
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
@@ -67,11 +68,13 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       const res = await fetch(getEndpoint(portalKey));
       const json = await res.json();
       if (!res.ok || !json.ok) {
+        setData({});
         setFeedback({ type: 'err', msg: json.error?.message ?? 'Failed to load portal data.' });
       } else {
         setData(json.data ?? {});
       }
     } catch {
+      setData({});
       setFeedback({ type: 'err', msg: 'Network error fetching portal data.' });
     } finally {
       setLoading(false);
@@ -85,6 +88,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       .then(({ ok, json }) => {
         if (!active) return;
         if (!ok || !json.ok) {
+          setData({});
           setFeedback({ type: 'err', msg: json.error?.message ?? 'Failed to load portal data.' });
         } else {
           setData(json.data ?? {});
@@ -93,6 +97,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       })
       .catch(() => {
         if (!active) return;
+        setData({});
         setFeedback({ type: 'err', msg: 'Network error fetching portal data.' });
         setLoading(false);
       });
@@ -102,6 +107,8 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
   }, [getEndpoint, portalKey]);
 
   async function postAction(url: string, body: Record<string, unknown>, onSuccess?: (d: unknown) => void) {
+    if (pendingAction.current) return;
+    pendingAction.current = true;
     setFeedback(null);
     try {
       const res = await fetch(url, {
@@ -119,6 +126,8 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       }
     } catch {
       setFeedback({ type: 'err', msg: 'Network error executing operation.' });
+    } finally {
+      pendingAction.current = false;
     }
   }
 
@@ -138,6 +147,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
     <div className="space-y-6 max-w-7xl">
       {feedback && (
         <div
+          role={feedback.type === 'err' ? 'alert' : 'status'}
           className={`rounded-xl p-4 text-sm flex items-center gap-3 border ${
             feedback.type === 'ok'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
@@ -177,7 +187,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
               <p className="text-xs text-slate-600 mt-1">
                 Advisory insights only — autonomous financial or graduation approvals are blocked by policy.
               </p>
-              <button
+              {session.permissions.includes('ai:advisory') && session.isHeadquarters && session.mfaVerified && <button
                 type="button"
                 onClick={() =>
                   void postAction(
@@ -188,8 +198,8 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
                 }
                 className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#7047EB] text-white text-xs font-semibold"
               >
-                <Cpu className="h-4 w-4" /> Run Student Risk Advisory
-              </button>
+                <Cpu className="h-4 w-4" /> Run sample Student Risk Advisory
+              </button>}
               {aiAdvisory && (
                 <div className="mt-4 rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs space-y-1">
                   <div className="font-bold text-[#2B124C]">{String(aiAdvisory.module)}</div>
@@ -598,6 +608,8 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             columns={['flagKey', 'name', 'moduleCode', 'isEnabled']}
             rows={(data.featureFlags as Array<Record<string, unknown>>) ?? []}
           />
+          <DataTable title="Integration status summary" columns={['targetSystem','status','total']} rows={(data.integrationSummary as Array<Record<string, unknown>>) ?? []} />
+          <DataTable title="Local lab status summary" columns={['status','total']} rows={(data.labSummary as Array<Record<string, unknown>>) ?? []} />
           <DataTable
             title="Recent Audit Trail Events"
             columns={['sequenceNumber', 'action', 'entityType', 'actorRole', 'eventHash']}

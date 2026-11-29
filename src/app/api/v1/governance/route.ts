@@ -1,9 +1,9 @@
 import { canToggleFeature } from '@/lib/security/integration-gates';
 import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
-import { eq, desc } from 'drizzle-orm';
+import { eq, desc, count } from 'drizzle-orm';
 import { getDb } from '@/db/client';
-import { auditEvents, featureFlags, qualityFindings, roles } from '@/db/schema';
+import { auditEvents, featureFlags, qualityFindings, roles, integrationOutbox, labSessions } from '@/db/schema';
 import {
   apiError,
   apiSuccess,
@@ -31,12 +31,14 @@ export async function GET(request: Request) {
     if (!session.isHeadquarters || !session.mfaVerified) throw new DomainValidationError('Verified headquarters session required.', 'GOVERNANCE_SCOPE_DENIED',403);
 
     const db = getDb();
-    const [audits, chainStatus, flags, findings, roleList] = await Promise.all([
+    const [audits, chainStatus, flags, findings, roleList, integrationSummary, labSummary] = await Promise.all([
       db.select().from(auditEvents).orderBy(desc(auditEvents.sequenceNumber)).limit(50),
       verifyAuditChain(db),
       db.select().from(featureFlags),
       db.select().from(qualityFindings).orderBy(desc(qualityFindings.createdAt)),
       db.select().from(roles),
+      db.select({ targetSystem: integrationOutbox.targetSystem, status: integrationOutbox.status, total: count() }).from(integrationOutbox).groupBy(integrationOutbox.targetSystem, integrationOutbox.status),
+      db.select({ status: labSessions.status, total: count() }).from(labSessions).groupBy(labSessions.status),
     ]);
 
     return apiSuccess(
@@ -46,6 +48,9 @@ export async function GET(request: Request) {
         featureFlags: flags,
         qualityFindings: findings,
         roles: roleList,
+        integrationSummary,
+        labSummary,
+        sampledAt: new Date().toISOString(),
       },
       200,
       corrId
