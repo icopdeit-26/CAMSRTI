@@ -31,9 +31,16 @@
       "source": "3e857a33a73ac586620bf5a52588aa8ee2aec63b",
       "targetBeforeIncrement": "fb8f4d31511626ed82e1d4e291e11fab6f064823",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
       "note": "Retain target build-only environment placeholders; source runtime layers preserved.",
-      "targetAtReview": "fb8f4d31511626ed82e1d4e291e11fab6f064823"
+      "targetAtReview": "fb8f4d31511626ed82e1d4e291e11fab6f064823",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Source build retained with explicit non-production build placeholders; migration verifier packaged. Baseline Docker runtime PASS.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "26fcdd34d59b0f4992b8e967b80a39435e690041",
+        "sourceBlob": "3e857a33a73ac586620bf5a52588aa8ee2aec63b"
+      }
     },
     {
       "path": "docker-compose.yml",
@@ -543,9 +550,16 @@
       "source": "2dc7a4e51261c01b8c0ae94a36c2baf25aa43ee0",
       "targetBeforeIncrement": "23d60b6245041ba9bc579a4e2cb3463c97217e14",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
       "note": "Retain target localhost restriction; native install/upgrade/concurrent replay/rollback/checksum test added in 293afa6; execution pending.",
-      "targetAtReview": "23d60b6245041ba9bc579a4e2cb3463c97217e14"
+      "targetAtReview": "23d60b6245041ba9bc579a4e2cb3463c97217e14",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Source clean bootstrap retained; target localhost isolation, concurrent install/upgrade/replay/rollback/checksum/legacy rejection and 13 disabled flags. Baseline native RLS candidate PASS.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "0518833c1a4727960bb15425a52b9b35acd0ec33",
+        "sourceBlob": "2dc7a4e51261c01b8c0ae94a36c2baf25aa43ee0"
+      }
     },
     {
       "path": "ops/render-transcript.py",
@@ -583,9 +597,16 @@
       "source": "5aae5a52d0a5341ea3cf742784c408cfa7e0cd30",
       "targetBeforeIncrement": "c0e15d6465a28a32f6f14de7a0af772e891f9208",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
       "note": "Retain target: source prebuild plus bootstrap/MFA/certification scripts.",
-      "targetAtReview": "c0e15d6465a28a32f6f14de7a0af772e891f9208"
+      "targetAtReview": "c0e15d6465a28a32f6f14de7a0af772e891f9208",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Dependencies unchanged between source and target; target retains prebuild and adds guarded manifest, production bootstrap and MFA scripts. Historical db:generate remains blocked.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "6805c795f191b05f0ea84928ab66318724b7308e",
+        "sourceBlob": "5aae5a52d0a5341ea3cf742784c408cfa7e0cd30"
+      }
     },
     {
       "path": "src/app/api/ready/route.ts",
@@ -604,9 +625,16 @@
       "source": "f291828e3c522284c0a483862d18a28d7fad3f42",
       "targetBeforeIncrement": "d8fde8c62b1299a43d198d4b4b571bffc0f2c3dc",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
       "note": "Retain target authorized membership selection and MFA for finance approvers.",
-      "targetAtReview": "d8fde8c62b1299a43d198d4b4b571bffc0f2c3dc"
+      "targetAtReview": "d8fde8c62b1299a43d198d4b4b571bffc0f2c3dc",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Preserves password/TOTP, adds active tenant and explicit role selection, membership no-store response and finance-approver MFA. Authenticated browser test still required.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "d8fde8c62b1299a43d198d4b4b571bffc0f2c3dc",
+        "sourceBlob": "f291828e3c522284c0a483862d18a28d7fad3f42"
+      }
     },
     {
       "path": "src/app/api/v1/cyberlab/sessions/route.ts",
@@ -614,9 +642,16 @@
       "source": "14a5760dd4995a73c77011f1f59393e856cac8c7",
       "targetBeforeIncrement": "7bbd74602f4445a33cc60850d82c8b5a15c10f1b",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
       "note": "Retain target paid enrollment gate and transaction/audit; full semantic review still open.",
-      "targetAtReview": "7bbd74602f4445a33cc60850d82c8b5a15c10f1b"
+      "targetAtReview": "7bbd74602f4445a33cc60850d82c8b5a15c10f1b",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Source local expiry and shutdown retained; target additionally requires paid active cohort, audit and explicit false remote verification. Service transaction/entitlement hardening in 5cecba2.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "7bbd74602f4445a33cc60850d82c8b5a15c10f1b",
+        "sourceBlob": "14a5760dd4995a73c77011f1f59393e856cac8c7"
+      }
     },
     {
       "path": "src/app/api/v1/finance/route.ts",
@@ -646,9 +681,16 @@
       "source": "f031e13d77ae5508f10031b4b6945ee7b73a2528",
       "targetBeforeIncrement": "0d500311569a18ae9bf0945384e4933747507d36",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
       "note": "Target verified employer and self-service role scoping; remaining parity review.",
-      "targetAtReview": "0d500311569a18ae9bf0945384e4933747507d36"
+      "targetAtReview": "0d500311569a18ae9bf0945384e4933747507d36",
+      "latestTechnicalReview": {
+        "decision": "PORT_WITH_STRICTER_CONTROL",
+        "reason": "Retains self-service student scoping and verified employer vacancies, restores career:view explicit permission from source; staff graduation authorization retained. Certificate transaction guard added.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "6f18bc6af4845fbcce6c390c02c957aaa00c84cc",
+        "sourceBlob": "f031e13d77ae5508f10031b4b6945ee7b73a2528"
+      }
     },
     {
       "path": "src/app/api/v1/learning/activities/route.ts",
@@ -656,9 +698,16 @@
       "source": "7b83ecf20eba3a1fc94d2bcbf1e0c57010bca2c0",
       "targetBeforeIncrement": "2ea9744b23d4ce887167f175d7e6491887312baf",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
       "note": "Retain target paid active enrollment restriction.",
-      "targetAtReview": "2ea9744b23d4ce887167f175d7e6491887312baf"
+      "targetAtReview": "2ea9744b23d4ce887167f175d7e6491887312baf",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Exact relevant delta: paid enrollment predicate added; source activity workflow and question redaction retained. Full authenticated workflow acceptance remains outside file review.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "2ea9744b23d4ce887167f175d7e6491887312baf",
+        "sourceBlob": "7b83ecf20eba3a1fc94d2bcbf1e0c57010bca2c0"
+      }
     },
     {
       "path": "src/app/api/v1/learning/analytics/route.ts",
@@ -676,9 +725,16 @@
       "source": "4cb61635334b18f6f0890ad794d0e7640fabb62d",
       "targetBeforeIncrement": "16f783b1d7913f3604c634d2f2f6d8bdfb194a76",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
       "note": "Retain target version/publication metadata.",
-      "targetAtReview": "16f783b1d7913f3604c634d2f2f6d8bdfb194a76"
+      "targetAtReview": "16f783b1d7913f3604c634d2f2f6d8bdfb194a76",
+      "latestTechnicalReview": {
+        "decision": "PORT_WITH_STRICTER_CONTROL",
+        "reason": "Target publishes curriculum version and published actor/timestamp; source independent publisher and single SQL CTE retained. Added atomic mutation and audit for create/publish.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "8ce4e9610b20c166f9b4a6d7add23a1950b03ed5",
+        "sourceBlob": "4cb61635334b18f6f0890ad794d0e7640fabb62d"
+      }
     },
     {
       "path": "src/app/api/v1/learning/media/route.ts",
@@ -716,9 +772,16 @@
       "source": "810a30a3511fe23fd439f81870d958e711ffb607",
       "targetBeforeIncrement": "eb18bf5681cc381a970f394139e9041a7c97be09",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
       "note": "Target version and paid enrollment controls; remaining release/progress/assessment parity review.",
-      "targetAtReview": "eb18bf5681cc381a970f394139e9041a7c97be09"
+      "targetAtReview": "eb18bf5681cc381a970f394139e9041a7c97be09",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Target narrows reads to paid active/completed cohorts and published version-compatible modules, keeps cohort release binding and scoped assessment results; POST requires active paid enrollment, evidence-only type and prerequisites, atomic audit. Historical source active-only read superseded by target completed read access; browser policy approval pending.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "eb18bf5681cc381a970f394139e9041a7c97be09",
+        "sourceBlob": "810a30a3511fe23fd439f81870d958e711ffb607"
+      }
     },
     {
       "path": "src/app/api/v1/learning/transcripts/pdf/route.ts",
@@ -777,9 +840,16 @@
       "source": "85692a4d1a4deeebbb7e413c4cc5a37af59503ba",
       "targetBeforeIncrement": "79435ee2f156156f2bf72d469eef79103f1e9ec5",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
       "note": "Retain target membership picker and reset on identity change.",
-      "targetAtReview": "79435ee2f156156f2bf72d469eef79103f1e9ec5"
+      "targetAtReview": "79435ee2f156156f2bf72d469eef79103f1e9ec5",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Source login flow retained; target adds membership selector and clears membership/TOTP on identity change. Browser UAT still required.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "79435ee2f156156f2bf72d469eef79103f1e9ec5",
+        "sourceBlob": "85692a4d1a4deeebbb7e413c4cc5a37af59503ba"
+      }
     },
     {
       "path": "src/components/ApprovalWorkspace.tsx",
@@ -901,9 +971,16 @@
       "source": "0592d2b02f423e070457c8bd6a6411e887cce3f4",
       "targetBeforeIncrement": "6d355534a658672ca28264d929b1f15e391e6718",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
       "note": "Line-set comparison found no unique nonblank lines; ordering/semantic review pending.",
-      "targetAtReview": "6d355534a658672ca28264d929b1f15e391e6718"
+      "targetAtReview": "6d355534a658672ca28264d929b1f15e391e6718",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET_ORDER_ONLY",
+        "reason": "Sorted normalized line multisets identical (154 nonblank lines each); reviewed first diff AI permission ordering; role grants unchanged in visible differences. Independent reviewer to confirm.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "6d355534a658672ca28264d929b1f15e391e6718",
+        "sourceBlob": "0592d2b02f423e070457c8bd6a6411e887cce3f4"
+      }
     },
     {
       "path": "src/db/schema/learning-lab.ts",
@@ -911,9 +988,16 @@
       "source": "a7a59ab71054ba235a7c6b9543f27e3272495748",
       "targetBeforeIncrement": "ffb6355f46865e134e2c2a7ad34f573ff5e385af",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
       "note": "Retain target publication metadata and submissions; source unique scope index retained.",
-      "targetAtReview": "ffb6355f46865e134e2c2a7ad34f573ff5e385af"
+      "targetAtReview": "ffb6355f46865e134e2c2a7ad34f573ff5e385af",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Source unique progress scope preserved; target adds curriculum publication columns and assessment submissions. Physical schema candidate 71 declared tables, no missing declared columns at prior HEAD; deeper metadata comparison pending.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "ffb6355f46865e134e2c2a7ad34f573ff5e385af",
+        "sourceBlob": "a7a59ab71054ba235a7c6b9543f27e3272495748"
+      }
     },
     {
       "path": "src/db/schema/trainer.ts",
@@ -931,9 +1015,16 @@
       "source": "8558082b67c8a2b3733f73c37381491e0d0a63cf",
       "targetBeforeIncrement": "9da0019b1840f6db7758ec877d2cab99b8952a8b",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
       "note": "Retain target AI flag OFF.",
-      "targetAtReview": "9da0019b1840f6db7758ec877d2cab99b8952a8b"
+      "targetAtReview": "9da0019b1840f6db7758ec877d2cab99b8952a8b",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Target exports catalog and defaults AI flag OFF vs source ON; no rollback to enabled flag. Production demo seed guard preserved.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "9da0019b1840f6db7758ec877d2cab99b8952a8b",
+        "sourceBlob": "8558082b67c8a2b3733f73c37381491e0d0a63cf"
+      }
     },
     {
       "path": "src/db/tenant-context.ts",
@@ -962,9 +1053,16 @@
       "source": "42e045f9d0d06025d1e9d732e23b443c213bf0c8",
       "targetBeforeIncrement": "42aea34836bd1e6f453ffaf451654c91090c8e82",
       "classification": "DIVERGENT",
-      "disposition": "PORT_OR_CONTROL_CHANGE_PENDING_CI_AND_REVIEW",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
       "note": "Target preserves money precision/idempotency and adds active COA/cost center mapping; direct caller atomicity review open. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
-      "targetAtReview": "87a567d18b2e5c423f6f547fd1808ef5ce253dcf"
+      "targetAtReview": "87a567d18b2e5c423f6f547fd1808ef5ce253dcf",
+      "latestTechnicalReview": {
+        "decision": "PORT_WITH_STRICTER_CONTROL",
+        "reason": "Source direct financial transaction boundary superseded by shared lock, target COA/cost center validation and scoped paid enrollment preserved. Added lab/graduation transactions, lab tenant/entitlement/duration checks and duplicate certificate guard; external provider and full capstone policy remain separate gates.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "98d2bf2a08123aaaccb49f2863c05a3d4cf7f657",
+        "sourceBlob": "42e045f9d0d06025d1e9d732e23b443c213bf0c8"
+      }
     },
     {
       "path": "src/engines/trainer-service.ts",
@@ -983,9 +1081,16 @@
       "source": "ae64b76adaf9abb9ad758f904945cc155beaa9c5",
       "targetBeforeIncrement": "2b1c64350cb2a336b50ea04125123a1e23014189",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
       "note": "Retain target DB session MFA equality and finance approver verification.",
-      "targetAtReview": "2b1c64350cb2a336b50ea04125123a1e23014189"
+      "targetAtReview": "2b1c64350cb2a336b50ea04125123a1e23014189",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Source active-session and MFA check retained; target additionally validates persisted session MFA equality and requires finance-approver MFA.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "2b1c64350cb2a336b50ea04125123a1e23014189",
+        "sourceBlob": "ae64b76adaf9abb9ad758f904945cc155beaa9c5"
+      }
     },
     {
       "path": "src/lib/learning/activity.ts",
@@ -1043,9 +1148,16 @@
       "source": "033c7c3e41aa05c45b1b56e7ce53021cc0b2f5c2",
       "targetBeforeIncrement": "43b7830e7f233cbedeeb58076c0db389e27eb83a",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
       "note": "Retain target paid enrollment restriction.",
-      "targetAtReview": "43b7830e7f233cbedeeb58076c0db389e27eb83a"
+      "targetAtReview": "43b7830e7f233cbedeeb58076c0db389e27eb83a",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Source cohort and student scope retained; target adds paid enrollment filter. No expansion of tenant access.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "43b7830e7f233cbedeeb58076c0db389e27eb83a",
+        "sourceBlob": "033c7c3e41aa05c45b1b56e7ce53021cc0b2f5c2"
+      }
     },
     {
       "path": "src/lib/learning/transcript.ts",
@@ -1083,9 +1195,16 @@
       "source": "e1cc708a01e3725a0ecbe53140c2cf02b0386e48",
       "targetBeforeIncrement": "b39bda91be459996e4554ad16c283842db02c598",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
       "note": "Retain target scheduler feature gate.",
-      "targetAtReview": "b39bda91be459996e4554ad16c283842db02c598"
+      "targetAtReview": "b39bda91be459996e4554ad16c283842db02c598",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Source blocked external integration flags preserved; target additionally gates RTICORE retry scheduler.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "b39bda91be459996e4554ad16c283842db02c598",
+        "sourceBlob": "e1cc708a01e3725a0ecbe53140c2cf02b0386e48"
+      }
     },
     {
       "path": "src/lib/security/rbac.ts",
@@ -1203,9 +1322,16 @@
       "source": "6b45747fdf891fc330ba4f800f457186a5c4b673",
       "targetBeforeIncrement": "3c63e3b0bd1b5a8d67df4b9c8cfa41cf7dd8c9fb",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
       "note": "Retain target 13 feature flags; all disabled.",
-      "targetAtReview": "3c63e3b0bd1b5a8d67df4b9c8cfa41cf7dd8c9fb"
+      "targetAtReview": "3c63e3b0bd1b5a8d67df4b9c8cfa41cf7dd8c9fb",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Target expects 13 flags all disabled vs source 12; previous HEAD bootstrap and native certification PASS. No production bootstrap executed.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "3c63e3b0bd1b5a8d67df4b9c8cfa41cf7dd8c9fb",
+        "sourceBlob": "6b45747fdf891fc330ba4f800f457186a5c4b673"
+      }
     },
     {
       "path": "tests/security-rbac-isolation.test.ts",
@@ -1321,7 +1447,8 @@
       "sourceParity": "IDENTICAL"
     }
   ],
-  "metadata": "Candidate baseline snapshot generated in isolated CI output and compared against migrated disposable PostgreSQL columns. Historical Drizzle metadata not overwritten; types/constraints/indexes and Hostinger historical ledger still need evidence.",
+  "metadata": "Prior exact HEAD 1db6a73: candidate 71 ORM tables, 75 physical tables, no missing declared columns, 15 SQL-only columns across four tables. Current increment adds physical catalog and type/nullability/index/FK name diagnostics; no replacement of historical metadata. Live ledger not verified.",
   "release": "HOLD",
-  "latestReviewedTarget": "636937b680514d196ff33cee07dc2adda20fa406"
+  "latestReviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+  "reviewLimitations": "Technical developer source-to-target review; not independent approval. Historical document review, broader UAT and production acceptance remain open."
 }

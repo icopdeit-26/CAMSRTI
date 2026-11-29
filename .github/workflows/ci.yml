@@ -97,6 +97,7 @@ jobs:
             ci-evidence/*.log
             ci-evidence/schema-candidate/**
             ci-evidence/schema-reconciliation.json
+            ci-evidence/schema-physical-catalog.json
           if-no-files-found: warn
           retention-days: 7
 
