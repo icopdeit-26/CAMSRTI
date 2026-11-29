@@ -19,3 +19,13 @@ export async function submitTrainerTimesheet(db: AppDatabase, p: {tenantId:strin
   await recordAuditEvent(db,{tenantId:p.tenantId,actorUserId:p.userId,actorRole:p.role,action:'trainer.timesheet.submitted',entityType:'trainer_timesheet',entityId:created?.id,payload:{assignmentId:assignment.id}});
   return created;
 }
+
+export async function rejectTrainerTimesheet(db:AppDatabase,p:{tenantId:string;timesheetId:string;userId:string;role:string}) {
+ const [sheet]=await db.select().from(trainerTimesheets).where(and(eq(trainerTimesheets.id,p.timesheetId),eq(trainerTimesheets.tenantId,p.tenantId)));
+ if(!sheet||sheet.status!=='submitted'||!sheet.submittedBy)throw new DomainValidationError('Persisted submitted timesheet required.','TIMESHEET_NOT_REVIEWABLE',409);
+ if(sheet.submittedBy===p.userId)throw new DomainValidationError('Independent checker required.','SELF_APPROVAL_BLOCKED',403);
+ const [updated]=await db.update(trainerTimesheets).set({status:'rejected',verifiedBy:p.userId,verifiedAt:new Date()}).where(and(eq(trainerTimesheets.id,sheet.id),eq(trainerTimesheets.tenantId,p.tenantId),eq(trainerTimesheets.status,'submitted'))).returning();
+ if(!updated)throw new DomainValidationError('Timesheet changed.','TIMESHEET_NOT_REVIEWABLE',409);
+ await recordAuditEvent(db,{tenantId:p.tenantId,actorUserId:p.userId,actorRole:p.role,action:'trainer.timesheet.rejected',entityType:'trainer_timesheet',entityId:sheet.id,payload:{assignmentId:sheet.assignmentId}});
+ return updated;
+}

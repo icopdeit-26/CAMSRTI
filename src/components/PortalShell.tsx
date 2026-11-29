@@ -4,8 +4,12 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LogOut, Shield, Building2, Layers } from 'lucide-react';
+import { modulesForPortal } from '@/config/module-registry';
 import { ENTERPRISE_PORTALS } from '@/config/portals';
 import type { SessionPayload } from '@/lib/security/auth';
+
+// Only expose anchors mounted by the consolidated workspace. Other registry entries remain inactive.
+const LIVE_ANCHORS = new Set(["lead-pipeline","admissions","enrollments","program-catalog","cohorts","class-schedule","faculty-directory","credits-ledger","fee-calculations","invoices","journals","finance-outbox","certificates","vacancies","feature-flags","audit-events","partner-registration","lead-registration","team-pool","pricing-simulation","executive","learning-modules","assessment-results","lab-templates","lab-sessions","timesheets","refunds"]);
 
 interface PortalShellProps {
   session: SessionPayload;
@@ -15,6 +19,7 @@ interface PortalShellProps {
 
 export function PortalShell({ session, activePortalKey, children }: PortalShellProps) {
   const router = useRouter();
+  const [query,setQuery]=useState('');
   const [mobileOpen,setMobileOpen]=useState(false);
   const [logoutError,setLogoutError]=useState('');
 
@@ -62,6 +67,7 @@ export function PortalShell({ session, activePortalKey, children }: PortalShellP
             <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
               Authorized Portals ({allowedPortals.length})
             </div>
+            <label className="block text-xs p-2">Find module or submenu<input value={query} onChange={e=>setQuery(e.target.value)} className="block w-full mt-1 rounded border border-white/30 bg-white/10 px-2 py-2" placeholder="Search navigation"/></label>
             {allowedPortals.map((portal) => {
               const isActive = portal.key === activePortalKey;
               return (
@@ -82,6 +88,7 @@ export function PortalShell({ session, activePortalKey, children }: PortalShellP
                     <span>{portal.modules.join(', ')}</span>
                   </div>
                 </Link>
+                {modulesForPortal(portal,session,query).map(m=>({...m,submenus:m.submenus.filter(s=>s.anchor&&LIVE_ANCHORS.has(s.anchor))})).filter(m=>m.submenus.length).map(m=><details key={m.id} open={query.trim()?true:undefined} className="ml-2 border-l border-white/20 pl-2 py-1"><summary className="cursor-pointer text-xs py-1">{m.id} · {m.name}</summary><ul className="space-y-1 pl-2">{m.submenus.map(s=><li key={s.id}><Link onClick={()=>setMobileOpen(false)} href={portal.href+'#'+s.anchor} className="block text-xs text-slate-200 hover:text-white py-1">{s.label}</Link></li>)}</ul></details>)}
                 </div>
               );
             })}

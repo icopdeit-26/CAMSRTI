@@ -22,7 +22,7 @@ import {
   generateTrainerFeeFromAssignment,
   transitionTrainerFeeStatus,
 } from '@/engines/trainer-service';
-import { submitTrainerTimesheet } from '@/engines/trainer-request-service';
+import { submitTrainerTimesheet, rejectTrainerTimesheet } from '@/engines/trainer-request-service';
 import { postTrainerPayable, recordTrainerPaymentWithJournal } from '@/engines/trainer-accounting';
 import { allocateTeamFeePool } from '@/engines/trainer-engine';
 import { eq, and } from 'drizzle-orm';
@@ -43,6 +43,7 @@ const actionSchema = z.discriminatedUnion('action', [
     action:z.literal('submit_timesheet'),assignmentId:z.string().uuid(),activityType:z.enum(['teaching_delivery','lab_supervision','mentoring','assessment','curriculum_dev','preparation','travel']),workDate:z.string(),rawActualHours:z.number().positive().max(24),evidenceNotes:z.string().trim().min(5).max(2000),
   }),
   z.object({action:z.literal('approve_timesheet'),timesheetId:z.string().uuid(),eligibleHours:z.number().positive().max(24)}),
+  z.object({action:z.literal('reject_timesheet'),timesheetId:z.string().uuid()}),
   z.object({action:z.literal('post_payable'),feeCalculationId:z.string().uuid()}),
   z.object({
     action: z.literal('reverse_credit'),
@@ -141,6 +142,10 @@ export async function POST(request: Request) {
         if(!sheet || sheet.status!=='submitted' || !sheet.submittedBy)throw new DomainValidationError('Persisted submitted timesheet required.','TIMESHEET_NOT_REVIEWABLE',409);
         const res=await submitAndApproveTimesheet(db,{timesheetId:sheet.id,tenantId:session.tenantId,assignmentId:sheet.assignmentId,activityType:sheet.activityType,workDate:sheet.workDate,rawActualHours:Number(sheet.rawActualHours),eligibleHours:data.eligibleHours,evidenceNotes:sheet.evidenceNotes??undefined,approverUserId:session.sub,approverRole:session.roleCode});
         return apiSuccess(res,200,corrId);
+      }
+      case 'reject_timesheet': {
+        assertPermission(session,'trainer_timesheet:approve');
+        return apiSuccess(await rejectTrainerTimesheet(db,{tenantId:session.tenantId,timesheetId:data.timesheetId,userId:session.sub,role:session.roleCode}),200,corrId);
       }
       case 'post_payable': {
         assertPermission(session,'finance:post');

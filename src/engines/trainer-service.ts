@@ -524,10 +524,10 @@ export async function generateTrainerFeeFromAssignment(
     isTaxable: snapshot.isTaxable ?? true,
   });
 
-  if (params.checkBudget && D(cohort.approvedBudgetAmount).gt(0)) {
-    const committed = await db.select().from(trainerFeeCalculations).where(eq(trainerFeeCalculations.cohortId,cohort.id));
+  if (params.checkBudget || process.env.NODE_ENV === 'production') {
+    const committed = await db.select().from(trainerFeeCalculations).where(and(eq(trainerFeeCalculations.cohortId,cohort.id),eq(trainerFeeCalculations.tenantId,assignment.tenantId)));
     const committedAmount = committed.filter(f => !['cancelled','rejected','reversed'].includes(f.status)).reduce((sum,f)=>sum.plus(D(f.grossFee)),D(0));
-    if (committedAmount.plus(D(calc.grossFee)).gt(D(cohort.approvedBudgetAmount))) {
+    if (D(cohort.approvedBudgetAmount).lte(0) || committedAmount.plus(D(calc.grossFee)).gt(D(cohort.approvedBudgetAmount))) {
       throw new DomainValidationError(
         `Budget overrun blocked: trainer gross fee (${calc.grossFee}) exceeds cohort approved budget (${cohort.approvedBudgetAmount}).`,
         'BUDGET_OVERRUN',

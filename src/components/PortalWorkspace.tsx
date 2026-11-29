@@ -166,7 +166,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       {/* 1. HQ Executive Dashboard */}
       {portalKey === 'headquarters' && (
         <div className="space-y-6">
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div id="executive" className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <KpiCard label="Regional Partners" value={String(businessKpis.totalPartners ?? 0)} sub={`${businessKpis.activeOffices ?? 0} Active Offices`} />
             <KpiCard label="Tuition Collected" value={formatIDR(businessKpis.totalCollected ?? 0)} sub={`Collection Rate ${businessKpis.collectionRatePct ?? 0}%`} />
             <KpiCard label="Class Contribution Margin" value={`${businessKpis.contributionMarginPct ?? 0}%`} sub={`Contribution ${formatIDR(businessKpis.classContribution ?? 0)}`} />
@@ -263,7 +263,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
               }}
               className="bg-white rounded-xl border border-slate-200 p-6 space-y-4"
             >
-              <h3 className="font-bold text-sm text-[#2B124C]">Onboard New Regional Partner (HQ Only)</h3>
+              <h3 id="partner-registration" className="font-bold text-sm text-[#2B124C]">Onboard New Regional Partner (HQ Only)</h3>
               <div className="grid md:grid-cols-3 gap-3">
                 <input required value={partnerCode} onChange={(e) => setPartnerCode(e.target.value)} placeholder="Partner Code (e.g. PRT-BDG-01)" className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
                 <input required value={partnerBrand} onChange={(e) => setPartnerBrand(e.target.value)} placeholder="Brand Name" className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
@@ -293,7 +293,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             }}
             className="bg-white rounded-xl border border-slate-200 p-6 space-y-3"
           >
-            <h3 className="font-bold text-sm text-[#2B124C]">Register Lead (Duplicate Detection & Scoring)</h3>
+            <h3 id="lead-registration" className="font-bold text-sm text-[#2B124C]">Register Lead (Duplicate Detection & Scoring)</h3>
             <div className="grid md:grid-cols-3 gap-3">
               <input required value={leadName} onChange={(e) => setLeadName(e.target.value)} placeholder="Prospect Full Name" className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
               <input required type="email" value={leadEmail} onChange={(e) => setLeadEmail(e.target.value)} placeholder="Email" className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
@@ -305,7 +305,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
           </form>
 
           <DataTable
-            title="CRM Leads Pipeline"
+            anchor="lead-pipeline" title="CRM Leads Pipeline"
             columns={['leadCode', 'fullName', 'email', 'interestedProgramCode', 'score', 'stage']}
             rows={(data.leads as Array<Record<string, unknown>>) ?? []}
           />
@@ -317,13 +317,13 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       {portalKey === 'admission_student' && (
         <div className="space-y-6">
           <DataTable
-            title="Admission Applications"
+            anchor="admissions" title="Admission Applications"
             columns={['applicationNumber', 'applicantName', 'programCode', 'placementTestScore', 'status']}
             rows={(data.applications as Array<Record<string, unknown>>) ?? []}
           />
           <AdmissionOperations applications={(data.applications as Array<Record<string, unknown>>) ?? []} programs={(data.programs as Array<Record<string, unknown>>) ?? []} cohorts={(data.cohorts as Array<Record<string, unknown>>) ?? []} permissions={session.permissions} role={session.roleCode} tenantId={session.tenantId} userId={session.sub} onChanged={loadPortalData} />
           <DataTable
-            title="Active Enrollments"
+            anchor="enrollments" title="Active Enrollments"
             columns={['enrollmentCode', 'netTuition', 'paymentStatus', 'status', 'attendancePct', 'finalScore']}
             rows={(data.enrollments as Array<Record<string, unknown>>) ?? []}
           />
@@ -334,16 +334,16 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       {portalKey === 'academic_management' && (
         <div className="space-y-6">
           <DataTable
-            title="Program Catalog (Versioned)"
+            anchor="program-catalog" title="Program Catalog (Versioned)"
             columns={['code', 'name', 'currentVersion', 'durationWeeks', 'academicCredits', 'tuitionFee']}
             rows={(data.programs as Array<Record<string, unknown>>) ?? []}
           />
           <DataTable
-            title="Active Cohorts"
+            anchor="cohorts" title="Active Cohorts"
             columns={['cohortCode', 'name', 'deliveryMethod', 'maxCapacity', 'approvedBudgetAmount', 'status']}
             rows={(data.cohorts as Array<Record<string, unknown>>) ?? []}
           />
-          <DataTable title="M13 · Class Sessions" columns={['sessionNumber', 'title', 'scheduledStart', 'scheduledEnd', 'deliveryMode', 'status']} rows={(data.sessions as Array<Record<string, unknown>>) ?? []} />
+          <DataTable anchor="class-schedule" title="M13 · Class Sessions" columns={['sessionNumber', 'title', 'scheduledStart', 'scheduledEnd', 'deliveryMode', 'status']} rows={(data.sessions as Array<Record<string, unknown>>) ?? []} />
           {session.permissions.includes('academic:configure') && ['academy_director','national_academic_manager'].includes(session.roleCode) && <><AssessmentOperations student={false} canConfigure userId={session.sub} />{session.isHeadquarters && <ContentOperations userId={session.sub} />}</>}
         </div>
       )}
@@ -352,24 +352,24 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       {(portalKey === 'trainer_faculty' || portalKey === 'trainer_manager') && (
         <div className="space-y-6">
           <DataTable
-            title="Faculty Directory (Sensitive Bank/NPWP Redacted for Unauthorized Roles)"
+            anchor="faculty-directory" title="Faculty Directory (Sensitive Bank/NPWP Redacted for Unauthorized Roles)"
             columns={['trainerCode', 'fullName', 'grade', 'engagementType', 'bankAccountNumber', 'status']}
             rows={(data.trainers as Array<Record<string, unknown>>) ?? []}
           />
           <DataTable
-            title="Immutable Trainer Credits Ledger"
+            anchor="credits-ledger" title="Immutable Trainer Credits Ledger"
             columns={['entryType', 'creditCategory', 'activityQuantity', 'creditWeight', 'multiplier', 'approvedCredits']}
             rows={(data.creditLedger as Array<Record<string, unknown>>) ?? []}
           />
           <DataTable
-            title="Trainer Fee Calculations & Approval Workflow"
+            anchor="fee-calculations" title="Trainer Fee Calculations & Approval Workflow"
             columns={['calculationNumber', 'compensationModel', 'grossFee', 'withholdingTax', 'netPayable', 'status']}
             rows={(data.feeCalculations as Array<Record<string, unknown>>) ?? []}
           />
-          <TrainerTransactions data={data} tenantId={session.tenantId} permissions={session.permissions} refresh={loadPortalData} />
+          <TrainerTransactions data={data} userId={session.sub} tenantId={session.tenantId} permissions={session.permissions} refresh={loadPortalData} />
 
           <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-3">
-            <h3 className="font-bold text-sm text-[#2B124C]">Team Fee Pool Allocation Simulator (Zero Rounding Drift)</h3>
+            <h3 id="team-pool" className="font-bold text-sm text-[#2B124C]">Team Fee Pool Allocation Simulator (Zero Rounding Drift)</h3>
             <div className="flex items-center gap-3">
               <input
                 type="number"
@@ -493,7 +493,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       {portalKey === 'finance_settlement' && (
         <div className="space-y-6">
           <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
-            <h3 className="font-bold text-sm text-[#2B124C]">Program Pricing & Break-Even Simulator (E11)</h3>
+            <h3 id="pricing-simulation" className="font-bold text-sm text-[#2B124C]">Program Pricing & Break-Even Simulator (E11)</h3>
             <div className="grid md:grid-cols-3 gap-3 text-xs">
               <div>
                 <label className="block font-semibold mb-1">Expected Students</label>
@@ -541,18 +541,18 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
           </div>
 
           <DataTable
-            title="Student Invoices (Separated Invoice vs Payment vs Revenue Recognition)"
+            anchor="invoices" title="Student Invoices (Separated Invoice vs Payment vs Revenue Recognition)"
             columns={['invoiceNumber', 'billToName', 'totalAmount', 'paidAmount', 'invoiceStatus', 'revenueRecognitionStatus']}
             rows={(data.invoices as Array<Record<string, unknown>>) ?? []}
           />
           <RefundOperations data={data} tenantId={session.tenantId} userId={session.sub} permissions={session.permissions} refresh={loadPortalData} />
           <DataTable
-            title="Balanced Subledger Journal Entries"
+            anchor="journals" title="Balanced Subledger Journal Entries"
             columns={['journalNumber', 'periodCode', 'sourceType', 'totalDebit', 'totalCredit', 'status']}
             rows={(data.journals as Array<Record<string, unknown>>) ?? []}
           />
           <DataTable
-            title="RTICore Finance Integration Outbox"
+            anchor="finance-outbox" title="RTICore Finance Integration Outbox"
             columns={['targetSystem', 'eventType', 'status', 'reconciliationStatus']}
             rows={(data.outbox as Array<Record<string, unknown>>) ?? []}
           />
@@ -573,12 +573,12 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             rows={(data.competencyPassports as Array<Record<string, unknown>>) ?? []}
           />
           <DataTable
-            title="Issued Certificates Registry"
+            anchor="certificates" title="Issued Certificates Registry"
             columns={['certificateNumber', 'verificationCode', 'recipientName', 'programTitle', 'issuerType', 'status']}
             rows={(data.certificates as Array<Record<string, unknown>>) ?? []}
           />
           <DataTable
-            title="Cybersecurity Job Vacancies (RTI Talent Network)"
+            anchor="vacancies" title="Cybersecurity Job Vacancies (RTI Talent Network)"
             columns={['title', 'specializationTrack', 'location', 'employmentType', 'status']}
             rows={(data.vacancies as Array<Record<string, unknown>>) ?? []}
           />
@@ -604,14 +604,14 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
           </div>
 
           <DataTable
-            title="Ecosystem Feature Flags"
+            anchor="feature-flags" title="Ecosystem Feature Flags"
             columns={['flagKey', 'name', 'moduleCode', 'isEnabled']}
             rows={(data.featureFlags as Array<Record<string, unknown>>) ?? []}
           />
           <DataTable title="Integration status summary" columns={['targetSystem','status','total']} rows={(data.integrationSummary as Array<Record<string, unknown>>) ?? []} />
           <DataTable title="Local lab status summary" columns={['status','total']} rows={(data.labSummary as Array<Record<string, unknown>>) ?? []} />
           <DataTable
-            title="Recent Audit Trail Events"
+            anchor="audit-events" title="Recent Audit Trail Events"
             columns={['sequenceNumber', 'action', 'entityType', 'actorRole', 'eventHash']}
             rows={(data.recentAuditEvents as Array<Record<string, unknown>>) ?? []}
           />
@@ -641,16 +641,18 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 function DataTable({
+  anchor,
   title,
   columns,
   rows,
 }: {
+  anchor?: string;
   title: string;
   columns: string[];
   rows: Array<Record<string, unknown>>;
 }) {
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+    <div id={anchor} className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
       <h3 className="font-bold text-sm text-[#2B124C]">{title}</h3>
       <div className="mt-4 overflow-x-auto">
         {rows.length === 0 ? (
