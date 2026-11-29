@@ -40,6 +40,7 @@ const nextConfig: NextConfig = {
   experimental: { cpus: 2, workerThreads: false },
   env: { NEXT_PUBLIC_CAMS_BUILD_SHA: releaseSha() },
   outputFileTracingIncludes: { '/api/ready': ['./drizzle/*.sql'] },
+  typescript: { tsconfigPath: 'tsconfig.build.json' },
   output: 'standalone',
   poweredByHeader: false,
   reactStrictMode: true,
