@@ -528,6 +528,9 @@ export async function generatePartnerSettlement(
     if (!cohort) throw new DomainValidationError('Partner and cohort must belong to the same tenant.', 'SETTLEMENT_TENANT_MISMATCH', 403);
   }
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(params.periodCode)) throw new DomainValidationError('Settlement period must be YYYY-MM.', 'INVALID_SETTLEMENT_PERIOD');
+  if (!Number.isFinite(params.eligibleCollectionAmount) || D(params.eligibleCollectionAmount).lt(0) || !D(roundMoney(params.eligibleCollectionAmount)).eq(D(params.eligibleCollectionAmount))) throw new DomainValidationError('Invalid collection amount.', 'INVALID_COLLECTION_AMOUNT');
+  const existing = await db.select().from(partnerSettlements).where(and(eq(partnerSettlements.tenantId,partner.tenantId),eq(partnerSettlements.partnerId,partner.id),eq(partnerSettlements.periodCode,params.periodCode)));
+  if (existing.some(row=>row.status!=='reversed' && (!row.cohortId || !params.cohortId || row.cohortId===params.cohortId))) throw new DomainValidationError('Overlapping settlement already exists.', 'DUPLICATE_SETTLEMENT',409);
   const [contract] = await db
     .select()
     .from(partnerContracts)

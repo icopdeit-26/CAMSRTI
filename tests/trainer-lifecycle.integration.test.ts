@@ -15,6 +15,8 @@ import {
   competencyPassports,
   journalEntries,
   trainerFeeCalculations,
+  partners,
+  partnerContracts,
 } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import {
@@ -36,6 +38,7 @@ import {
   convertAdmissionToEnrollment,
   processStudentRefund,
   verifyCertificatePublic,
+  generatePartnerSettlement,
 } from '@/engines/enterprise-workflows';
 import { admissionApplications } from '@/db/schema';
 
@@ -75,6 +78,16 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
 
   afterAll(async () => {
     await closeDb();
+  });
+
+  it('rejects overlapping partner settlement and invalid collection precision', async () => {
+    const [contract] = await db.select().from(partnerContracts).where(eq(partnerContracts.status,'active')).limit(1);
+    expect(contract).toBeDefined();
+    const [partner] = await db.select().from(partners).where(eq(partners.id,contract!.partnerId));
+    const input = {partnerId:partner!.id,periodCode:'2098-12',eligibleCollectionAmount:1000000,studentCount:1,actorUserId:financeMgrId,actorRole:'national_finance_manager'};
+    await expect(generatePartnerSettlement(db,{...input,eligibleCollectionAmount:1.001})).rejects.toMatchObject({code:'INVALID_COLLECTION_AMOUNT'});
+    await expect(generatePartnerSettlement(db,input)).resolves.toBeTruthy();
+    await expect(generatePartnerSettlement(db,input)).rejects.toMatchObject({code:'DUPLICATE_SETTLEMENT'});
   });
 
   it('prevents Trainer double-booking and preserves immutable Rate Card snapshot', async () => {
