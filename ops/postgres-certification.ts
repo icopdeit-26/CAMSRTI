@@ -2,6 +2,7 @@ import { readFile, mkdtemp, copyFile, readdir, writeFile, rm } from 'node:fs/pro
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Pool } from 'pg';
+import {certifyTenantPolicyInventory} from './tenant-rls-certification';
 import assert from 'node:assert/strict';
 import { createDatabase, runSqlMigrations } from '../src/db/client';
 import { bootstrapProduction } from '../src/db/production-bootstrap';
@@ -113,6 +114,7 @@ async function main() {
       await c.query('ROLLBACK');
       console.log('PASS PostgreSQL 16 migrations, repeat migration, audit concurrency, isolated invoice RLS read/write/missing context');
     } finally {await c.query('ROLLBACK').catch(()=>undefined);c.release();}
+    await certifyTenantPolicyInventory(pool);
   } finally {await pool.end();await db.close();}
 }
 main().catch(err=>{console.error(err);process.exitCode=1;});
