@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-type Campaign = { id: string; code: string; name: string; channel: string; budgetAmount: string; spentAmount: string; status: string };
+type Campaign = { id: string; code: string; name: string; channel: string; budgetAmount: string; spentAmount: string; status: string; metrics?: {leadCount:number;convertedCount:number;conversionRatePct:string|null;costPerLead:string|null;costPerConversion:string|null} };
 type Lesson = { contentType: string; id: string; moduleCode: string; title: string; contentBody: string | null; locked: boolean; progressPct: number };
 type Result = { id: string; score: string; passed: boolean; feedback: string | null };
 
@@ -29,7 +29,7 @@ export function CampaignOperations({ canCreate }: { canCreate: boolean }) {
     } catch (e) { setError(e instanceof Error ? e.message : 'Action failed'); }
     finally { setBusy(false); }
   }
-  return <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
+  return <section id="campaign-management" className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
     <h3 className="font-bold text-[#2B124C]">M06 · Marketing Campaigns</h3>
     {error && <p role="alert" className="text-red-700 text-sm">{error}</p>}
     {canCreate && <form className="grid gap-3 md:grid-cols-2" onSubmit={e => {
@@ -42,10 +42,11 @@ export function CampaignOperations({ canCreate }: { canCreate: boolean }) {
       <label className="text-sm">Proposed budget (IDR)<input type="number" name="budget" min="0" max="1000000000000" step="0.01" required className="block w-full border rounded p-2" /></label>
       <button disabled={busy} className="rounded bg-[#7047EB] text-white p-2">Create campaign draft</button>
     </form>}
+    <p className="text-xs text-slate-600">Attribution is based on linked CRM leads and recorded spend. Revenue ROI is not calculated without verified finance linkage.</p>
     <button type="button" onClick={() => { setError(''); setRevision(v => v + 1); }} className="text-sm underline">Refresh campaigns</button>
     {rows.length === 0 && <p className="text-sm text-slate-500">No campaigns in current tenant.</p>}
-    <div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead><tr>{['Code','Name','Channel','Budget','Spent','Status','Action'].map(h => <th key={h} className="p-2">{h}</th>)}</tr></thead>
-      <tbody>{rows.map(r => <tr key={r.id} className="border-t">{[r.code,r.name,r.channel,r.budgetAmount,r.spentAmount,r.status].map((v,i) => <td key={i} className="p-2">{v}</td>)}
+    <div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead><tr>{['Code','Name','Channel','Budget','Spent','Status','Leads','Converted','Conversion %','Cost/lead','Cost/conversion','Action'].map(h => <th key={h} className="p-2">{h}</th>)}</tr></thead>
+      <tbody>{rows.map(r => <tr key={r.id} className="border-t">{[r.code,r.name,r.channel,r.budgetAmount,r.spentAmount,r.status,r.metrics?.leadCount??'—',r.metrics?.convertedCount??'—',r.metrics?.conversionRatePct??'—',r.metrics?.costPerLead??'—',r.metrics?.costPerConversion??'—'].map((v,i) => <td key={i} className="p-2">{v}</td>)}
         <td className="p-2">{canCreate && r.status === 'draft' && <button disabled={busy} type="button" className="underline" onClick={() => void mutate('PATCH',{ id:r.id,status:'archived' })}>Archive draft</button>}</td></tr>)}</tbody></table></div>
   </section>;
 }

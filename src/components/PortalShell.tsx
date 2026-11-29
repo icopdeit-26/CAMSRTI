@@ -9,7 +9,7 @@ import { ENTERPRISE_PORTALS } from '@/config/portals';
 import type { SessionPayload } from '@/lib/security/auth';
 
 // Only expose anchors mounted by the consolidated workspace. Other registry entries remain inactive.
-const LIVE_ANCHORS = new Set(["lead-pipeline","admissions","enrollments","program-catalog","cohorts","class-schedule","faculty-directory","credits-ledger","fee-calculations","invoices","journals","finance-outbox","certificates","vacancies","feature-flags","audit-events","partner-registration","lead-registration","team-pool","pricing-simulation","executive","learning-modules","assessment-results","lab-templates","lab-sessions","timesheets","refunds","partner-contracts","regional-offices","specializations","competency-levels","trainer-assignments","trainer-rate-cards","tuition-payment-records","chart-of-accounts","settlements","role-registry"]);
+const LIVE_ANCHORS = new Set(["campaign-management","lead-pipeline","admissions","enrollments","program-catalog","cohorts","class-schedule","faculty-directory","credits-ledger","fee-calculations","invoices","journals","finance-outbox","certificates","vacancies","feature-flags","audit-events","partner-registration","lead-registration","team-pool","pricing-simulation","executive","learning-modules","assessment-results","lab-templates","lab-sessions","timesheets","refunds","partner-contracts","regional-offices","specializations","competency-levels","trainer-assignments","trainer-rate-cards","tuition-payment-records","chart-of-accounts","settlements","role-registry"]);
 
 interface PortalShellProps {
   session: SessionPayload;
@@ -96,6 +96,7 @@ export function PortalShell({ session, activePortalKey, children }: PortalShellP
         </div>
 
         <div className="p-4 border-t border-white/10 space-y-2">{logoutError&&<p role="alert" className="text-xs">{logoutError}</p>}
+          <Link href="/account/sessions" className="block w-full text-center rounded-lg border border-white/20 py-2 text-xs text-slate-200 hover:bg-white/10">Active sessions</Link>
           <Link
             href="/"
             className="block w-full text-center rounded-lg border border-white/20 py-2 text-xs text-slate-200 hover:bg-white/10"

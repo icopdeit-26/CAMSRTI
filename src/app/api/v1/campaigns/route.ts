@@ -7,6 +7,7 @@ import { campaigns } from '@/db/schema';
 import { apiError, apiSuccess, enforceRateLimit, getCorrelationId, getRequestSession, DomainValidationError } from '@/lib/http/api';
 import { assertAuthenticated, assertMfaIfPrivileged, assertPermission } from '@/lib/security/rbac';
 import { recordAuditEvent } from '@/lib/security/audit';
+import { readCampaignMetrics } from '@/engines/campaign-attribution';
 
 const campaignSchema = z.object({
   code: z.string().trim().min(3).max(64).regex(/^[A-Za-z0-9_-]+$/),
@@ -23,8 +24,11 @@ export async function GET(request: Request) {
     assertAuthenticated(session);
     assertMfaIfPrivileged(session);
     assertPermission(session, 'crm:view');
-    const rows = await withTenantTransaction(getDb(),session.tenantId,db=>db.select().from(campaigns)
-      .where(eq(campaigns.tenantId, session.tenantId)).orderBy(desc(campaigns.createdAt)).limit(100));
+    const rows = await withTenantTransaction(getDb(),session.tenantId,async db=>{
+      const scoped=await db.select().from(campaigns).where(eq(campaigns.tenantId,session.tenantId)).orderBy(desc(campaigns.createdAt)).limit(100);
+      const metrics=await readCampaignMetrics(db,session.tenantId,scoped.map(row=>row.id));
+      return scoped.map(row=>({...row,metrics:metrics.get(row.id)}));
+    });
     return apiSuccess(rows, 200, corr);
   } catch (err) { return apiError(err, corr); }
 }

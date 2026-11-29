@@ -30,6 +30,7 @@ import { DomainValidationError } from '@/lib/http/api';
 import { recordAuditEvent } from '@/lib/security/audit';
 import { calculateClassProfitability, calculatePartnerSettlement, type PartnerSettlementScheme } from './finance-engine';
 import { validateEnrollmentEligibility } from './admission-policy';
+import { requireAttributionCampaign } from './campaign-attribution';
 import { postBalancedJournalEntry } from './operations-service';
 
 /**
@@ -177,10 +178,15 @@ export async function registerLeadWithDedup(
     leadType?: string;
     interestedProgramCode?: string;
     source?: string;
+    campaignId?: string;
     actorUserId?: string;
     actorRole?: string;
   }
 ) {
+  if(params.campaignId){
+    if(!params.actorUserId)throw new DomainValidationError('Authenticated campaign attribution required.','CAMPAIGN_AUTH_REQUIRED',403);
+    await requireAttributionCampaign(db,params.tenantId,params.campaignId);
+  }
   const normalizedEmail = params.email.trim().toLowerCase();
   const duplicate = await db
     .select()
@@ -213,6 +219,7 @@ export async function registerLeadWithDedup(
       leadType: params.leadType ?? 'individual',
       interestedProgramCode: params.interestedProgramCode ?? null,
       source: params.source ?? 'website',
+      campaignId: params.campaignId ?? null,
       assignedSalesUserId: params.actorUserId ?? null,
       score,
       stage: 'new',
@@ -226,7 +233,7 @@ export async function registerLeadWithDedup(
     action: 'crm.lead.registered',
     entityType: 'lead',
     entityId: created?.id,
-    payload: { leadCode, score, source: params.source ?? 'website' },
+    payload: { leadCode, score, source: params.source ?? 'website', campaignId: params.campaignId ?? null },
   });
 
   return created;

@@ -289,6 +289,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
                 phone: leadPhone,
                 interestedProgramCode: 'OF-I01',
                 source: 'sales_portal',
+                campaignId: new FormData(e.currentTarget).get('campaignId') || undefined,
               });
             }}
             className="bg-white rounded-xl border border-slate-200 p-6 space-y-3"
@@ -299,6 +300,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
               <input required type="email" value={leadEmail} onChange={(e) => setLeadEmail(e.target.value)} placeholder="Email" className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
               <input required value={leadPhone} onChange={(e) => setLeadPhone(e.target.value)} placeholder="Phone" className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
             </div>
+            <label className="block text-xs font-semibold">Attribution campaign<select name="campaignId" className="block w-full rounded-lg border p-2 mt-1"><option value="">No campaign</option>{((data.campaigns as Array<{id:string;tenantId:string;status:string;name:string;code:string}>)??[]).filter(c=>c.tenantId===session.tenantId&&c.status==='active').map(c=><option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></label>
             <button type="submit" className="px-4 py-2 rounded-lg bg-[#7047EB] text-white text-xs font-semibold">
               Register & Score Lead
             </button>
@@ -309,7 +311,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             columns={['leadCode', 'fullName', 'email', 'interestedProgramCode', 'score', 'stage']}
             rows={(data.leads as Array<Record<string, unknown>>) ?? []}
           />
-          <CampaignOperations canCreate={session.roleCode === 'super_admin' || session.permissions.includes('crm:create')} />
+          <CampaignOperations canCreate={session.permissions.includes('crm:create')} />
         </div>
       )}
 

@@ -45,7 +45,8 @@ const createLeadSchema = z.object({
   organizationName: z.string().optional(),
   leadType: z.enum(['individual', 'corporate']).optional(),
   interestedProgramCode: z.string().optional(),
-  source: z.string().optional(),
+  source: z.string().max(64).optional(),
+  campaignId: z.string().uuid().optional(),
   // Optional public inquiry route flag
   publicInquiry: z.boolean().optional(),
 });
@@ -63,6 +64,7 @@ export async function POST(request: Request) {
 
     const session = await getRequestSession(request);
     anonymous=!session;
+    if(!session&&parsed.data.campaignId)throw new DomainValidationError('Authenticated campaign attribution required.','CAMPAIGN_AUTH_REQUIRED',403);
     return await withAtomicMutation(async db => {
 
     let targetTenantId = session?.tenantId;
@@ -89,6 +91,7 @@ export async function POST(request: Request) {
       leadType: parsed.data.leadType,
       interestedProgramCode: parsed.data.interestedProgramCode,
       source: session ? parsed.data.source ?? 'sales_portal' : 'public_website',
+      campaignId: parsed.data.campaignId,
       actorUserId: session?.sub,
       actorRole: session?.roleCode,
     });

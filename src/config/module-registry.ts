@@ -243,7 +243,9 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
     "submenus": [
       {
         "id": "M06-01",
-        "label": "Campaign Management"
+        "label": "Campaign Management",
+        "anchor": "campaign-management",
+        "permission": "crm:view"
       },
       {
         "id": "M06-02",
