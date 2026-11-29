@@ -56,7 +56,7 @@ export async function GET(request: Request) {
       !canFees?Promise.resolve([]):personal&&ownTrainer?db.select().from(trainerFeeCalculations).where(and(eq(trainerFeeCalculations.tenantId,tenantId),eq(trainerFeeCalculations.trainerId,ownTrainer.id))):db.select().from(trainerFeeCalculations).where(eq(trainerFeeCalculations.tenantId,tenantId)),
       !canFees?Promise.resolve([]):personal&&ownTrainer?db.select().from(trainerPayments).where(and(eq(trainerPayments.tenantId,tenantId),eq(trainerPayments.trainerId,ownTrainer.id))):db.select().from(trainerPayments).where(eq(trainerPayments.tenantId,tenantId)),
     ]);
-    const safeAssignments=canFees?assignments:assignments.map(a=>({...a,rateCardSnapshot:null,plannedFee:null,rateCardId:null}));
+    const safeAssignments=assignments.map(a=>({...a,rateCardSnapshot:canFees?a.rateCardSnapshot:null,plannedFee:canFees?a.plannedFee:null,rateCardId:canFees?a.rateCardId:null}));
 
     return {trainers:sanitizedTrainers,certifications:certs,rateCards,assignments:safeAssignments,timesheets,creditLedger,feeCalculations:feeCalcs,payments:paymentsList};
     };
