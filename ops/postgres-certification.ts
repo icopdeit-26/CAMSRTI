@@ -79,6 +79,11 @@ async function main() {
       await assert.rejects(runtime.query('DELETE FROM _rti_schema_migrations'),/permission denied/i);
       await assert.rejects(runtime.query('DELETE FROM audit_events'),/permission denied/i);
       await assert.rejects(runtime.query('CREATE TABLE public.cams_forbidden_probe(id integer)'),/permission denied/i);
+      for(const table of ['roles','permissions','role_permissions']){
+        await assert.rejects(runtime.query('DELETE FROM '+table),/permission denied/i);
+        assert.equal((await runtime.query("SELECT has_table_privilege(current_user,$1,'INSERT,UPDATE,DELETE,TRUNCATE') AS unsafe",['public.'+table])).rows[0].unsafe,false);
+      }
+      await assert.rejects(runtime.query('DELETE FROM feature_flags'),/permission denied/i);
       assert.ok((await runtime.query('SELECT id FROM tenants LIMIT 1')).rowCount);
       console.log('PASS managed runtime grants: read ledger, deny ledger/audit deletion and DDL');
     } finally {

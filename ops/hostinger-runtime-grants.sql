@@ -16,6 +16,8 @@ BEGIN
  FOR r IN SELECT tablename FROM pg_tables WHERE schemaname='public' LOOP
    EXECUTE format('REVOKE ALL ON TABLE public.%I FROM %I',r.tablename,target);
    IF r.tablename='_rti_schema_migrations' THEN EXECUTE format('GRANT SELECT ON TABLE public.%I TO %I',r.tablename,target);
+   ELSIF r.tablename IN ('roles','permissions','role_permissions') THEN EXECUTE format('GRANT SELECT ON TABLE public.%I TO %I',r.tablename,target);
+   ELSIF r.tablename='feature_flags' THEN EXECUTE format('GRANT SELECT, UPDATE ON TABLE public.%I TO %I',r.tablename,target);
    ELSIF r.tablename='audit_events' THEN EXECUTE format('GRANT SELECT, INSERT ON TABLE public.%I TO %I',r.tablename,target);
    ELSE EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.%I TO %I',r.tablename,target);
    END IF;
@@ -24,6 +26,8 @@ BEGIN
    EXECUTE format('GRANT USAGE, SELECT ON SEQUENCE public.%I TO %I',r.sequencename,target);
  END LOOP;
  IF has_table_privilege(target,'public._rti_schema_migrations','INSERT,UPDATE,DELETE,TRUNCATE') OR has_table_privilege(target,'public.audit_events','UPDATE,DELETE,TRUNCATE') THEN RAISE EXCEPTION 'Inherited protected table write privilege'; END IF;
+ IF EXISTS (SELECT 1 FROM unnest(ARRAY['roles','permissions','role_permissions']) AS catalog(name) WHERE has_table_privilege(target,'public.'||name,'INSERT,UPDATE,DELETE,TRUNCATE')) THEN RAISE EXCEPTION 'Inherited RBAC catalog write privilege'; END IF;
+ IF has_table_privilege(target,'public.feature_flags','INSERT,DELETE,TRUNCATE') THEN RAISE EXCEPTION 'Inherited feature flag lifecycle privilege'; END IF;
 END
 $grant$;
 COMMIT;
