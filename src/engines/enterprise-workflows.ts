@@ -1,5 +1,5 @@
 import { withAtomicDatabaseMutation } from '@/db/atomic';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, sql } from 'drizzle-orm';
 import type { AppDatabase } from '@/db/client';
 import {
   organizations,
@@ -760,20 +760,21 @@ export function generateAiAdvisory(params: {
 }
 
 export async function verifyCertificatePublic(db: AppDatabase, verificationCode: string) {
-  const [cert] = await db
-    .select()
-    .from(certificates)
-    .where(eq(certificates.verificationCode, verificationCode.trim()));
-  if (!cert) return null;
-  return {
-    certificateNumber: cert.certificateNumber,
-    verificationCode: cert.verificationCode,
-    recipientName: cert.recipientName,
-    programTitle: cert.programTitle,
-    issuerType: cert.issuerType,
-    issuerName: cert.issuerName,
-    status: cert.status,
-    issuedAt: cert.issuedAt,
-    revocationReason: cert.revocationReason,
-  };
+  const code=verificationCode.trim();
+  if(!code || code.length>64) return null;
+  return db.transaction(async tx=>{
+    // Public capability limited to an exact verification code, transaction-local.
+    await tx.execute(sql`SELECT set_config('app.certificate_code', ${code}, true)`);
+    const [cert] = await tx.select({
+      certificateNumber: certificates.certificateNumber,
+      verificationCode: certificates.verificationCode,
+      recipientName: certificates.recipientName,
+      programTitle: certificates.programTitle,
+      issuerType: certificates.issuerType,
+      issuerName: certificates.issuerName,
+      status: certificates.status,
+      issuedAt: certificates.issuedAt,
+    }).from(certificates).where(eq(certificates.verificationCode, code));
+    return cert ?? null;
+  });
 }
