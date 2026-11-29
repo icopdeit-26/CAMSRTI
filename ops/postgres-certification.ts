@@ -120,10 +120,10 @@ async function main() {
     const contextId='11111111-1111-4111-8111-111111111111';
     await withTenantTransaction(db.db,contextId,async tx=>{
       const value=await tx.execute(sql`SELECT current_setting('app.tenant_id',true) AS tenant`);
-      assert.equal((value as {rows:{tenant:string}[]}).rows[0]?.tenant,contextId);
+      assert.equal((value as unknown as {rows:{tenant:string}[]}).rows[0]?.tenant,contextId);
     });
     const outside=await db.db.execute(sql`SELECT NULLIF(current_setting('app.tenant_id',true),'') AS tenant`);
-    assert.equal((outside as {rows:{tenant:string|null}[]}).rows[0]?.tenant,null);
+    assert.equal((outside as unknown as {rows:{tenant:string|null}[]}).rows[0]?.tenant,null);
     await assert.rejects(withTenantTransaction(db.db,'bad-context',async()=>undefined),/Invalid tenant context/);
     console.log('PASS transaction-local tenant context and cleanup');
   } finally {await pool.end();await db.close();}
