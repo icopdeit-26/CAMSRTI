@@ -44,7 +44,7 @@ describe('V7 campaign and cohort budget governance',()=>{
    await transitionBusinessProposal(c.db,maker,'cohort',cohort!.id,'open');
    const [final]=await c.db.select().from(cohorts).where(eq(cohorts.id,cohort!.id));
    expect(final?.status).toBe('open');expect(final?.approvedBudgetAmount).toBe('400.00');expect(final?.approvedBy).toBe(checker.sub);
-   expect((await readBusinessProposalOwners(c.db,maker,'cohort')).get(cohort!.id)).toEqual({isMaker:true,approvalStatus:'opened'});
+   expect((await readBusinessProposalOwners(c.db,maker,'cohort')).get(cohort!.id)).toEqual({isMaker:true,approvalStatus:'opened',requestedBudgetAmount:'400.00'});
    expect((await c.db.select().from(approvalWorkflows)).length).toBe(2);
    expect((await verifyAuditChain(c.db)).valid).toBe(true);
   }finally{await c.close();}

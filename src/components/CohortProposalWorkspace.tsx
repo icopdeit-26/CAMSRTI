@@ -1,6 +1,6 @@
 'use client';
 import {useState} from 'react';
-type Props={programs:Array<{id:string;name:string;status:string}>;cohorts:Array<{id:string;tenantId:string;name:string;status:string;isMaker?:boolean;approvalStatus?:string}>;tenantId:string;canCreate:boolean;canReview:boolean;refresh:()=>void|Promise<void>};
+type Props={programs:Array<{id:string;name:string;status:string}>;cohorts:Array<{id:string;tenantId:string;name:string;status:string;isMaker?:boolean;approvalStatus?:string;requestedBudgetAmount?:string|null}>;tenantId:string;canCreate:boolean;canReview:boolean;refresh:()=>void|Promise<void>};
 export function CohortProposalWorkspace({programs,cohorts,tenantId,canCreate,canReview,refresh}:Props){
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  async function send(method:string,body:unknown){
@@ -19,7 +19,7 @@ export function CohortProposalWorkspace({programs,cohorts,tenantId,canCreate,can
  <label>Start<input className={input} type="datetime-local" name="start" required/></label><label>End<input className={input} type="datetime-local" name="end" required/></label>
  <label>Minimum enrollment<input className={input} type="number" name="min" defaultValue="10" min="1" max="100000" required/></label><label>Capacity<input className={input} type="number" name="max" defaultValue="25" min="1" max="100000" required/></label>
  <label>Requested budget (IDR)<input className={input} type="number" name="budget" min=".01" max="1000000000000" step=".01" required/></label><button disabled={busy} className="rounded bg-slate-900 text-white p-2">Create proposal</button></form>}
- {cohorts.filter(c=>c.tenantId===tenantId&&c.approvalStatus).map(c=><article key={c.id} className="border rounded p-3 flex flex-wrap gap-3 items-center"><span className="grow">{c.name} · {c.status} · {c.approvalStatus}</span>
+ {cohorts.filter(c=>c.tenantId===tenantId&&c.approvalStatus).map(c=><article key={c.id} className="border rounded p-3 flex flex-wrap gap-3 items-center"><span className="grow">{c.name} · {c.status} · {c.approvalStatus} · Requested IDR {c.requestedBudgetAmount??'—'}</span>
  {canCreate&&c.isMaker&&c.approvalStatus==='draft'&&<button disabled={busy} className="underline" onClick={()=>void send('PATCH',{id:c.id,action:'submit'})}>Submit budget</button>}
  {canCreate&&c.isMaker&&c.approvalStatus==='approved'&&<button disabled={busy} className="underline" onClick={()=>void send('PATCH',{id:c.id,action:'open'})}>Open enrollment</button>}
  {canReview&&!c.isMaker&&c.approvalStatus==='pending'&&<><button disabled={busy} className="underline" onClick={()=>void send('PATCH',{id:c.id,action:'approve'})}>Approve budget</button><button disabled={busy} className="underline" onClick={()=>{const reason=window.prompt('Rejection reason');if(reason)void send('PATCH',{id:c.id,action:'reject',reason});}}>Reject</button></>}

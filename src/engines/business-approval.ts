@@ -33,9 +33,9 @@ export async function registerBusinessProposal(db:AppDatabase,actor:SessionPaylo
  return row;
 }
 export async function readBusinessProposalOwners(db:AppDatabase,actor:SessionPayload,kind:Kind){
- const rows=await db.select({entityId:approvalWorkflows.entityId,requestedBy:approvalWorkflows.requestedBy,status:approvalWorkflows.status})
+ const rows=await db.select({entityId:approvalWorkflows.entityId,requestedBy:approvalWorkflows.requestedBy,status:approvalWorkflows.status,amount:approvalWorkflows.amount})
   .from(approvalWorkflows).where(and(eq(approvalWorkflows.tenantId,actor.tenantId),eq(approvalWorkflows.workflowKey,keys[kind])));
- return new Map(rows.map(row=>[row.entityId,{isMaker:row.requestedBy===actor.sub,approvalStatus:row.status}]));
+ return new Map(rows.map(row=>[row.entityId,{isMaker:row.requestedBy===actor.sub,approvalStatus:row.status,requestedBudgetAmount:row.amount}]));
 }
 export async function transitionBusinessProposal(db:AppDatabase,actor:SessionPayload,kind:Kind,id:string,action:Action,reason?:string){
  return withAtomicDatabaseMutation(db,async tx=>{
