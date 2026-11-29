@@ -65,6 +65,24 @@ async function main() {
       await assert.rejects(bootstrapProduction(initial.db,input),/clean migrated database/);
     } finally {await concurrent.close();await initial.close();await rm(fixture,{recursive:true,force:true});await pool.query('DROP DATABASE cams_bootstrap_ci');}
     await seedEnterpriseDatabase(db.db);
+    // Exercise the exact operator grants on the isolated database, without exposing credentials.
+    const runtime = await pool.connect();
+    try {
+      await runtime.query('CREATE ROLE cams_hostinger_ci LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB');
+      const grantSql=(await readFile('ops/hostinger-runtime-grants.sql','utf8')).replace(":'runtime_role'","'cams_hostinger_ci'");
+      await runtime.query(grantSql);
+      await runtime.query('SET ROLE cams_hostinger_ci');
+      assert.equal((await runtime.query('SELECT filename FROM _rti_schema_migrations LIMIT 1')).rowCount,1);
+      await assert.rejects(runtime.query('DELETE FROM _rti_schema_migrations'),/permission denied/i);
+      await assert.rejects(runtime.query('DELETE FROM audit_events'),/permission denied/i);
+      await assert.rejects(runtime.query('CREATE TABLE public.cams_forbidden_probe(id integer)'),/permission denied/i);
+      assert.ok((await runtime.query('SELECT id FROM tenants LIMIT 1')).rowCount);
+      console.log('PASS managed runtime grants: read ledger, deny ledger/audit deletion and DDL');
+    } finally {
+      await runtime.query('RESET ROLE').catch(()=>undefined);
+      await runtime.query('ROLLBACK').catch(()=>undefined);
+      runtime.release();
+    }
     const version = await pool.query('SHOW server_version_num');
     assert.equal(Math.floor(Number(version.rows[0].server_version_num)/10000),16);
     await Promise.all(Array.from({length:12},(_,i)=>recordAuditEvent(db.db,{action:'ci.concurrent',entityType:'test',payload:{i}})));
