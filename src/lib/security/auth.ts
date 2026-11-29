@@ -34,12 +34,18 @@ function getSecretKey(): Uint8Array {
   return new TextEncoder().encode(secret);
 }
 
+export function validBcryptPasswordLength(password: string): boolean {
+  return password.length > 0 && Buffer.byteLength(password, 'utf8') <= 72;
+}
+
 export async function hashPassword(password: string): Promise<string> {
+  if (!validBcryptPasswordLength(password)) throw new Error('Password exceeds supported bcrypt input length or is empty');
   return bcrypt.hash(password, 10);
 }
 
 export async function verifyPassword(password: string, hash: string): Promise<boolean> {
-  return bcrypt.compare(password, hash);
+  if (!validBcryptPasswordLength(password)) return false;
+  try { return await bcrypt.compare(password, hash); } catch { return false; }
 }
 
 export function sha256Hex(value: string): string {
@@ -103,15 +109,15 @@ export function generateTotpSecret(email: string): { secret: string; uri: string
 }
 
 export function verifyTotpCode(secretBase32: string, code: string): boolean {
-  const totp = new OTPAuth.TOTP({
-    issuer: process.env.MFA_ISSUER ?? 'RTI CyberAcademy',
-    algorithm: 'SHA1',
-    digits: 6,
-    period: 30,
-    secret: OTPAuth.Secret.fromBase32(secretBase32),
-  });
-  const delta = totp.validate({ token: code.trim(), window: 1 });
-  return delta !== null;
+  if (!/^[0-9]{6}$/.test(code) || !/^[A-Z2-7]{16,128}$/i.test(secretBase32)) return false;
+  try {
+    const totp = new OTPAuth.TOTP({
+      issuer: process.env.MFA_ISSUER ?? 'RTI CyberAcademy',
+      algorithm: 'SHA1', digits: 6, period: 30,
+      secret: OTPAuth.Secret.fromBase32(secretBase32),
+    });
+    return totp.validate({ token: code, window: 1 }) !== null;
+  } catch { return false; }
 }
 
 export function generateCurrentTotpCode(secretBase32: string): string {

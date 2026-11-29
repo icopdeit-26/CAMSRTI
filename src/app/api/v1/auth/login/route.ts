@@ -19,6 +19,7 @@ import {
   signSessionToken,
   sha256Hex,
   sessionTtlSeconds,
+  validBcryptPasswordLength,
 } from '@/lib/security/auth';
 import { recordAuditEvent } from '@/lib/security/audit';
 import {
@@ -31,9 +32,9 @@ import {
 } from '@/lib/http/api';
 
 const loginSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(6),
-  totpCode: z.string().optional(),
+  email: z.string().email().max(180),
+  password: z.string().min(6).max(72).refine(validBcryptPasswordLength),
+  totpCode: z.string().max(6).optional(),
   tenantId: z.string().uuid().optional(),
   roleId: z.string().uuid().optional(),
 });
@@ -73,7 +74,7 @@ export async function POST(request: Request) {
               message: 'MFA verification code is required for this account.',
             },
           },
-          { status: 401 }
+          { status: 401, headers: { 'Cache-Control': 'no-store' } }
         );
       }
       if (!verifyTotpCode(user.mfaSecret, parsed.data.totpCode)) {
@@ -192,8 +193,11 @@ export async function POST(request: Request) {
       maxAge: ttlSeconds,
     });
 
+    response.headers.set('Cache-Control','no-store');
     return response;
   } catch (err) {
-    return apiError(err, corrId);
+    const response = apiError(err, corrId);
+    response.headers.set('Cache-Control','no-store');
+    return response;
   }
 }

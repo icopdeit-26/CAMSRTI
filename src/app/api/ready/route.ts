@@ -49,7 +49,7 @@ export async function GET() {
     const result = await container.db.execute(sql`SELECT filename, checksum FROM _rti_schema_migrations`);
     const rows = (Array.isArray(result) ? result : (result as { rows?: unknown[] }).rows ?? []) as { filename: string; checksum: string | null }[];
     const applied = new Map(rows.map(row => [row.filename,row.checksum]));
-    if (required.some(file => !applied.has(file))) throw new Error('Required migrations missing');
+    if (rows.length !== required.length || applied.size !== required.length || required.some(file => !applied.has(file))) throw new Error('Migration inventory mismatch');
     for (const file of required) {
       const expected=applied.get(file);
       if (!expected) throw new Error('Unverified historical migration checksum');
