@@ -1,7 +1,8 @@
 import { eq, and } from 'drizzle-orm';
 import { z } from 'zod';
 import { NextResponse } from 'next/server';
-import { getDb } from '@/db/client';
+import { getDb, type AppDatabase } from '@/db/client';
+import {setTenantContext} from '@/db/tenant-context';
 import {
   users,
   tenantMemberships,
@@ -130,6 +131,7 @@ export async function POST(request: Request) {
     });
 
     await db.transaction(async tx => {
+    await setTenantContext(tx as unknown as AppDatabase,tenant.id);
     await tx.insert(userSessions).values({
       id: sessionId,
       userId: user.id,

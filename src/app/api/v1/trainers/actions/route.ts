@@ -1,4 +1,5 @@
 import { withAtomicMutation } from '@/db/atomic';
+import {setTenantContext} from '@/db/tenant-context';
 import { z } from 'zod';
 import {
   apiError,
@@ -99,6 +100,7 @@ export async function POST(request: Request) {
     }
 
     return await withAtomicMutation(async db => {
+    await setTenantContext(db,session.tenantId);
     const data = parsed.data;
 
     const ensure = (row: { tenantId: string } | undefined) => {
