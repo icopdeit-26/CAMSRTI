@@ -12,6 +12,7 @@ export function activationTargets(env){
  assert.ok(origin.protocol==='https:'&&!origin.username&&!origin.password&&!origin.port&&origin.pathname==='/'&&!origin.search&&!origin.hash&&origin.hostname!=='cams.rtiinstitute.id'&&origin.hostname!=='localhost'&&!isIP(origin.hostname),'separate HTTPS staging origin required');
  assert.equal(env.APP_URL,origin.origin);assert.equal(env.APP_DOMAIN,origin.hostname);
  assert.equal(env.CAMS_BOOTSTRAP_EXPECTED_DATABASE,'camsrti');
+ assert.ok(typeof env.SESSION_SECRET==='string'&&env.SESSION_SECRET.length>=32&&!/placeholder|replace-with|dev-only/i.test(env.SESSION_SECRET),'protected staging session secret required before bootstrap');
  const host=env.CAMS_BOOTSTRAP_EXPECTED_HOST??'';
  assert.ok(host&&host===host.toLowerCase()&&!host.includes('-pooler')&&!isIP(host)&&host!=='localhost','explicit direct staging DB host required');
  const allowed=new Set(['sslmode','channel_binding']);
