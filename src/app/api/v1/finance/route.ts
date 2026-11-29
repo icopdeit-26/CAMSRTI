@@ -1,9 +1,9 @@
 import { requestRefund, approveRefund, confirmRefundDisbursement, rejectRefund } from '@/engines/refund-request-service';
 import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
-import { eq, desc, inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { getDb, type AppDatabase } from '@/db/client';
-import {withTenantTransaction} from '@/db/tenant-context';
+import {readAuthorizedTenantScopes,setTenantContext} from '@/db/tenant-context';
 import {
   invoices,
   payments,
@@ -47,54 +47,28 @@ export async function GET(request: Request) {
     assertMfaIfPrivileged(session);
     assertPermission(session, 'finance:view');
 
-    const readFinance=async (db:AppDatabase)=>{
-    const [invList, payList, refList, setList, jrnList, outboxList, coaList] =
-      await Promise.all([
-        session.isHeadquarters
-          ? db.select().from(invoices).orderBy(desc(invoices.issuedAt))
-          : db.select().from(invoices).where(eq(invoices.tenantId, session.tenantId)),
-        session.isHeadquarters
-          ? db.select().from(payments).orderBy(desc(payments.paidAt))
-          : db.select().from(payments).where(eq(payments.tenantId, session.tenantId)),
-        session.isHeadquarters
-          ? db.select().from(refunds)
-          : db.select().from(refunds).where(eq(refunds.tenantId, session.tenantId)),
-        session.isHeadquarters
-          ? db.select().from(partnerSettlements)
-          : db
-              .select()
-              .from(partnerSettlements)
-              .where(eq(partnerSettlements.tenantId, session.tenantId)),
-        session.isHeadquarters
-          ? db.select().from(journalEntries).orderBy(desc(journalEntries.createdAt))
-          : db.select().from(journalEntries).where(eq(journalEntries.tenantId, session.tenantId)),
-        session.isHeadquarters
-          ? db.select().from(integrationOutbox).orderBy(desc(integrationOutbox.createdAt))
-          : db
-              .select()
-              .from(integrationOutbox)
-              .where(eq(integrationOutbox.tenantId, session.tenantId)),
-        db.select().from(chartOfAccounts),
-      ]);
-
-    const jrnLines = jrnList.length ? await db.select().from(journalLines).where(inArray(journalLines.journalEntryId, jrnList.map(j => j.id))) : [];
-    return apiSuccess(
-      {
-        invoices: invList,
-        payments: payList,
-        refunds: refList,
-        settlements: setList,
-        journals: jrnList,
-        journalLines: jrnLines,
-        outbox: outboxList,
-        chartOfAccounts: coaList,
-      },
-      200,
-      corrId
-    );
+    const readFinance=async (db:AppDatabase,tenantId:string)=>{
+    const [invList,payList,refList,setList,jrnList,outboxList]=await Promise.all([
+      db.select().from(invoices).where(eq(invoices.tenantId,tenantId)),
+      db.select().from(payments).where(eq(payments.tenantId,tenantId)),
+      db.select().from(refunds).where(eq(refunds.tenantId,tenantId)),
+      db.select().from(partnerSettlements).where(eq(partnerSettlements.tenantId,tenantId)),
+      db.select().from(journalEntries).where(eq(journalEntries.tenantId,tenantId)),
+      db.select().from(integrationOutbox).where(eq(integrationOutbox.tenantId,tenantId)),
+    ]);
+    const lines=jrnList.length?await db.select().from(journalLines).where(inArray(journalLines.journalEntryId,jrnList.map(j=>j.id))):[];
+    return {invoices:invList,payments:payList,refunds:refList,settlements:setList,journals:jrnList,journalLines:lines,outbox:outboxList};
     };
-    // Existing authorized HQ consolidation needs its own reviewed policy. Do not invent a bypass context.
-    return session.isHeadquarters ? await readFinance(getDb()) : await withTenantTransaction(getDb(),session.tenantId,readFinance);
+    const db=getDb();
+    const batches=await readAuthorizedTenantScopes(db,session,'finance',readFinance);
+    const coaList=await db.select().from(chartOfAccounts);
+    return apiSuccess({
+      invoices:batches.flatMap(b=>b.invoices).sort((a,b)=>b.issuedAt.getTime()-a.issuedAt.getTime()),
+      payments:batches.flatMap(b=>b.payments).sort((a,b)=>b.paidAt.getTime()-a.paidAt.getTime()),
+      refunds:batches.flatMap(b=>b.refunds),settlements:batches.flatMap(b=>b.settlements),
+      journals:batches.flatMap(b=>b.journals).sort((a,b)=>b.createdAt.getTime()-a.createdAt.getTime()),
+      journalLines:batches.flatMap(b=>b.journalLines),outbox:batches.flatMap(b=>b.outbox),chartOfAccounts:coaList,
+    },200,corrId);
   } catch (err) {
     return apiError(err, corrId);
   }
@@ -168,6 +142,7 @@ export async function POST(request: Request) {
     }
 
     return await withAtomicMutation(async db => {
+    await setTenantContext(db,session.tenantId);
     const data = parsed.data;
 
     switch (data.action) {

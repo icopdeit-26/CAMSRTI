@@ -184,3 +184,9 @@ export function trainerReadScope(session:SessionPayload): 'personal'|'national'|
   if(session.isHeadquarters && session.mfaVerified && ['academy_director','faculty_manager','national_academic_manager','national_finance_manager','national_finance_staff','internal_auditor'].includes(session.roleCode))return 'national';
   return 'tenant';
 }
+
+/** Explicit national finance read entitlement; HQ membership alone is insufficient. */
+export function financeReadScope(session:SessionPayload): 'national'|'tenant' {
+ return session.isHeadquarters && session.mfaVerified && session.permissions.includes('finance:view') &&
+ ['academy_director','national_finance_manager','national_finance_staff','internal_auditor'].includes(session.roleCode)?'national':'tenant';
+}
