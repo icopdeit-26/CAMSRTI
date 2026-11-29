@@ -61,6 +61,10 @@
     {
       "filename": "0011_ai_advisory_permission.sql",
       "gitBlob": "c80d30bc28c2b4ee5a1a3bc29e1bbcd920cd618a"
+    },
+    {
+      "filename": "0012_tenant_student_composite_fk.sql",
+      "gitBlob": "faa65b1186a41d46f12daf42c429092c99be819f"
     }
   ]
 }

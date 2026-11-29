@@ -59,7 +59,7 @@ try{
   await pool.query("INSERT INTO certificates(tenant_id,certificate_number,verification_code,student_id,program_id,recipient_name,program_title,issued_by,revocation_reason) VALUES ($1,$2,$3,$4,$5,'Synthetic recipient','Synthetic program',$6,'Internal fixture detail')",[tenant,'CERT-'+name,'VERIFY-'+name,student.id,program.id,user.id]);
   academicCredentials.push({mail,pw,mfa,tenant,student:student.id});
  }
- await pool.query(await readFile('ops/tenant-student-fk-candidate.sql','utf8'));
+ assert.equal((await pool.query("SELECT count(*)::int AS n FROM pg_constraint WHERE conname IN ('cams_certificate_student_tenant_fk','cams_alumni_student_tenant_fk','cams_graduation_student_tenant_fk','cams_enrollment_student_tenant_fk') AND convalidated")).rows[0].n,4);
  await assert.rejects(pool.query("UPDATE certificates SET student_id=$1 WHERE verification_code='VERIFY-hq-academic'",[academicCredentials[1].student]),/foreign key constraint/i);
  for(const table of ['students','graduation_records','certificates','alumni_profiles','competency_passports','enrollments']){
   await pool.query("ALTER TABLE "+table+" ENABLE ROW LEVEL SECURITY; ALTER TABLE "+table+" FORCE ROW LEVEL SECURITY; CREATE POLICY cams_academic_scope ON "+table+" USING (tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid) WITH CHECK (tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid)");
