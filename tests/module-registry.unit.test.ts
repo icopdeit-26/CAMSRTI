@@ -6,7 +6,8 @@ it('consolidated shell exposes only mounted navigation anchors',()=>{
  const shell=readFileSync('src/components/PortalShell.tsx','utf8');
  const match=shell.match(/const LIVE_ANCHORS = new Set\((\[[^\n]+\])\);/);
  expect(match).not.toBeNull();
- const anchors=JSON.parse(match![1]) as string[];
+ if(!match?.[1])throw new Error('Live anchor declaration missing');
+ const anchors=JSON.parse(match[1]) as string[];
  const registry=new Set(MODULE_REGISTRY.flatMap(m=>m.submenus.map(s=>s.anchor).filter(Boolean)));
  const components=['PortalWorkspace','ModuleOperations','TrainerTransactions','RefundOperations'].map(n=>readFileSync('src/components/'+n+'.tsx','utf8')).join('\n');
  expect(new Set(anchors).size).toBe(anchors.length);
