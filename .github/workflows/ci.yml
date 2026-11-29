@@ -80,7 +80,7 @@ jobs:
           DATABASE_URL: postgresql://ci_build:ci_build@127.0.0.1:5432/ci_build
         run: |
           set -o pipefail
-          { npm run db:migrate && npm run build; } 2>&1 | tee ci-evidence/build.log
+          { npm run db:migrate && npx --no-install drizzle-kit generate --dialect=postgresql --schema=./src/db/schema/index.ts --out=./ci-evidence/schema-candidate --name=baseline && node scripts/compare-schema-candidate.mjs && npm run build; } 2>&1 | tee ci-evidence/build.log
 
       - name: Record diagnostic evidence
         if: always()
@@ -93,7 +93,10 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: cams-ci-evidence
-          path: ci-evidence/*.log
+          path: |
+            ci-evidence/*.log
+            ci-evidence/schema-candidate/**
+            ci-evidence/schema-reconciliation.json
           if-no-files-found: warn
           retention-days: 7
 

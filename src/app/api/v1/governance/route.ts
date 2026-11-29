@@ -117,6 +117,7 @@ export async function POST(request: Request) {
     }
 
     // AI Advisory (strictly advisory, human-in-the-loop)
+    assertPermission(session, 'governance:audit');
     if (!session.permissions.includes('ai:advisory')) throw new DomainValidationError('Explicit AI advisory permission required.', 'AI_PERMISSION_DENIED',403);
     const advisory = generateAiAdvisory({
       topic: parsed.data.topic,

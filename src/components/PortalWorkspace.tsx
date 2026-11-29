@@ -187,7 +187,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
               <p className="text-xs text-slate-600 mt-1">
                 Advisory insights only — autonomous financial or graduation approvals are blocked by policy.
               </p>
-              {session.permissions.includes('ai:advisory') && session.isHeadquarters && session.mfaVerified && <button
+              {session.permissions.includes('ai:advisory') && session.permissions.includes('governance:audit') && session.isHeadquarters && session.mfaVerified && <button
                 type="button"
                 onClick={() =>
                   void postAction(
@@ -585,6 +585,17 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
         </div>
       )}
 
+      {portalKey === 'regional_partner' && session.permissions.includes('partner:view') && <DataTable anchor="partner-contracts" title="Partner Contracts" columns={["contractNumber","effectiveDate","expiryDate","revenueShareScheme","revenueShareRate","status"]} rows={(data.contracts as Array<Record<string,unknown>>) ?? []}/>}
+      {portalKey === 'regional_partner' && session.permissions.includes('partner:view') && <DataTable anchor="regional-offices" title="Regional Office Profiles" columns={["officeCode","name","province","city","classroomCapacity","status"]} rows={(data.offices as Array<Record<string,unknown>>) ?? []}/>}
+      {portalKey === 'academic_management' && session.permissions.includes('academic:view') && <DataTable anchor="specializations" title="Specializations" columns={["code","name","description"]} rows={(data.specializations as Array<Record<string,unknown>>) ?? []}/>}
+      {portalKey === 'academic_management' && session.permissions.includes('academic:view') && <DataTable anchor="competency-levels" title="Competency Levels" columns={["code","name"]} rows={(data.competencyLevels as Array<Record<string,unknown>>) ?? []}/>}
+      {(portalKey === 'trainer_manager' || portalKey === 'trainer_faculty') && session.permissions.includes('trainer:view') && <DataTable anchor="trainer-assignments" title="Teaching Assignments" columns={["assignmentCode","role","startAt","endAt","plannedHours","status"]} rows={(data.assignments as Array<Record<string,unknown>>) ?? []}/>}
+      {(portalKey === 'trainer_manager' || portalKey === 'trainer_faculty') && session.permissions.includes('trainer_fee:view') && <DataTable anchor="trainer-rate-cards" title="Trainer Rate Cards" columns={["rateCardCode","status"]} rows={(data.rateCards as Array<Record<string,unknown>>) ?? []}/>}
+      {portalKey === 'finance_settlement' && session.permissions.includes('finance:view') && <DataTable anchor="tuition-payment-records" title="Recorded Tuition Payments" columns={["paymentNumber","amount","paymentChannel","paidAt","status"]} rows={(data.payments as Array<Record<string,unknown>>) ?? []}/>}
+      {portalKey === 'finance_settlement' && session.permissions.includes('finance:view') && <DataTable anchor="chart-of-accounts" title="Chart of Accounts" columns={["accountCode","accountName","accountType","isActive"]} rows={(data.chartOfAccounts as Array<Record<string,unknown>>) ?? []}/>}
+      {portalKey === 'finance_settlement' && session.permissions.includes('finance:view') && <DataTable anchor="settlements" title="Partner Settlement Records" columns={["settlementNumber","periodCode","status"]} rows={(data.settlements as Array<Record<string,unknown>>) ?? []}/>}
+      {portalKey === 'governance_admin' && session.permissions.includes('governance:audit') && <DataTable anchor="role-registry" title="Role Registry" columns={["code","name","portalKey","isPrivileged","canApproveFinance"]} rows={(data.roles as Array<Record<string,unknown>>) ?? []}/>}
+
       {/* 11. Governance & System Admin Portal */}
       {portalKey === 'governance_admin' && (
         <div className="space-y-6">
@@ -640,48 +651,17 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-function DataTable({
-  anchor,
-  title,
-  columns,
-  rows,
-}: {
-  anchor?: string;
-  title: string;
-  columns: string[];
-  rows: Array<Record<string, unknown>>;
-}) {
-  return (
-    <div id={anchor} className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
-      <h3 className="font-bold text-sm text-[#2B124C]">{title}</h3>
-      <div className="mt-4 overflow-x-auto">
-        {rows.length === 0 ? (
-          <div className="text-xs text-slate-500 py-4">No records in current scope.</div>
-        ) : (
-          <table className="w-full text-xs text-left">
-            <thead className="border-b border-slate-200 text-slate-500 uppercase">
-              <tr>
-                {columns.map((c) => (
-                  <th key={c} className="py-2 pr-4">
-                    {c}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, idx) => (
-                <tr key={String(row.id ?? idx)} className="border-b border-slate-100">
-                  {columns.map((col) => (
-                    <td key={col} className="py-2.5 pr-4 font-mono text-[11px]">
-                      {row[col] === null || row[col] === undefined ? '[REDACTED/NONE]' : String(row[col])}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
-    </div>
-  );
+function DataTable({title,columns,rows,anchor}:{title:string;columns:string[];rows:Array<Record<string,unknown>>;anchor?:string}) {
+  const [query,setQuery]=useState(''),[page,setPage]=useState(0),[sort,setSort]=useState<{column:string;descending:boolean}|null>(null);
+  const display=(value:unknown)=>value==null?'[REDACTED/NONE]':String(value);
+  const filtered=rows.filter(row=>columns.some(c=>display(row[c]).toLowerCase().includes(query.toLowerCase())));
+  if(sort)filtered.sort((a,b)=>display(a[sort.column]).localeCompare(display(b[sort.column]),undefined,{numeric:true})*(sort.descending?-1:1));
+  const pages=Math.max(1,Math.ceil(filtered.length/20)),current=Math.min(page,pages-1);
+  return <section id={anchor} className="bg-white rounded-xl border border-slate-200 p-4 md:p-6 shadow-sm scroll-mt-4">
+    <h3 className="font-bold text-sm text-[#2B124C]">{title}</h3>
+    <label className="block text-xs mt-3">Search loaded records<input value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}} className="block border rounded px-3 py-2 mt-1 w-full max-w-sm"/></label>
+    <p className="text-xs text-slate-500 mt-2" role="status">{filtered.length} of {rows.length} loaded records. Client-side view; not server pagination.</p>
+    <div className="mt-4 overflow-x-auto">{filtered.length===0?<p className="text-xs py-4">No matching records in current scope.</p>:<table className="w-full text-xs text-left"><caption className="sr-only">{title}</caption><thead><tr>{columns.map(c=><th key={c} scope="col" aria-sort={sort?.column===c?(sort.descending?'descending':'ascending'):'none'}><button type="button" className="py-2 pr-4 font-semibold" onClick={()=>{setSort({column:c,descending:sort?.column===c?!sort.descending:false});setPage(0);}}>{c}</button></th>)}</tr></thead><tbody>{filtered.slice(current*20,current*20+20).map((row,idx)=><tr key={String(row.id??current*20+idx)} className="border-b border-slate-100">{columns.map(c=><td key={c} className="py-2.5 pr-4 break-words">{display(row[c])}</td>)}</tr>)}</tbody></table>}</div>
+    <div className="flex gap-3 items-center mt-4 text-xs"><button type="button" disabled={current===0} onClick={()=>setPage(current-1)} className="border rounded px-3 py-2 disabled:opacity-40">Previous</button><span>Page {current+1} / {pages}</span><button type="button" disabled={current+1>=pages} onClick={()=>setPage(current+1)} className="border rounded px-3 py-2 disabled:opacity-40">Next</button></div>
+  </section>;
 }

@@ -286,6 +286,7 @@ export async function submitAndApproveTimesheet(
     roundingRule: 'exact',
   });
 
+  if (!params.timesheetId && process.env.NODE_ENV === 'production') throw new DomainValidationError('Persisted submission required.', 'TIMESHEET_SUBMISSION_REQUIRED',403);
   const submitted = params.timesheetId ? existing.find(t => t.id === params.timesheetId) : undefined;
   if (params.timesheetId && (!submitted || submitted.status !== 'submitted' || !submitted.submittedBy || submitted.tenantId !== params.tenantId || submitted.trainerId !== trainer.id)) {
     throw new DomainValidationError('Submitted timesheet not found or not reviewable.', 'TIMESHEET_NOT_REVIEWABLE',409);

@@ -413,6 +413,8 @@ export async function processStudentRefund(
     actorRole: string;
   }
 ) {
+  if (process.env.NODE_ENV === 'production') throw new DomainValidationError('Use persisted refund request, approval and disbursement workflow.', 'REFUND_REQUEST_REQUIRED',409);
+  return withAtomicDatabaseMutation(db, async db => {
   if (params.requestedBy === params.approvedBy) {
     throw new DomainValidationError(
       'Maker-checker violation: refund requester cannot approve their own refund.',
@@ -424,6 +426,7 @@ export async function processStudentRefund(
   if (!invoice) {
     throw new DomainValidationError('Invoice not found.', 'INVOICE_NOT_FOUND');
   }
+  if (['refunded','void'].includes(invoice.invoiceStatus) || !Number.isFinite(params.refundAmount) || !D(roundMoney(params.refundAmount)).eq(D(params.refundAmount))) throw new DomainValidationError('Invalid refund status or precision.', 'INVALID_REFUND_AMOUNT',409);
   if (D(params.refundAmount).lte(0) || D(params.refundAmount).gt(D(invoice.paidAmount))) {
     throw new DomainValidationError(
       `Refund amount (${params.refundAmount}) must be > 0 and <= paid amount (${invoice.paidAmount}).`,
@@ -502,6 +505,7 @@ export async function processStudentRefund(
   });
 
   return refund;
+  });
 }
 
 /**
