@@ -1,4 +1,4 @@
-import { eq, and } from 'drizzle-orm';
+import { eq, and, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { NextResponse } from 'next/server';
 import { getDb, type AppDatabase } from '@/db/client';
@@ -82,7 +82,12 @@ export async function POST(request: Request) {
       mfaVerified = true;
     }
 
-    const memberships = await db.select({tenantId:tenantMemberships.tenantId,roleId:tenantMemberships.roleId,tenantName:tenants.name,roleName:roles.name,isPrivileged:roles.isPrivileged}).from(tenantMemberships).innerJoin(tenants,eq(tenants.id,tenantMemberships.tenantId)).innerJoin(roles,eq(roles.id,tenantMemberships.roleId)).where(and(eq(tenantMemberships.userId,user.id),eq(tenantMemberships.isActive,true),eq(tenants.status,'active')));
+    // Only after password and any enrolled TOTP verification. This transaction-local
+    // context is consumed by the read-only pre-auth membership candidate policy.
+    const memberships = await db.transaction(async tx => {
+      await tx.execute(sql`SELECT set_config('app.auth_user_id', ${user.id}, true)`);
+      return tx.select({tenantId:tenantMemberships.tenantId,roleId:tenantMemberships.roleId,tenantName:tenants.name,roleName:roles.name,isPrivileged:roles.isPrivileged}).from(tenantMemberships).innerJoin(tenants,eq(tenants.id,tenantMemberships.tenantId)).innerJoin(roles,eq(roles.id,tenantMemberships.roleId)).where(and(eq(tenantMemberships.userId,user.id),eq(tenantMemberships.isActive,true),eq(tenants.status,'active')));
+    });
 
     const candidates = memberships.filter(m => (!parsed.data.tenantId || m.tenantId === parsed.data.tenantId) && (!parsed.data.roleId || m.roleId === parsed.data.roleId));
     const preferred = !parsed.data.tenantId && user.defaultTenantId ? candidates.filter(m => m.tenantId === user.defaultTenantId) : [];
