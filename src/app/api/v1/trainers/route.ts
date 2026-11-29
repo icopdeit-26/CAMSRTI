@@ -1,5 +1,6 @@
 import { eq, desc, and } from 'drizzle-orm';
-import { getDb } from '@/db/client';
+import { getDb, type AppDatabase } from '@/db/client';
+import {withTenantTransaction} from '@/db/tenant-context';
 import {
   trainers,
   trainerCertifications,
@@ -35,8 +36,8 @@ export async function GET(request: Request) {
     assertMfaIfPrivileged(session);
     assertPermission(session, 'trainer:view');
 
-    const db = getDb();
     const scope=trainerReadScope(session);
+    const readTrainers=async (db:AppDatabase)=>{
     const personal=scope==='personal';
     const national=scope==='national';
     const rawTrainers=personal
@@ -72,6 +73,8 @@ export async function GET(request: Request) {
       200,
       corrId
     );
+    };
+    return scope==='national' ? await readTrainers(getDb()) : await withTenantTransaction(getDb(),session.tenantId,readTrainers);
   } catch (err) {
     return apiError(err, corrId);
   }

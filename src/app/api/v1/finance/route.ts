@@ -2,7 +2,8 @@ import { requestRefund, approveRefund, confirmRefundDisbursement, rejectRefund }
 import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
 import { eq, desc, inArray } from 'drizzle-orm';
-import { getDb } from '@/db/client';
+import { getDb, type AppDatabase } from '@/db/client';
+import {withTenantTransaction} from '@/db/tenant-context';
 import {
   invoices,
   payments,
@@ -46,7 +47,7 @@ export async function GET(request: Request) {
     assertMfaIfPrivileged(session);
     assertPermission(session, 'finance:view');
 
-    const db = getDb();
+    const readFinance=async (db:AppDatabase)=>{
     const [invList, payList, refList, setList, jrnList, outboxList, coaList] =
       await Promise.all([
         session.isHeadquarters
@@ -91,6 +92,9 @@ export async function GET(request: Request) {
       200,
       corrId
     );
+    };
+    // Existing authorized HQ consolidation needs its own reviewed policy. Do not invent a bypass context.
+    return session.isHeadquarters ? await readFinance(getDb()) : await withTenantTransaction(getDb(),session.tenantId,readFinance);
   } catch (err) {
     return apiError(err, corrId);
   }

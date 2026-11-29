@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { withAtomicMutation } from '@/db/atomic';
 import { recordAuditEvent } from '@/lib/security/audit';
 import { getDb } from '@/db/client';
+import {withTenantTransaction,setTenantContext} from '@/db/tenant-context';
 import { students, enrollments, cohorts, learningModules, learningProgress, assessmentResults, learningReleases, assessments } from '@/db/schema';
 import { apiError, apiSuccess, enforceRateLimit, getCorrelationId, getRequestSession, DomainValidationError } from '@/lib/http/api';
 import { assertAuthenticated, assertMfaIfPrivileged, assertPermission } from '@/lib/security/rbac';
@@ -15,7 +16,7 @@ export async function GET(request: Request) {
     assertAuthenticated(session);
     assertMfaIfPrivileged(session);
     assertPermission(session, 'learning:view');
-    const db = getDb();
+    return await withTenantTransaction(getDb(),session.tenantId,async db=>{
     const [student] = await db.select({ id: students.id }).from(students)
       .where(and(eq(students.userId, session.sub), eq(students.tenantId, session.tenantId)));
     if (!student) return apiSuccess({ modules: [], results: [] }, 200, corr);
@@ -42,6 +43,7 @@ export async function GET(request: Request) {
       return { ...m, locked, unlocked: !locked, contentBody: locked ? null : m.contentBody,
         progressPct: progress.find(p => p.moduleId === m.id)?.progressPct ?? 0 };
     }), results:scopedResults, assessments:exams.map(e=>({...e,result:scopedResults.find(r=>r.assessmentId===e.id)??null})) }, 200, corr);
+    });
   } catch (err) { return apiError(err, corr); }
 }
 
@@ -55,6 +57,7 @@ export async function POST(request: Request) {
     const parsed = z.object({ moduleId:z.string().uuid(), progressPct:z.number().int().min(1).max(100).default(100) }).safeParse(await request.json());
     if (!parsed.success) throw new DomainValidationError('Invalid learning progress.', 'INVALID_PROGRESS');
     return await withAtomicMutation(async db => {
+      await setTenantContext(db,session.tenantId);
       const [student] = await db.select().from(students).where(and(eq(students.userId,session.sub),eq(students.tenantId,session.tenantId)));
       if (!student) throw new DomainValidationError('Student profile not found.', 'STUDENT_NOT_FOUND',404);
       const [module] = await db.select().from(learningModules).where(eq(learningModules.id,parsed.data.moduleId));

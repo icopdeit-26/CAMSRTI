@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Pool } from 'pg';
 import {certifyTenantPolicyInventory} from './tenant-rls-certification';
+import {withTenantTransaction} from '../src/db/tenant-context';
+import {sql} from 'drizzle-orm';
 import assert from 'node:assert/strict';
 import { createDatabase, runSqlMigrations } from '../src/db/client';
 import { bootstrapProduction } from '../src/db/production-bootstrap';
@@ -115,6 +117,15 @@ async function main() {
       console.log('PASS PostgreSQL 16 migrations, repeat migration, audit concurrency, isolated invoice RLS read/write/missing context');
     } finally {await c.query('ROLLBACK').catch(()=>undefined);c.release();}
     await certifyTenantPolicyInventory(pool);
+    const contextId='11111111-1111-4111-8111-111111111111';
+    await withTenantTransaction(db.db,contextId,async tx=>{
+      const value=await tx.execute(sql`SELECT current_setting('app.tenant_id',true) AS tenant`);
+      assert.equal((value as {rows:{tenant:string}[]}).rows[0]?.tenant,contextId);
+    });
+    const outside=await db.db.execute(sql`SELECT NULLIF(current_setting('app.tenant_id',true),'') AS tenant`);
+    assert.equal((outside as {rows:{tenant:string|null}[]}).rows[0]?.tenant,null);
+    await assert.rejects(withTenantTransaction(db.db,'bad-context',async()=>undefined),/Invalid tenant context/);
+    console.log('PASS transaction-local tenant context and cleanup');
   } finally {await pool.end();await db.close();}
 }
 main().catch(err=>{console.error(err);process.exitCode=1;});
