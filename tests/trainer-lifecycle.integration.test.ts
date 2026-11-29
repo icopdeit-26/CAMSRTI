@@ -397,6 +397,7 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
       actorRole: 'academy_director',
     });
     expect(grad.certificate?.issuerType).toBe('rti_internal');
+    await expect(issueGraduationCertificate(db,{enrollmentId:enrollment.id,actorUserId:directorId,actorRole:'academy_director'})).rejects.toMatchObject({code:'GRADUATION_ALREADY_ISSUED'});
 
     const verified = await verifyCertificatePublic(db, grad.certificate!.verificationCode);
     expect(verified?.status).toBe('valid');
@@ -421,12 +422,14 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
 
   it('provisions isolated Cyber Lab session with quota limit & emergency shutdown', async () => {
     const [tpl] = await db.select().from(labTemplates).limit(1);
-    const [enr] = await db.select().from(enrollments).limit(1);
+    const [enr] = await db.select().from(enrollments).where(eq(enrollments.enrollmentCode,'ENR-2026-0001'));
+    await expect(provisionLabSession(db,{tenantId:hqTenantId,templateId:tpl!.id,studentId:enr!.studentId,cohortId:enr!.cohortId,durationMinutes:60,actorUserId:directorId,actorRole:'lab_administrator'})).rejects.toMatchObject({code:'STUDENT_REQUIRED'});
 
     const lab1 = await provisionLabSession(db, {
       tenantId: jktTenantId,
       templateId: tpl!.id,
       studentId: enr!.studentId,
+      cohortId: enr!.cohortId,
       durationMinutes: 60,
       actorUserId: directorId,
       actorRole: 'lab_administrator',

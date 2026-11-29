@@ -4,10 +4,11 @@ import { beforeAll, afterAll, describe, expect, it } from 'vitest';
 import { eq, inArray } from 'drizzle-orm';
 import { createDatabase, runSqlMigrations } from '@/db/client';
 import { withAtomicMutation } from '@/db/atomic';
+import { requestRefund } from '@/engines/refund-request-service';
 import { seedEnterpriseDatabase } from '@/db/seed-data';
 import { generatePartnerSettlement } from '@/engines/enterprise-workflows';
 import { rejectTrainerTimesheet } from '@/engines/trainer-request-service';
-import { organizations, auditEvents, partnerContracts, users, trainerTimesheets, trainerAssignments } from '@/db/schema';
+import { organizations, auditEvents, partnerContracts, users, trainerTimesheets, trainerAssignments, invoices, refunds } from '@/db/schema';
 import { recordAuditEvent, verifyAuditChain } from '@/lib/security/audit';
 
 const url=process.env.CAMS_CI_POSTGRES_URL;
@@ -40,6 +41,19 @@ describe.skipIf(!url)('Native PostgreSQL transaction and concurrency acceptance'
    expect(results.filter(r=>r.status==='fulfilled')).toHaveLength(1);
    expect(results.filter(r=>r.status==='rejected').map(r=>r.reason.code)).toEqual(['TIMESHEET_NOT_REVIEWABLE']);
    expect((await container.db.select().from(trainerTimesheets).where(eq(trainerTimesheets.id,sheet!.id)))[0]?.status).toBe('rejected');
+ },60000);
+ it('serializes concurrent persisted refund requests for a paid deferred invoice',async()=>{
+   const [invoice]=await container.db.select().from(invoices).where(eq(invoices.invoiceNumber,'INV-2026-0001'));
+   const [actor]=await container.db.select().from(users).limit(1);
+   expect(invoice).toBeDefined();
+   await container.db.update(invoices).set({revenueRecognitionStatus:'deferred'}).where(eq(invoices.id,invoice!.id));
+   try{
+     const input={tenantId:invoice!.tenantId,invoiceId:invoice!.id,amount:Number(invoice!.totalAmount),reason:'Disposable concurrent refund fixture',actorId:actor!.id,role:'national_finance_manager'};
+     const results=await Promise.allSettled([requestRefund(container.db,input),requestRefund(container.db,input)]);
+     expect(results.filter(r=>r.status==='fulfilled')).toHaveLength(1);
+     expect(results.filter(r=>r.status==='rejected').map(r=>r.reason.code)).toEqual(['REFUND_EXISTS']);
+     expect(await container.db.select().from(refunds).where(eq(refunds.invoiceId,invoice!.id))).toHaveLength(1);
+   }finally{await container.db.update(invoices).set({revenueRecognitionStatus:invoice!.revenueRecognitionStatus}).where(eq(invoices.id,invoice!.id));}
  },60000);
  it('rolls back business data and audit event together',async()=>{
    const code='ROLLBACK-'+crypto.randomUUID();

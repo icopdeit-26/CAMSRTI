@@ -52,6 +52,7 @@ export async function GET(request: Request) {
 
     const selfService = ['student', 'alumni', 'employer'].includes(session.roleCode);
     if (selfService) {
+      assertPermission(session,'career:view');
       const vacancies = await db.select({ id: jobVacancies.id, title: jobVacancies.title, specializationTrack: jobVacancies.specializationTrack, location: jobVacancies.location, employmentType: jobVacancies.employmentType, status: jobVacancies.status })
         .from(jobVacancies).innerJoin(employers, eq(jobVacancies.employerId, employers.id))
         .where(and(eq(jobVacancies.status, 'open'), eq(employers.verified, true)));

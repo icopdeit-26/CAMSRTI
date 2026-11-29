@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { desc, eq, and, sql } from 'drizzle-orm';
+import { withAtomicMutation } from '@/db/atomic';
+import { recordAuditEvent } from '@/lib/security/audit';
 import { getDb } from '@/db/client';
 import { learningContentDrafts, programs, cohorts } from '@/db/schema';
 import { apiError, apiSuccess, enforceRateLimit, getCorrelationId, getRequestSession, DomainValidationError } from '@/lib/http/api';
@@ -30,11 +32,13 @@ export async function POST(request: Request) {
     const session = await author(request);
     const parsed = input.safeParse(await request.json());
     if (!parsed.success) throw new DomainValidationError('Invalid draft.', 'INVALID_DRAFT');
-    const db = getDb();
+    return await withAtomicMutation(async db => {
     const [program] = await db.select({ id: programs.id }).from(programs).where(eq(programs.id, parsed.data.programId));
     if (!program) throw new DomainValidationError('Program not found.', 'PROGRAM_NOT_FOUND', 404);
     const [draft] = await db.insert(learningContentDrafts).values({ ...parsed.data, createdBy: session.sub }).returning();
+    await recordAuditEvent(db,{tenantId:session.tenantId,actorUserId:session.sub,actorRole:session.roleCode,action:'learning.draft.created',entityType:'learning_content_draft',entityId:draft?.id,payload:{programId:parsed.data.programId}});
     return apiSuccess(draft, 201, id);
+    });
   } catch (err) { return apiError(err, id); }
 }
 
@@ -45,7 +49,7 @@ export async function PATCH(request: Request) {
     const session = await author(request);
     const parsed = releaseInput.safeParse(await request.json());
     if (!parsed.success) throw new DomainValidationError('Invalid release.', 'INVALID_RELEASE');
-    const db = getDb();
+    return await withAtomicMutation(async db => {
     const [draft] = await db.select().from(learningContentDrafts).where(eq(learningContentDrafts.id,parsed.data.draftId));
     if (!draft || draft.publishedAt) throw new DomainValidationError('Unpublished draft required.', 'DRAFT_UNAVAILABLE',409);
     if (draft.createdBy === session.sub) throw new DomainValidationError('Independent publisher required.', 'SELF_APPROVAL_PROHIBITED',403);
@@ -63,6 +67,8 @@ export async function PATCH(request: Request) {
       SELECT claimed.id,${cohort.id}::uuid,module.id,${session.sub}::uuid FROM claimed CROSS JOIN module RETURNING id`);
     const rows = Array.isArray(result) ? result : (result as {rows?:unknown[]}).rows ?? [];
     if (!rows.length) throw new DomainValidationError('Draft already released.', 'DRAFT_UNAVAILABLE',409);
+    await recordAuditEvent(db,{tenantId:session.tenantId,actorUserId:session.sub,actorRole:session.roleCode,action:'learning.draft.published',entityType:'learning_content_draft',entityId:draft.id,payload:{cohortId:cohort.id,curriculumVersion:cohort.curriculumVersion}});
     return apiSuccess({published:true},200,id);
+    });
   } catch(err) { return apiError(err,id); }
 }
