@@ -1,7 +1,8 @@
 import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
-import { and, eq, desc } from 'drizzle-orm';
-import { getDb } from '@/db/client';
+import { and, eq } from 'drizzle-orm';
+import { getDb,type AppDatabase } from '@/db/client';
+import {readAuthorizedTenantScopes,setTenantContext} from '@/db/tenant-context';
 import { admissionApplications, enrollments, students, cohorts, programs } from '@/db/schema';
 import {
   apiError,
@@ -30,44 +31,19 @@ export async function GET(request: Request) {
     assertMfaIfPrivileged(session);
     assertPermission(session, 'admission:view');
 
-    const db = getDb();
-    const applications = session.isHeadquarters
-      ? await db.select().from(admissionApplications).orderBy(desc(admissionApplications.createdAt))
-      : await db
-          .select()
-          .from(admissionApplications)
-          .where(eq(admissionApplications.tenantId, session.tenantId))
-          .orderBy(desc(admissionApplications.createdAt));
-
-    const enrollmentList = session.isHeadquarters
-      ? await db.select().from(enrollments).orderBy(desc(enrollments.enrolledAt))
-      : await db
-          .select()
-          .from(enrollments)
-          .where(eq(enrollments.tenantId, session.tenantId))
-          .orderBy(desc(enrollments.enrolledAt));
-
-    const studentList = session.isHeadquarters
-      ? await db.select().from(students)
-      : await db.select().from(students).where(eq(students.tenantId, session.tenantId));
-
-    const cohortList = session.isHeadquarters
-      ? await db.select().from(cohorts)
-      : await db.select().from(cohorts).where(eq(cohorts.tenantId, session.tenantId));
-
-    const programList = await db.select().from(programs);
-
-    return apiSuccess(
-      {
-        applications,
-        enrollments: enrollmentList,
-        students: studentList,
-        cohorts: cohortList,
-        programs: programList,
-      },
-      200,
-      corrId
-    );
+    const db=getDb();
+    const batches=await readAuthorizedTenantScopes(db,session,'admission',async (tx:AppDatabase,tenantId:string)=>{
+      const [applications,enrollmentList,studentList,cohortList]=await Promise.all([
+       tx.select().from(admissionApplications).where(eq(admissionApplications.tenantId,tenantId)),
+       tx.select().from(enrollments).where(eq(enrollments.tenantId,tenantId)),
+       tx.select().from(students).where(eq(students.tenantId,tenantId)),
+       tx.select().from(cohorts).where(eq(cohorts.tenantId,tenantId))
+      ]);
+      return {applications,enrollmentList,studentList,cohortList};
+    });
+    return apiSuccess({applications:batches.flatMap(b=>b.applications).sort((a,b)=>b.createdAt.getTime()-a.createdAt.getTime()),
+      enrollments:batches.flatMap(b=>b.enrollmentList).sort((a,b)=>b.enrolledAt.getTime()-a.enrolledAt.getTime()),
+      students:batches.flatMap(b=>b.studentList),cohorts:batches.flatMap(b=>b.cohortList),programs:await db.select().from(programs)},200,corrId);
   } catch (err) {
     return apiError(err, corrId);
   }
@@ -107,6 +83,7 @@ export async function POST(request: Request) {
     }
 
     return await withAtomicMutation(async db => {
+    await setTenantContext(db,session.tenantId);
 
     if (parsed.data.action === 'apply') {
       assertPermission(session, 'admission:view');

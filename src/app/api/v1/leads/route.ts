@@ -1,8 +1,9 @@
 import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
-import { eq, desc } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { getDb } from '@/db/client';
-import { leads, campaigns } from '@/db/schema';
+import {readAuthorizedTenantScopes,setTenantContext} from '@/db/tenant-context';
+import { leads, campaigns, tenants } from '@/db/schema';
 import {
   apiError,
   apiSuccess,
@@ -27,20 +28,11 @@ export async function GET(request: Request) {
     assertMfaIfPrivileged(session);
     assertPermission(session, 'crm:view');
 
-    const db = getDb();
-    const leadList = session.isHeadquarters
-      ? await db.select().from(leads).orderBy(desc(leads.createdAt))
-      : await db
-          .select()
-          .from(leads)
-          .where(eq(leads.tenantId, session.tenantId))
-          .orderBy(desc(leads.createdAt));
-
-    const campaignList = session.isHeadquarters
-      ? await db.select().from(campaigns)
-      : await db.select().from(campaigns).where(eq(campaigns.tenantId, session.tenantId));
-
-    return apiSuccess({ leads: leadList, campaigns: campaignList }, 200, corrId);
+    const batches=await readAuthorizedTenantScopes(getDb(),session,'crm',async(tx,tenantId)=>({
+      leads:await tx.select().from(leads).where(eq(leads.tenantId,tenantId)),
+      campaigns:await tx.select().from(campaigns).where(eq(campaigns.tenantId,tenantId))
+    }));
+    return apiSuccess({leads:batches.flatMap(b=>b.leads).sort((a,b)=>b.createdAt.getTime()-a.createdAt.getTime()),campaigns:batches.flatMap(b=>b.campaigns)},200,corrId);
   } catch (err) {
     return apiError(err, corrId);
   }
@@ -74,10 +66,7 @@ export async function POST(request: Request) {
     let targetTenantId = session?.tenantId;
     if (!session) {
       // Allow public registration/consultation inquiry to route to HQ tenant
-      const [hqTenant] = await db
-        .select()
-        .from((await import('@/db/schema')).tenants)
-        .where(eq((await import('@/db/schema')).tenants.isHeadquarters, true));
+      const [hqTenant] = await db.select().from(tenants).where(eq(tenants.isHeadquarters,true));
       if (!hqTenant) {
         throw new DomainValidationError('Headquarters tenant unavailable.', 'HQ_MISSING', 500);
       }
@@ -87,20 +76,22 @@ export async function POST(request: Request) {
       assertPermission(session, 'crm:create');
     }
 
+    if(!targetTenantId)throw new DomainValidationError('Tenant required.','TENANT_REQUIRED',403);
+    await setTenantContext(db,targetTenantId);
     const created = await registerLeadWithDedup(db, {
-      tenantId: targetTenantId!,
+      tenantId: targetTenantId,
       fullName: parsed.data.fullName,
       email: parsed.data.email,
       phone: parsed.data.phone,
       organizationName: parsed.data.organizationName,
       leadType: parsed.data.leadType,
       interestedProgramCode: parsed.data.interestedProgramCode,
-      source: parsed.data.source ?? (session ? 'sales_portal' : 'public_website'),
+      source: session ? parsed.data.source ?? 'sales_portal' : 'public_website',
       actorUserId: session?.sub,
       actorRole: session?.roleCode,
     });
 
-    return apiSuccess(created, 201, corrId);
+    return session?apiSuccess(created,201,corrId):apiSuccess({received:true},201,corrId);
     });
   } catch (err) {
     return apiError(err, corrId);

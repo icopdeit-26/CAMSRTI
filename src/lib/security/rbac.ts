@@ -190,3 +190,10 @@ export function financeReadScope(session:SessionPayload): 'national'|'tenant' {
  return session.isHeadquarters && session.mfaVerified && session.permissions.includes('finance:view') &&
  ['academy_director','national_finance_manager','national_finance_staff','internal_auditor'].includes(session.roleCode)?'national':'tenant';
 }
+
+/** National reads require a verified HQ session and a domain-specific entitlement. */
+export function businessReadScope(session:SessionPayload,domain:'crm'|'admission'|'academic'): 'national'|'tenant' {
+ const rules={crm:{permission:'crm:view',roles:['academy_director','national_sales_manager']},admission:{permission:'admission:view',roles:['academy_director','national_academic_manager']},academic:{permission:'academic:view',roles:['academy_director','national_academic_manager']}} as const;
+ const rule=rules[domain];
+ return session.isHeadquarters&&session.mfaVerified&&session.permissions.includes(rule.permission)&&(rule.roles as readonly string[]).includes(session.roleCode)?'national':'tenant';
+}

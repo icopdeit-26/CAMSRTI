@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {tenants} from './schema';
 import type {SessionPayload} from '@/lib/security/auth';
-import {assertPermission,assertMfaIfPrivileged,financeReadScope,trainerReadScope} from '@/lib/security/rbac';
+import {assertPermission,assertMfaIfPrivileged,financeReadScope,trainerReadScope,businessReadScope} from '@/lib/security/rbac';
 import type { AppDatabase } from '@/db/client';
 
 // Call only on a transaction, with a tenant identity resolved from an authenticated session.
@@ -19,10 +19,10 @@ export async function withTenantTransaction<T>(db:AppDatabase,tenantId:string,wo
 }
 
 /** National reads use individual tenant transactions, never a global RLS bypass. */
-export async function readAuthorizedTenantScopes<T>(db:AppDatabase,session:SessionPayload,domain:'finance'|'trainer',read:(tx:AppDatabase,tenantId:string)=>Promise<T>):Promise<T[]>{
+export async function readAuthorizedTenantScopes<T>(db:AppDatabase,session:SessionPayload,domain:'finance'|'trainer'|'crm'|'admission'|'academic',read:(tx:AppDatabase,tenantId:string)=>Promise<T>):Promise<T[]>{
  assertMfaIfPrivileged(session);
- assertPermission(session,domain==='finance'?'finance:view':'trainer:view');
- const national=(domain==='finance'?financeReadScope(session):trainerReadScope(session))==='national';
+ assertPermission(session,domain+':view');
+ const national=(domain==='finance'?financeReadScope(session):domain==='trainer'?trainerReadScope(session):businessReadScope(session,domain))==='national';
  const ids=national?(await db.select({id:tenants.id}).from(tenants)).map(t=>t.id):[session.tenantId];
  const results:T[]=[];
  for(const id of ids) results.push(await withTenantTransaction(db,id,tx=>read(tx,id)));

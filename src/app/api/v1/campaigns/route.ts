@@ -2,6 +2,7 @@ import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
 import { and, eq, desc } from 'drizzle-orm';
 import { getDb } from '@/db/client';
+import {withTenantTransaction,setTenantContext} from '@/db/tenant-context';
 import { campaigns } from '@/db/schema';
 import { apiError, apiSuccess, enforceRateLimit, getCorrelationId, getRequestSession, DomainValidationError } from '@/lib/http/api';
 import { assertAuthenticated, assertMfaIfPrivileged, assertPermission } from '@/lib/security/rbac';
@@ -22,8 +23,8 @@ export async function GET(request: Request) {
     assertAuthenticated(session);
     assertMfaIfPrivileged(session);
     assertPermission(session, 'crm:view');
-    const rows = await getDb().select().from(campaigns)
-      .where(eq(campaigns.tenantId, session.tenantId)).orderBy(desc(campaigns.createdAt)).limit(100);
+    const rows = await withTenantTransaction(getDb(),session.tenantId,db=>db.select().from(campaigns)
+      .where(eq(campaigns.tenantId, session.tenantId)).orderBy(desc(campaigns.createdAt)).limit(100));
     return apiSuccess(rows, 200, corr);
   } catch (err) { return apiError(err, corr); }
 }
@@ -39,6 +40,7 @@ export async function POST(request: Request) {
     const parsed = campaignSchema.safeParse(await request.json());
     if (!parsed.success) throw new DomainValidationError('Invalid campaign details.', 'INVALID_CAMPAIGN');
     return await withAtomicMutation(async db => {
+    await setTenantContext(db,session.tenantId);
     const [created] = await db.insert(campaigns).values({
       ...parsed.data, code: parsed.data.code.toUpperCase(), tenantId: session.tenantId,
       budgetAmount: parsed.data.budgetAmount.toFixed(2), status: 'draft',
@@ -65,6 +67,7 @@ export async function PATCH(request: Request) {
     const parsed = z.object({ id: z.string().uuid(), status: z.literal('archived') }).safeParse(await request.json());
     if (!parsed.success) throw new DomainValidationError('Invalid campaign action.', 'INVALID_CAMPAIGN');
     return await withAtomicMutation(async db => {
+    await setTenantContext(db,session.tenantId);
     const [updated] = await db.update(campaigns).set({ status: 'archived' })
       .where(and(eq(campaigns.id, parsed.data.id), eq(campaigns.tenantId, session.tenantId), eq(campaigns.status, 'draft'))).returning();
     if (!updated) throw new DomainValidationError('Draft campaign not found in current scope.', 'CAMPAIGN_NOT_FOUND', 404);
