@@ -1,2 +1,14 @@
 import {describe,it,expect} from 'vitest';import {MODULE_REGISTRY,modulesForPortal} from '@/config/module-registry';import {ENTERPRISE_PORTALS} from '@/config/portals';import type {SessionPayload} from '@/lib/security/auth';
 describe('V4 module registry',()=>{it('has unique stable IDs for all 35 modules and 444 submenus',()=>{expect(MODULE_REGISTRY).toHaveLength(35);const ids=MODULE_REGISTRY.flatMap(m=>m.submenus.map(s=>s.id));expect(ids).toHaveLength(444);expect(new Set(ids).size).toBe(ids.length);});it('does not expose unmapped or unauthorized links',()=>{const p=ENTERPRISE_PORTALS.find(p=>p.key==='sales_marketing')!;const s={roleCode:'sales_executive',permissions:['crm:view'],isPrivileged:false} as SessionPayload;expect(modulesForPortal(p,s).flatMap(m=>m.submenus.map(x=>x.id))).toEqual(['M05-06']);expect(modulesForPortal(p,{...s,roleCode:'student'})).toEqual([]);expect(modulesForPortal(p,s,'unmatched')).toEqual([]);});});
+
+import { readFileSync } from 'node:fs';
+it('consolidated shell exposes only mounted navigation anchors',()=>{
+ const shell=readFileSync('src/components/PortalShell.tsx','utf8');
+ const match=shell.match(/const LIVE_ANCHORS = new Set\((\[[^\n]+\])\);/);
+ expect(match).not.toBeNull();
+ const anchors=JSON.parse(match![1]) as string[];
+ const registry=new Set(MODULE_REGISTRY.flatMap(m=>m.submenus.map(s=>s.anchor).filter(Boolean)));
+ const components=['PortalWorkspace','ModuleOperations','TrainerTransactions','RefundOperations'].map(n=>readFileSync('src/components/'+n+'.tsx','utf8')).join('\n');
+ expect(new Set(anchors).size).toBe(anchors.length);
+ for(const anchor of anchors){expect(registry.has(anchor)).toBe(true);expect(components.includes('id="'+anchor+'"')||components.includes('anchor="'+anchor+'"')).toBe(true);}
+});

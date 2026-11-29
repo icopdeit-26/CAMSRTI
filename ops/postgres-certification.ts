@@ -41,6 +41,15 @@ async function main() {
       } finally { await probe.end(); }
       await writeFile(join(fixture, baseline), '-- intentionally modified baseline for checksum test');
       await assert.rejects(runSqlMigrations(initial, fixture), /checksum mismatch/);
+      const legacyProbe=new Pool({connectionString:bootstrapUrl.toString(),max:1});
+      try {
+        const original=(await legacyProbe.query('SELECT checksum FROM _rti_schema_migrations WHERE filename=$1',[baseline])).rows[0].checksum;
+        await legacyProbe.query('UPDATE _rti_schema_migrations SET checksum=NULL WHERE filename=$1',[baseline]);
+        await assert.rejects(runSqlMigrations(initial),/Unverified historical migration checksum/);
+        await legacyProbe.query('UPDATE _rti_schema_migrations SET checksum=$1 WHERE filename=$2',[original,baseline]);
+        assert.deepEqual(await runSqlMigrations(initial),[]);
+      } finally { await legacyProbe.end(); }
+      console.log('PASS legacy checksum rejection in disposable PostgreSQL');
       console.log('PASS concurrent baseline install, existing schema upgrade, replay, rollback and checksum rejection');
       const {secret}=generateTotpSecret('bootstrap@example.invalid');
       const input={email:'bootstrap@example.invalid',fullName:'CI Administrator',legalName:'CI Organization',password:crypto.randomUUID(),mfaSecret:secret,mfaCode:generateCurrentTotpCode(secret)};

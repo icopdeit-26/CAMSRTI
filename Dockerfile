@@ -19,6 +19,7 @@ COPY --from=builder /app/src ./src
 COPY --from=builder /app/drizzle ./drizzle
 COPY --from=builder /app/tsconfig.json ./tsconfig.json
 COPY --from=builder /app/package.json ./package.json
+COPY --from=builder /app/scripts/verify-migration-manifest.mjs ./scripts/verify-migration-manifest.mjs
 CMD ["npm", "run", "db:migrate"]
 
 FROM base AS runner
