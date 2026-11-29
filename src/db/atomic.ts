@@ -19,3 +19,11 @@ export async function withAtomicMutation<T>(work: (tx: AppDatabase) => Promise<T
   const db = container.db as PgliteDatabase<typeof schema>;
   return db.transaction(tx => work(tx as unknown as AppDatabase));
 }
+
+/** Domain entry points also require atomicity when called outside HTTP routes. */
+export async function withAtomicDatabaseMutation<T>(db: AppDatabase, work: (tx: AppDatabase) => Promise<T>): Promise<T> {
+  return db.transaction(async tx => {
+    await tx.execute(sql`select pg_advisory_xact_lock(20261127, 1)`);
+    return work(tx as unknown as AppDatabase);
+  });
+}

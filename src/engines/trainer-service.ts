@@ -1,3 +1,4 @@
+import { withAtomicDatabaseMutation } from '@/db/atomic';
 import { eq, and, lte, desc } from 'drizzle-orm';
 import type { AppDatabase } from '@/db/client';
 import {
@@ -47,6 +48,7 @@ export async function assignTrainerToCohort(
     actorRole: string;
   }
 ) {
+  return withAtomicDatabaseMutation(db, async db => {
   if (!Number.isFinite(params.startAt.getTime()) || !Number.isFinite(params.endAt.getTime()) || params.endAt <= params.startAt) {
     throw new DomainValidationError('Assignment endAt must be after startAt.', 'INVALID_DATE_RANGE');
   }
@@ -232,6 +234,7 @@ export async function assignTrainerToCohort(
   });
 
   return created;
+  });
 }
 
 /**
@@ -253,6 +256,7 @@ export async function submitAndApproveTimesheet(
     creditWeight?: number;
   }
 ) {
+  return withAtomicDatabaseMutation(db, async db => {
   const [assignment] = await db
     .select()
     .from(trainerAssignments)
@@ -366,6 +370,7 @@ export async function submitAndApproveTimesheet(
   });
 
   return { timesheet, creditEntry };
+  });
 }
 
 /**
@@ -380,6 +385,7 @@ export async function reverseTrainerCreditEntry(
     reason: string;
   }
 ) {
+  return withAtomicDatabaseMutation(db, async db => {
   const [original] = await db
     .select()
     .from(trainerCreditLedger)
@@ -434,6 +440,7 @@ export async function reverseTrainerCreditEntry(
   });
 
   return reversal;
+  });
 }
 
 /**
@@ -453,6 +460,7 @@ export async function generateTrainerFeeFromAssignment(
     checkBudget?: boolean;
   }
 ) {
+  return withAtomicDatabaseMutation(db, async db => {
   const [assignment] = await db
     .select()
     .from(trainerAssignments)
@@ -577,6 +585,7 @@ export async function generateTrainerFeeFromAssignment(
   });
 
   return created;
+  });
 }
 
 /**
@@ -592,6 +601,7 @@ export async function transitionTrainerFeeStatus(
     disputeReason?: string;
   }
 ) {
+  return withAtomicDatabaseMutation(db, async db => {
   const [fee] = await db
     .select()
     .from(trainerFeeCalculations)
@@ -641,6 +651,7 @@ export async function transitionTrainerFeeStatus(
   });
 
   return updated;
+  });
 }
 
 /**
@@ -657,6 +668,7 @@ export async function recordTrainerPayment(
     actorRole: string;
   }
 ) {
+  return withAtomicDatabaseMutation(db, async db => {
   const existing = await db
     .select()
     .from(trainerPayments)
@@ -741,4 +753,5 @@ export async function recordTrainerPayment(
   });
 
   return payment;
+  });
 }

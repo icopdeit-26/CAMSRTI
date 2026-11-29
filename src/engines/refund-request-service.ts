@@ -1,3 +1,4 @@
+import { withAtomicDatabaseMutation } from '@/db/atomic';
 import { and, eq } from 'drizzle-orm';
 import type { AppDatabase } from '@/db/client';
 import { accountingPeriods, invoices, enrollments, refunds } from '@/db/schema';
@@ -19,14 +20,17 @@ async function checkRefundable(db:AppDatabase,tenantId:string,invoiceId:string,a
   return {invoice,enrollment};
 }
 export async function requestRefund(db:AppDatabase,p:{tenantId:string;invoiceId:string;amount:number;reason:string;actorId:string;role:string}) {
+  return withAtomicDatabaseMutation(db, async db => {
   const {invoice}=await checkRefundable(db,p.tenantId,p.invoiceId,p.amount);
   const prior=await db.select().from(refunds).where(eq(refunds.invoiceId,invoice.id));
   if(prior.some(r=>r.status!=='rejected'))throw new DomainValidationError('Existing refund request or transaction.','REFUND_EXISTS',409);
   const [row]=await db.insert(refunds).values({tenantId:p.tenantId,invoiceId:invoice.id,enrollmentId:invoice.enrollmentId,refundNumber:'REF-'+crypto.randomUUID(),refundAmount:roundMoney(p.amount),reason:p.reason,status:'requested',requestedBy:p.actorId}).returning();
   await recordAuditEvent(db,{tenantId:p.tenantId,actorUserId:p.actorId,actorRole:p.role,action:'finance.refund.requested',entityType:'refund',entityId:row?.id,payload:{invoiceId:invoice.id,amount:roundMoney(p.amount)}});
   return row;
+  });
 }
 export async function approveRefund(db:AppDatabase,p:{tenantId:string;refundId:string;actorId:string;role:string}) {
+  return withAtomicDatabaseMutation(db, async db => {
   const [row]=await db.select().from(refunds).where(and(eq(refunds.id,p.refundId),eq(refunds.tenantId,p.tenantId)));
   if(!row||row.status!=='requested')throw new DomainValidationError('Requested refund not found.','REFUND_NOT_REQUESTED',409);
   assertNoSelfApproval(p.actorId,row.requestedBy,'refund');
@@ -34,8 +38,10 @@ export async function approveRefund(db:AppDatabase,p:{tenantId:string;refundId:s
   const [updated]=await db.update(refunds).set({status:'approved',approvedBy:p.actorId}).where(eq(refunds.id,row.id)).returning();
   await recordAuditEvent(db,{tenantId:p.tenantId,actorUserId:p.actorId,actorRole:p.role,action:'finance.refund.approved',entityType:'refund',entityId:row.id,payload:{amount:row.refundAmount}});
   return updated;
+  });
 }
 export async function confirmRefundDisbursement(db:AppDatabase,p:{tenantId:string;refundId:string;actorId:string;role:string;bankReference:string}) {
+  return withAtomicDatabaseMutation(db, async db => {
   const [row]=await db.select().from(refunds).where(and(eq(refunds.id,p.refundId),eq(refunds.tenantId,p.tenantId)));
   if(!row||row.status!=='approved'||!row.approvedBy)throw new DomainValidationError('Approved refund required.','REFUND_NOT_APPROVED',409);
   assertNoSelfApproval(p.actorId,row.requestedBy,'refund disbursement');
@@ -51,9 +57,11 @@ export async function confirmRefundDisbursement(db:AppDatabase,p:{tenantId:strin
   const [updated]=await db.update(refunds).set({status:'processed',disbursementReference:p.bankReference,processedAt:new Date()}).where(eq(refunds.id,row.id)).returning();
   await recordAuditEvent(db,{tenantId:p.tenantId,actorUserId:p.actorId,actorRole:p.role,action:'finance.refund.disbursement_confirmed',entityType:'refund',entityId:row.id,payload:{amount:row.refundAmount}});
   return updated;
+  });
 }
 
 export async function rejectRefund(db:AppDatabase,p:{tenantId:string;refundId:string;actorId:string;role:string;reason:string}) {
+  return withAtomicDatabaseMutation(db, async db => {
   const reason=p.reason.trim();
   if(reason.length<5||reason.length>1000)throw new DomainValidationError('Rejection reason required.','REFUND_REJECTION_REASON_REQUIRED');
   const [row]=await db.select().from(refunds).where(and(eq(refunds.id,p.refundId),eq(refunds.tenantId,p.tenantId)));
@@ -63,4 +71,5 @@ export async function rejectRefund(db:AppDatabase,p:{tenantId:string;refundId:st
   if(!updated)throw new DomainValidationError('Refund request changed.','REFUND_REVIEW_CONFLICT',409);
   await recordAuditEvent(db,{tenantId:p.tenantId,actorUserId:p.actorId,actorRole:p.role,action:'finance.refund.rejected',entityType:'refund',entityId:row.id,payload:{reason}});
   return updated;
+  });
 }

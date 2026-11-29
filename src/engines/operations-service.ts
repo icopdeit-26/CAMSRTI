@@ -1,3 +1,4 @@
+import { withAtomicDatabaseMutation } from '@/db/atomic';
 import crypto from 'crypto';
 import { eq, and, ne } from 'drizzle-orm';
 import type { AppDatabase } from '@/db/client';
@@ -173,6 +174,7 @@ export async function postBalancedJournalEntry(
     approvedBy: string;
   }
 ) {
+  return withAtomicDatabaseMutation(db, async db => {
   const [period] = await db
     .select()
     .from(accountingPeriods)
@@ -259,6 +261,7 @@ export async function postBalancedJournalEntry(
   });
 
   return entry;
+  });
 }
 
 export async function recordTuitionPaymentAndActivateEnrollment(
@@ -273,6 +276,7 @@ export async function recordTuitionPaymentAndActivateEnrollment(
     actorRole: string;
   }
 ) {
+  return withAtomicDatabaseMutation(db, async db => {
   if (!Number.isFinite(params.amount) || !D(params.amount).gt(0) || !D(roundMoney(params.amount)).eq(D(params.amount))) {
     throw new DomainValidationError('Payment must be positive with at most two decimal places.', 'INVALID_PAYMENT_AMOUNT');
   }
@@ -379,6 +383,7 @@ export async function recordTuitionPaymentAndActivateEnrollment(
   });
 
   return { payment, deduplicated: false };
+  });
 }
 
 /**

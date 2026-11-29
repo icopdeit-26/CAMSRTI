@@ -1,3 +1,4 @@
+import { withAtomicDatabaseMutation } from '@/db/atomic';
 import { eq, and } from 'drizzle-orm';
 import type { AppDatabase } from '@/db/client';
 import {
@@ -519,6 +520,7 @@ export async function generatePartnerSettlement(
     actorRole: string;
   }
 ) {
+  return withAtomicDatabaseMutation(db, async db => {
   const [partner] = await db.select().from(partners).where(eq(partners.id, params.partnerId));
   if (!partner) {
     throw new DomainValidationError('Partner not found.', 'PARTNER_NOT_FOUND');
@@ -578,6 +580,7 @@ export async function generatePartnerSettlement(
   });
 
   return settlement;
+  });
 }
 
 /**

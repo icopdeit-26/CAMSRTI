@@ -19,6 +19,8 @@ import {
   partnerContracts,
 } from '@/db/schema';
 import { eq } from 'drizzle-orm';
+import { rejectTrainerTimesheet } from '@/engines/trainer-request-service';
+import { trainerTimesheets } from '@/db/schema';
 import {
   assignTrainerToCohort,
   submitAndApproveTimesheet,
@@ -119,6 +121,14 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
       })
     ).rejects.toThrow(/Double booking detected/);
 
+    // Rejection must preserve maker/checker separation, tenant scope and immutable credits.
+    const [pending] = await db.insert(trainerTimesheets).values({tenantId:jktTenantId,assignmentId:assignment!.id,trainerId,activityType:'mentoring',workDate:new Date('2026-12-10T00:00:00Z'),rawActualHours:'1.00',eligibleHours:'0.00',computedMandays:'0.0000',status:'submitted',submittedBy:directorId}).returning();
+    const review = {tenantId:jktTenantId,timesheetId:pending!.id,userId:financeMgrId,role:'national_finance_manager'};
+    await expect(rejectTrainerTimesheet(db,{...review,userId:directorId})).rejects.toMatchObject({code:'SELF_APPROVAL_BLOCKED'});
+    await expect(rejectTrainerTimesheet(db,{...review,tenantId:hqTenantId})).rejects.toMatchObject({code:'TIMESHEET_NOT_REVIEWABLE'});
+    expect((await rejectTrainerTimesheet(db,review)).status).toBe('rejected');
+    await expect(rejectTrainerTimesheet(db,review)).rejects.toMatchObject({code:'TIMESHEET_NOT_REVIEWABLE'});
+
     // Update global rate card rate AFTER assignment — snapshot on assignment must remain unchanged!
     await db
       .update(trainerRateCards)
@@ -147,6 +157,12 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
       reason: 'Correction for test audit verification',
     });
     expect(reversal?.approvedCredits).toBe('-15.0000');
+
+    // Explicit budget checking must reject a zero approved budget.
+    const [budget] = await db.select().from(cohorts).where(eq(cohorts.id,cohortId));
+    await db.update(cohorts).set({approvedBudgetAmount:'0.00'}).where(eq(cohorts.id,cohortId));
+    await expect(generateTrainerFeeFromAssignment(db,{assignmentId:assignment!.id,actorUserId:directorId,actorRole:'academy_director',checkBudget:true})).rejects.toMatchObject({code:'BUDGET_OVERRUN'});
+    await db.update(cohorts).set({approvedBudgetAmount:budget!.approvedBudgetAmount}).where(eq(cohorts.id,cohortId));
 
     // Generate Fee from Assignment -> uses original snapshot rate 3,500,000, NOT 9,999,999!
     const feeCalc = await generateTrainerFeeFromAssignment(db, {
