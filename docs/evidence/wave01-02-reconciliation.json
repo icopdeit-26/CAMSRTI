@@ -20,9 +20,10 @@
       "source": "6a46da88e08228bd5485c5da0198b2e91a9fb7fa",
       "targetBeforeIncrement": "32e4976ac6c4a6e6318c7134eb0015445ecbbbb4",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
+      "disposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
       "note": "Retain target: pinned actions, broader triggers, diagnostic evidence and PostgreSQL runtime jobs.",
-      "targetAtReview": "32e4976ac6c4a6e6318c7134eb0015445ecbbbb4"
+      "targetAtReview": "32e4976ac6c4a6e6318c7134eb0015445ecbbbb4",
+      "latestSemanticNote": "Retains strict gates, adds candidate snapshot and physical-column comparison artifacts, not applied to production."
     },
     {
       "path": "Dockerfile",
@@ -592,9 +593,10 @@
       "source": "1e7b2792ae1067df5f7b0ac7eb01624427994ad6",
       "targetBeforeIncrement": "885dfcfbdb94995bbe0cf81bea5bde19f1d6420f",
       "classification": "DIVERGENT",
-      "disposition": "PORT_OR_CONTROL_CHANGE_PENDING_CI_AND_REVIEW",
+      "disposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
       "note": "Retain target dynamic SQL inventory and checksums; legacy null checksum not yet certified. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
-      "targetAtReview": "885dfcfbdb94995bbe0cf81bea5bde19f1d6420f"
+      "targetAtReview": "885dfcfbdb94995bbe0cf81bea5bde19f1d6420f",
+      "latestSemanticNote": "Fails closed for missing or mismatched historical checksums. No synthetic backfill."
     },
     {
       "path": "src/app/api/v1/auth/login/route.ts",
@@ -622,9 +624,10 @@
       "source": "22d48abd1db174ac095673b4caff45fb44a88603",
       "targetBeforeIncrement": "fd916829fe7e3321aa5ebbc192890e45e8ba8c08",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
+      "disposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
       "note": "Target has distinct refund approval/disbursement and scoped journal lines; preserve; remaining parity review.",
-      "targetAtReview": "fd916829fe7e3321aa5ebbc192890e45e8ba8c08"
+      "targetAtReview": "fd916829fe7e3321aa5ebbc192890e45e8ba8c08",
+      "latestSemanticNote": "Retained distinct persisted refund approval/disbursement, scoped journal lines and disabled legacy direct refund; no downgrade to source partial-refund model."
     },
     {
       "path": "src/app/api/v1/governance/route.ts",
@@ -632,9 +635,10 @@
       "source": "ef1f5677071ad23f6f3ace5ce532afe02a4f8f4e",
       "targetBeforeIncrement": "f49e1fec5e628d8423ea344e08856be10b3d8048",
       "classification": "DIVERGENT",
-      "disposition": "REVIEWED_PARTIAL_OR_PORT_PENDING_CI",
+      "disposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
       "note": "Ported integration/lab aggregates in a7620bf; retained HQ/MFA and atomic action gates.",
-      "targetAtReview": "f49e1fec5e628d8423ea344e08856be10b3d8048"
+      "targetAtReview": "f49e1fec5e628d8423ea344e08856be10b3d8048",
+      "latestSemanticNote": "Restored governance:audit in addition to explicit ai:advisory/HQ/MFA; retains atomic audit and integration status summaries."
     },
     {
       "path": "src/app/api/v1/graduation/route.ts",
@@ -752,9 +756,10 @@
       "source": "a4ed9351fe8415ae669785d2495d7dbadb8a3a34",
       "targetBeforeIncrement": "8cc05dd4d410a0077cb6ab62b865ebaba2a4ac19",
       "classification": "DIVERGENT",
-      "disposition": "PORT_OR_CONTROL_CHANGE_PENDING_CI_AND_REVIEW",
+      "disposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
       "note": "Target checker sets eligible hours, independent submission and payable journaling; source reject and concurrency parity open. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
-      "targetAtReview": "c680733947a44af016f1c8f77dcac9325cd1ae2c"
+      "targetAtReview": "c680733947a44af016f1c8f77dcac9325cd1ae2c",
+      "latestSemanticNote": "Target API preserves checker-derived eligible hours and adds independent rejection with tenant and status checks. Native fixture tests concurrent rejections."
     },
     {
       "path": "src/app/api/v1/trainers/route.ts",
@@ -782,9 +787,10 @@
       "source": "5342f97ee49b7357198d67dae6c4dd925b5dda72",
       "targetBeforeIncrement": null,
       "classification": "SOURCE_ONLY",
-      "disposition": "SUPERSEDED_CONTRACT_PORT_PENDING_REVIEW",
+      "disposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
       "note": "Worklist controls ported to TrainerTransactions and RefundOperations, preserving separate disbursement and checker eligible hours.",
-      "targetAtReview": null
+      "targetAtReview": null,
+      "latestSemanticNote": "Superseded by target workspaces; independent worklist, request/reject, duplicate-action guard and separate disbursement preserved. Browser UAT pending."
     },
     {
       "path": "src/components/ContentDraftStudio.tsx",
@@ -832,9 +838,10 @@
       "source": "f9e43aefc46b54898d3a9c450fb620496fa97a53",
       "targetBeforeIncrement": "11caaa057185ae3f0f6221216a42cc87e1e467d7",
       "classification": "DIVERGENT",
-      "disposition": "PORT_OR_CONTROL_CHANGE_PENDING_CI_AND_REVIEW",
+      "disposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
       "note": "Source search navigation needs matching anchors in target UI; review open. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
-      "targetAtReview": "55a22eb02854bd831b19c35005c95f97adb07bf5"
+      "targetAtReview": "55a22eb02854bd831b19c35005c95f97adb07bf5",
+      "latestSemanticNote": "Restored all 37 configured anchors; static anchor regression covers mounted declarations. Browser verification pending."
     },
     {
       "path": "src/components/PortalWorkspace.tsx",
@@ -842,9 +849,10 @@
       "source": "4de7212d7b1253ac9c9abe61257ca20b0e441f7e",
       "targetBeforeIncrement": "04bfa3a6e72c8897072c560536da4ee7f43a6451",
       "classification": "DIVERGENT",
-      "disposition": "PORT_OR_CONTROL_CHANGE_PENDING_CI_AND_REVIEW",
+      "disposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
       "note": "Partial port a7620bf: UI action guard, clear stale data, accessible feedback, status summaries; anchors and remaining UI semantics open. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
-      "targetAtReview": "0529a01e85548fe0796c72e770cf2e4b5e8426c1"
+      "targetAtReview": "0529a01e85548fe0796c72e770cf2e4b5e8426c1",
+      "latestSemanticNote": "Restored 10 remaining scoped read-only tables plus search, sort and client pagination from source. Kept target transaction workspaces and stricter remote lab wording. Browser role journeys pending."
     },
     {
       "path": "src/config/module-registry.ts",
@@ -872,9 +880,10 @@
       "source": "361f2be1b1a7dbd8cfdfe47f0bd7c0fe29f53cec",
       "targetBeforeIncrement": "04fa891689db320a8f187fa437af2c495cca8cb7",
       "classification": "DIVERGENT",
-      "disposition": "PORT_OR_CONTROL_CHANGE_PENDING_CI_AND_REVIEW",
+      "disposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
       "note": "Ported via b24d baseline through 293afa6: locked initialization and accurate applied outcomes; legacy null checksums open. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
-      "targetAtReview": "04fa891689db320a8f187fa437af2c495cca8cb7"
+      "targetAtReview": "04fa891689db320a8f187fa437af2c495cca8cb7",
+      "latestSemanticNote": "Serialized ledger, immutable manifest and NULL checksum rejection. Candidate schema generation and column comparison CI added. Actual historical ledger not accessible."
     },
     {
       "path": "src/db/production-bootstrap.ts",
@@ -942,9 +951,10 @@
       "source": "eb547702e08682145f943d4e77976baf2d3dc346",
       "targetBeforeIncrement": "5e1221178222b7cb188244353f21736f2ffc4f9a",
       "classification": "DIVERGENT",
-      "disposition": "PORT_OR_CONTROL_CHANGE_PENDING_CI_AND_REVIEW",
+      "disposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
       "note": "Port collection precision and overlapping settlement guard in this increment; direct caller atomicity, refund parity remain open. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
-      "targetAtReview": "8206d26b8df69ebf2c7b55f160116932e08f923f"
+      "targetAtReview": "8206d26b8df69ebf2c7b55f160116932e08f923f",
+      "latestSemanticNote": "Settlement overlap/precision and shared transaction boundary; legacy refund service blocked in production, official persisted request/approval/disbursement retained. Full partial-refund policy remains outside scope."
     },
     {
       "path": "src/engines/operations-service.ts",
@@ -962,9 +972,10 @@
       "source": "56fbdd9e1550b831cc5c5e8cc0c50b5fb710adf7",
       "targetBeforeIncrement": "ffb68bcf5706396b6b940ed392c1c52533501fdd",
       "classification": "DIVERGENT",
-      "disposition": "PORT_OR_CONTROL_CHANGE_PENDING_CI_AND_REVIEW",
+      "disposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
       "note": "Target retains stricter assignment/date/duplicate guards; source aggregate budget and direct caller atomicity review open. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
-      "targetAtReview": "e5345508a96c01c021701ff415d15fae66cb14c1"
+      "targetAtReview": "e5345508a96c01c021701ff415d15fae66cb14c1",
+      "latestSemanticNote": "Shared atomic entry points; production requires persisted timesheet; independent checker chooses eligible hours; mandatory positive aggregate budget. Native business concurrency test added for rejected decision."
     },
     {
       "path": "src/lib/http/api.ts",
@@ -1212,9 +1223,10 @@
       "source": "39910347810fdf75c406d7acc481996c682ba7f9",
       "targetBeforeIncrement": "1e3d3b4885d99512501b318e764a1cee536f5404",
       "classification": "DIVERGENT",
-      "disposition": "PORT_OR_CONTROL_CHANGE_PENDING_CI_AND_REVIEW",
+      "disposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
       "note": "Add settlement regression in this increment; source concurrency and persisted approval cases still open. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
-      "targetAtReview": "5f75dfa289ca6e8f6ac00a25d6b8db50df29e6d6"
+      "targetAtReview": "5f75dfa289ca6e8f6ac00a25d6b8db50df29e6d6",
+      "latestSemanticNote": "Preserved existing lifecycle cases plus rejection, zero-budget and settlement tests. Separate native concurrency suite added."
     }
   ],
   "migrations": [
@@ -1309,7 +1321,7 @@
       "sourceParity": "IDENTICAL"
     }
   ],
-  "metadata": "15 SQL identities captured in drizzle/migration-manifest.json; custom runner authoritative; db:generate fails until snapshot reconstruction. NULL historical checksums fail closed; live ledger and independent review pending.",
+  "metadata": "Candidate baseline snapshot generated in isolated CI output and compared against migrated disposable PostgreSQL columns. Historical Drizzle metadata not overwritten; types/constraints/indexes and Hostinger historical ledger still need evidence.",
   "release": "HOLD",
-  "latestReviewedTarget": "df2fd689f54332b3b32bea5e7eec1b04054e8a3d"
+  "latestReviewedTarget": "636937b680514d196ff33cee07dc2adda20fa406"
 }

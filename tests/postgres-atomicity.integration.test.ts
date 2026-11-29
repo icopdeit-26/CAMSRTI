@@ -7,8 +7,7 @@ import { withAtomicMutation } from '@/db/atomic';
 import { seedEnterpriseDatabase } from '@/db/seed-data';
 import { generatePartnerSettlement } from '@/engines/enterprise-workflows';
 import { rejectTrainerTimesheet } from '@/engines/trainer-request-service';
-import { assignTrainerToCohort } from '@/engines/trainer-service';
-import { organizations, auditEvents, partnerContracts, users, trainerTimesheets, trainers, cohorts } from '@/db/schema';
+import { organizations, auditEvents, partnerContracts, users, trainerTimesheets, trainerAssignments } from '@/db/schema';
 import { recordAuditEvent, verifyAuditChain } from '@/lib/security/audit';
 
 const url=process.env.CAMS_CI_POSTGRES_URL;
@@ -31,13 +30,12 @@ describe.skipIf(!url)('Native PostgreSQL transaction and concurrency acceptance'
    expect(results.filter(r=>r.status==='rejected').map(r=>r.reason.code)).toEqual(['DUPLICATE_SETTLEMENT']);
  },60000);
  it('serializes concurrent trainer timesheet rejections and prevents duplicate decision',async()=>{
-   const [trainer]=await container.db.select().from(trainers).limit(1);
-   const [cohort]=await container.db.select().from(cohorts).where(eq(cohorts.tenantId,trainer!.tenantId)).limit(1);
+   const [assignment]=await container.db.select().from(trainerAssignments).where(eq(trainerAssignments.assignmentCode,'TA-JKT-OFI01-01'));
    const actors=await container.db.select().from(users).limit(2);
    const maker=actors[0]!,checker=actors[1]!;
-   const assignment=await assignTrainerToCohort(container.db,{tenantId:trainer!.tenantId,cohortId:cohort!.id,trainerId:trainer!.id,role:'lead_trainer',startAt:new Date('2099-01-02T09:00:00Z'),endAt:new Date('2099-01-02T17:00:00Z'),plannedHours:8,actorUserId:maker.id,actorRole:'academy_director'});
-   const [sheet]=await container.db.insert(trainerTimesheets).values({tenantId:trainer!.tenantId,assignmentId:assignment!.id,trainerId:trainer!.id,activityType:'mentoring',workDate:new Date('2099-01-02T09:00:00Z'),rawActualHours:'1.00',eligibleHours:'0.00',computedMandays:'0.0000',status:'submitted',submittedBy:maker.id}).returning();
-   const input={tenantId:trainer!.tenantId,timesheetId:sheet!.id,userId:checker.id,role:'academy_director'};
+   expect(assignment).toBeDefined();
+   const [sheet]=await container.db.insert(trainerTimesheets).values({tenantId:assignment!.tenantId,assignmentId:assignment!.id,trainerId:assignment!.trainerId,activityType:'mentoring',workDate:assignment!.startAt,rawActualHours:'1.00',eligibleHours:'0.00',computedMandays:'0.0000',status:'submitted',submittedBy:maker.id}).returning();
+   const input={tenantId:assignment!.tenantId,timesheetId:sheet!.id,userId:checker.id,role:'academy_director'};
    const results=await Promise.allSettled([rejectTrainerTimesheet(container.db,input),rejectTrainerTimesheet(container.db,input)]);
    expect(results.filter(r=>r.status==='fulfilled')).toHaveLength(1);
    expect(results.filter(r=>r.status==='rejected').map(r=>r.reason.code)).toEqual(['TIMESHEET_NOT_REVIEWABLE']);
