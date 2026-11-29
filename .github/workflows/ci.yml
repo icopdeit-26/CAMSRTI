@@ -56,6 +56,8 @@ jobs:
           node --check scripts/hostinger-business-acceptance.mjs
           node --check scripts/staging-tls-verify.mjs
           node --check scripts/staging-prepare-admin.mjs
+          node --check scripts/staging-activate.mjs
+          node --test scripts/staging-activation-policy.test.mjs
           node --test scripts/schema-type-normalization.test.mjs scripts/schema-foreign-key.test.mjs
 
       - name: Run ESLint

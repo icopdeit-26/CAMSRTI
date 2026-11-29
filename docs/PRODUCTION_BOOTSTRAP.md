@@ -5,3 +5,15 @@ The operator must also set CAMS_BOOTSTRAP_EXPECTED_DATABASE to the intended data
 
 ## Staging operator enrollment (R01–R02)
 Use a trusted local Node 22 terminal (not GitHub Actions) with dependencies installed. Set CAMS_BOOTSTRAP_INPUT_FILE to a new private absolute path outside the checkout. Run node scripts/staging-prepare-admin.mjs; enter the authorized identity, enroll the displayed key on the operator's authenticator, prove a current OTP, and save the generated password in a password manager. The private file is created exclusively with mode 0600. Run npm run db:bootstrap immediately with NODE_ENV=production, CAMS_DEPLOYMENT_STAGE=staging, CAMS_HOSTING_PROFILE=hostinger-business, CAMS_BOOTSTRAP_CONFIRM=INITIAL_EMPTY_DATABASE, CAMS_BOOTSTRAP_EXPECTED_DATABASE=camsrti, CAMS_BOOTSTRAP_EXPECTED_HOST equal to the Neon direct staging hostname, and CAMS_MIGRATION_DATABASE_URL equal to the protected direct migrator URL with sslmode=verify-full. Bootstrap verifies all migration checksums. The operator must confirm the actual staging branch in Neon before proceeding. Never send terminal output, seed, password or the file to chat. Securely remove the file after successful bootstrap.
+
+
+## V7 one-command human staging activation (operator only)
+
+From the exact reviewed candidate checkout, a protected Linux/Unix terminal with Node 22 and `npm ci`, independently verify the staging branch and direct endpoint in Neon. Configure the three direct role connection URLs as protected environment variables, each with sslmode=verify-full: CAMS_MIGRATION_DATABASE_URL (cams_migrator), DATABASE_URL (cams_staging_app), CAMS_AUDIT_READER_DATABASE_URL (cams_audit_reader). Set CAMS_BOOTSTRAP_EXPECTED_HOST to that direct endpoint hostname, CAMS_BOOTSTRAP_EXPECTED_DATABASE=camsrti, NODE_ENV=production, CAMS_HOSTING_PROFILE=hostinger-business, CAMS_DEPLOYMENT_STAGE=staging, CAMS_STAGING_ORIGIN and APP_URL to the approved separate HTTPS origin, APP_DOMAIN to its hostname, and CAMS_STAGING_ACTIVATION_CONFIRM=HUMAN_BOOTSTRAP_STAGING_V1. Do not print the URLs or put any operator secret into hPanel.
+
+```sh
+npm run db:staging:activate -- --preflight-only
+npm run db:staging:activate -- --with-fixtures
+```
+
+The first command performs read-only checks of actual TLS sockets, separate identities, immutable manifest, actual ledger checksums, empty catalog, and core RLS. The second repeats preflight, requires a trusted interactive TTY, enrolls the human's own TOTP, runs bootstrap immediately, optionally adds draft/proposed synthetic fixtures, and removes its private temporary file. Save the generated password only in the operator's password manager. If bootstrap succeeded and fixtures failed, do not rerun bootstrap; follow the separate V6 staging fixture runbook. This does not deploy hPanel or certify live HTTPS authentication. Never enter credentials or authenticator codes in chat.

@@ -23,16 +23,17 @@ async function main(){
  }finally{await handle.close();}
  const staging=process.env.CAMS_DEPLOYMENT_STAGE==='staging';
  if(staging){
+  if(process.env.NODE_TLS_REJECT_UNAUTHORIZED==='0')throw new Error('TLS verification required');
   const target=new URL(operatorDatabaseUrl()??'');
   const expectedHost=process.env.CAMS_BOOTSTRAP_EXPECTED_HOST;
-  if(process.env.CAMS_HOSTING_PROFILE!=='hostinger-business'||!expectedHost||target.hostname!==expectedHost||target.username!=='cams_migrator'||target.hostname.includes('-pooler')||target.searchParams.get('sslmode')!=='verify-full')throw new Error('Explicit direct staging migrator identity and TLS required');
+  if(process.env.CAMS_HOSTING_PROFILE!=='hostinger-business'||!expectedHost||target.hostname!==expectedHost||target.username!=='cams_migrator'||target.hostname.includes('-pooler')||target.searchParams.getAll('sslmode').length!==1||target.searchParams.get('sslmode')!=='verify-full'||[...target.searchParams.keys()].some(key=>key!=='sslmode'&&key!=='channel_binding'))throw new Error('Explicit direct staging migrator identity and TLS required');
  }
  const db=createOperatorDatabase();
  try{
   if(db.dialect!=='postgres')throw new Error('PostgreSQL required');
-  const result=await db.db.execute(sql`SELECT current_database() AS name`);
-  const rows=(Array.isArray(result)?result:(result as {rows?:unknown[]}).rows??[]) as {name:string}[];
-  if(rows[0]?.name!==expected)throw new Error('Bootstrap database identity mismatch');
+  const result=await db.db.execute(sql`SELECT current_database() AS name,current_user AS role,(SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()) AS tls`);
+  const rows=(Array.isArray(result)?result:(result as {rows?:unknown[]}).rows??[]) as {name:string;role:string;tls:boolean}[];
+  if(rows[0]?.name!==expected||(staging&&(rows[0]?.role!=='cams_migrator'||rows[0]?.tls!==true)))throw new Error('Bootstrap database identity mismatch');
   const ledger=await db.db.execute(sql`SELECT filename,checksum FROM public._rti_schema_migrations`);
   const entries=(Array.isArray(ledger)?ledger:(ledger as {rows?:unknown[]}).rows??[]) as {filename:string;checksum:string|null}[];
   const files=(await readdir(path.resolve(process.cwd(),'drizzle'))).filter(f=>f.endsWith('.sql'));
