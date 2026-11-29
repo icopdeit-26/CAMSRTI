@@ -47,14 +47,20 @@ try{
  // Synthetic academic reviewers and alumni, with active tenant policies on graduation tables.
  const academicRole=(await pool.query("SELECT id FROM roles WHERE code='national_academic_manager'")).rows[0];
  const academicCredentials=[];
+ const specialization=(await pool.query("INSERT INTO specializations(code,name,description) VALUES ('CI','CI','Synthetic') RETURNING id")).rows[0];
+ const level=(await pool.query("INSERT INTO competency_levels(code,name,rank_order) VALUES ('CI','CI',1) RETURNING id")).rows[0];
+ const program=(await pool.query("INSERT INTO programs(code,name,specialization_id,competency_level_id,summary,duration_weeks,academic_credits,theory_hours,practical_hours,assessment_hours,tuition_fee) VALUES ('CI','Synthetic program',$1,$2,'CI',1,1,1,1,1,0) RETURNING id",[specialization.id,level.id])).rows[0];
  for(const [name,tenant] of [['hq-academic',hq.id],['local-academic',regional.id]]){
   const mail=name+'@example.invalid',pw=randomBytes(24).toString('hex'),mfa=generateTotpSecret(mail).secret;
   const user=(await pool.query("INSERT INTO users(email,full_name,password_hash,mfa_enabled,mfa_secret,default_tenant_id) VALUES ($1,$2,$3,true,$4,$5) RETURNING id",[mail,name,await hashPassword(pw),mfa,tenant])).rows[0];
   await pool.query("INSERT INTO tenant_memberships(user_id,tenant_id,role_id) VALUES ($1,$2,$3)",[user.id,tenant,academicRole.id]);
   const student=(await pool.query("INSERT INTO students(tenant_id,student_number,full_name,email) VALUES ($1,$2,$3,$4) RETURNING id",[tenant,'CI-'+name,name,'student-'+mail])).rows[0];
   await pool.query("INSERT INTO alumni_profiles(tenant_id,student_id,graduation_year) VALUES ($1,$2,'2026')",[tenant,student.id]);
-  academicCredentials.push({mail,pw,mfa,tenant});
+  await pool.query("INSERT INTO certificates(tenant_id,certificate_number,verification_code,student_id,program_id,recipient_name,program_title,issued_by,revocation_reason) VALUES ($1,$2,$3,$4,$5,'Synthetic recipient','Synthetic program',$6,'Internal fixture detail')",[tenant,'CERT-'+name,'VERIFY-'+name,student.id,program.id,user.id]);
+  academicCredentials.push({mail,pw,mfa,tenant,student:student.id});
  }
+ await pool.query(await readFile('ops/tenant-student-fk-candidate.sql','utf8'));
+ await assert.rejects(pool.query("UPDATE certificates SET student_id=$1 WHERE verification_code='VERIFY-hq-academic'",[academicCredentials[1].student]),/foreign key constraint/i);
  for(const table of ['students','graduation_records','certificates','alumni_profiles','competency_passports','enrollments']){
   await pool.query("ALTER TABLE "+table+" ENABLE ROW LEVEL SECURITY; ALTER TABLE "+table+" FORCE ROW LEVEL SECURITY; CREATE POLICY cams_academic_scope ON "+table+" USING (tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid) WITH CHECK (tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid)");
  }
@@ -76,11 +82,17 @@ try{
   await child.query('ROLLBACK');
  }finally{await child.query('ROLLBACK').catch(()=>{});child.release();}
  console.log('PASS parent-scoped journal child RLS: own reads, cross-tenant insert denied, missing context empty');
+ await pool.query("ALTER TABLE audit_events ENABLE ROW LEVEL SECURITY; ALTER TABLE audit_events FORCE ROW LEVEL SECURITY; CREATE POLICY cams_audit_tenant_scope ON audit_events USING (tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid) WITH CHECK (tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid)");
+ await pool.query("BEGIN; SELECT set_config('cams.audit_runtime','cams_browser_ci',true); "+await readFile('ops/audit-append-gateway-candidate.sql','utf8')+" COMMIT;");
+ await pool.query(await readFile('ops/audit-reader-candidate.sql','utf8'));
+ const readerPassword=randomBytes(24).toString('hex');
+ await pool.query("ALTER ROLE cams_audit_reader PASSWORD '"+readerPassword+"'");
+ const readerUrl=new URL(dbUrl);readerUrl.username='cams_audit_reader';readerUrl.password=readerPassword;
  const runtime=new URL(dbUrl);runtime.username='cams_browser_ci';runtime.password=runtimePassword;
  await mkdir('.next/standalone/.next',{recursive:true});
  await cp('.next/static','.next/standalone/.next/static',{recursive:true});
  await cp('drizzle','.next/standalone/drizzle',{recursive:true});
- app=spawn(process.execPath,['.next/standalone/server.js'],{env:{...process.env,NODE_ENV:'production',DATABASE_URL:runtime.toString(),SESSION_SECRET:sessionSecret,SESSION_TTL_HOURS:'1',HOSTNAME:'127.0.0.1',PORT:'3100'},stdio:'ignore'});
+ app=spawn(process.execPath,['.next/standalone/server.js'],{env:{...process.env,NODE_ENV:'production',DATABASE_URL:runtime.toString(),CAMS_AUDIT_READER_DATABASE_URL:readerUrl.toString(),SESSION_SECRET:sessionSecret,SESSION_TTL_HOURS:'1',HOSTNAME:'127.0.0.1',PORT:'3100'},stdio:'ignore'});
  await until(async()=>{const r=await fetch(base+'/api/ready');return r.ok;},'Standalone readiness failed');
  chrome=spawn('google-chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+dir,'about:blank'],{stdio:'ignore'});
  const port=await until(async()=>Number((await readFile(join(dir,'DevToolsActivePort'),'utf8')).split('\n')[0]),'Browser failed to start');
@@ -109,6 +121,17 @@ try{
  await until(()=>evaluate("location.pathname.startsWith('/portal')"),'Authenticated portal navigation failed');
  const session=await evaluate("fetch('/api/v1/auth/session').then(async r=>({status:r.status,body:await r.json()}))");
  assert.equal(session.status,200);assert.equal(session.body.data.session.roleCode,'super_admin');assert.equal(session.body.data.session.mfaVerified,true);
+ const governance=await evaluate("fetch('/api/v1/governance').then(async r=>({status:r.status,body:await r.json()}))");
+ assert.equal(governance.status,200,'dedicated audit reader governance route');
+ assert.equal(governance.body.data.auditChainIntegrity.valid,true);
+ assert.ok(governance.body.data.auditChainIntegrity.totalChecked>=2);
+ const publicCert=await fetch(base+'/api/v1/graduation?verify=VERIFY-hq-academic');
+ assert.equal(publicCert.status,200);
+ const projected=(await publicCert.json()).data;
+ assert.equal(projected.verificationCode,'VERIFY-hq-academic');
+ assert.ok(!('revocationReason' in projected)&&!('tenantId' in projected)&&!('studentId' in projected));
+ assert.equal((await fetch(base+'/api/v1/graduation?verify=unknown')).status,404);
+ console.log('PASS isolated audit gateway login, independent read-only governance identity, public certificate projection and composite FK denial');
  const cookies=await call('Network.getCookies',{urls:[base]});
  const cookie=cookies.cookies.find(c=>c.name==='rti_cams_session');assert.ok(cookie?.httpOnly&&cookie?.secure);
  const revoked=await evaluate("fetch('/api/v1/auth/logout',{method:'POST'}).then(r=>r.status)");assert.equal(revoked,200);
