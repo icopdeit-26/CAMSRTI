@@ -12,6 +12,7 @@ import { generateTotpSecret, generateCurrentTotpCode, verifyPassword } from '../
 import { seedEnterpriseDatabase } from '../src/db/seed-data';
 import { consumeSharedLimit } from '../src/lib/security/shared-rate-limit';
 import { recordAuditEvent, verifyAuditChain } from '../src/lib/security/audit';
+import {changeMfaWithIndependentApproval} from '../src/db/mfa-lifecycle';
 async function main() {
   const url = process.env.CAMS_PG_TEST_URL;
   if (!url || process.env.CI !== 'true' || new URL(url).pathname !== '/cams_ci' || !['localhost','127.0.0.1'].includes(new URL(url).hostname)) throw new Error('Dedicated disposable CI database required');
@@ -121,6 +122,22 @@ async function main() {
       await c.query('ROLLBACK');
       console.log('PASS PostgreSQL 16 migrations, repeat migration, audit concurrency, isolated invoice RLS read/write/missing context');
     } finally {await c.query('ROLLBACK').catch(()=>undefined);c.release();}
+    // Prove central MFA changes cannot inspect only an RLS-filtered membership subset.
+    const mfaFixtureSecret=generateTotpSecret('mfa-rls@example.invalid').secret;
+    await assert.rejects(db.db.transaction(async transaction=>{
+      const scoped=transaction as unknown as typeof db.db;
+      await scoped.execute(sql`ALTER TABLE public.tenant_memberships ENABLE ROW LEVEL SECURITY`);
+      await scoped.execute(sql`ALTER TABLE public.tenant_memberships FORCE ROW LEVEL SECURITY`);
+      await scoped.execute(sql`SET LOCAL ROLE cams_hostinger_ci`);
+      await assert.rejects(changeMfaWithIndependentApproval(scoped,{
+        targetUserId:crypto.randomUUID(),tenantId:crypto.randomUUID(),operation:'recover',
+        approvalReference:'CI-MFA-RLS-REJECTION',newSecret:mfaFixtureSecret,newCode:generateCurrentTotpCode(mfaFixtureSecret),
+        maker:{userId:crypto.randomUUID(),password:'unused',code:'000000'},
+        checker:{userId:crypto.randomUUID(),password:'unused',code:'000000'}
+      }),/global membership visibility/);
+      throw new Error('ROLLBACK_MFA_RLS_FIXTURE');
+    }),/ROLLBACK_MFA_RLS_FIXTURE/);
+    console.log('PASS central MFA operation rejects RLS-filtered membership visibility; fixture rolled back');
     await certifyTenantPolicyInventory(pool);
     const contextId='11111111-1111-4111-8111-111111111111';
     await withTenantTransaction(db.db,contextId,async tx=>{
