@@ -2,6 +2,7 @@
 import {Client} from 'pg';
 import assert from 'node:assert/strict';
 import {TLSSocket} from 'node:tls';
+import {assertStagingDatabasePrivileges} from './staging-database-privileges.mjs';
 
 async function check(raw,identity,host,database){
  const url=new URL(raw??'');
@@ -13,13 +14,7 @@ async function check(raw,identity,host,database){
   assert.ok(stream instanceof TLSSocket&&stream.encrypted&&stream.authorized,'TLS certificate not verified');
   const result=await client.query("SELECT current_user AS identity,current_database() AS db, NOT(rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb OR rolreplication) AS safe FROM pg_roles WHERE rolname=current_user");
   assert.equal(result.rows[0]?.identity,identity);assert.equal(result.rows[0]?.db,database);assert.equal(result.rows[0]?.safe,true);
-  if(identity==='cams_audit_reader'){
-   const r=await client.query("SELECT has_table_privilege(current_user,'public.audit_events','SELECT') AND NOT has_table_privilege(current_user,'public.audit_events','INSERT,UPDATE,DELETE,TRUNCATE') AND NOT has_table_privilege(current_user,'public.users','SELECT') AS safe");
-   assert.equal(r.rows[0]?.safe,true);
-  }else{
-   const r=await client.query("SELECT has_function_privilege(current_user,'cams_audit_private.append_event(jsonb)','EXECUTE') AND NOT has_table_privilege(current_user,'public.audit_events','INSERT,UPDATE,DELETE,TRUNCATE') AS safe");
-   assert.equal(r.rows[0]?.safe,true);
-  }
+  await assertStagingDatabasePrivileges(client,identity==='cams_audit_reader'?'reader':'runtime');
   console.log(JSON.stringify({identity,database,tls:'VERIFIED',privileges:'PASS'}));
  }finally{await client.end();}
 }

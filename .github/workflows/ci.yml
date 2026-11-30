@@ -57,6 +57,8 @@ jobs:
           node --check scripts/staging-tls-verify.mjs
           node --check scripts/staging-prepare-admin.mjs
           node --check scripts/staging-activate.mjs
+          node --check scripts/staging-database-privileges.mjs
+          node --check ops/staging-privilege-certification.mjs
           node --test scripts/staging-activation-policy.test.mjs
           node --test scripts/schema-type-normalization.test.mjs scripts/schema-foreign-key.test.mjs
 
@@ -152,6 +154,7 @@ jobs:
           done
           export CAMS_PG_TEST_URL="postgresql://postgres:$password@127.0.0.1:55432/cams_ci"
           npx --no-install tsx ops/postgres-certification.ts
+          node ops/staging-privilege-certification.mjs
 
   container-runtime:
     name: Docker clean runtime acceptance

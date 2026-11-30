@@ -8,6 +8,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {activationTargets} from './staging-activation-policy.mjs';
+import {assertStagingDatabasePrivileges} from './staging-database-privileges.mjs';
 
 async function inspect(target,files){
  const client=new Client({connectionString:target.url.toString(),connectionTimeoutMillis:10000,statement_timeout:10000});
@@ -26,12 +27,8 @@ async function inspect(target,files){
    assert.ok(Object.values(state.rows[0]??{}).length===8&&Object.values(state.rows[0]).every(n=>n===0),'empty migrated staging required');
    const core=await client.query("SELECT count(*)::int AS n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname=ANY($1::text[]) AND c.relrowsecurity AND c.relforcerowsecurity AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid)",[['students','graduation_records','certificates','alumni_profiles','competency_passports','enrollments','tenant_memberships','user_sessions','audit_events','journal_entries','journal_lines']]);
    assert.equal(core.rows[0]?.n,11);
-  }else if(target.purpose==='runtime'){
-   const r=await client.query("SELECT has_function_privilege(current_user,'cams_audit_private.append_event(jsonb)','EXECUTE') AND NOT has_schema_privilege(current_user,'public','CREATE') AND NOT has_table_privilege(current_user,'public.audit_events','INSERT,UPDATE,DELETE,TRUNCATE') AND NOT has_table_privilege(current_user,'public._rti_schema_migrations','INSERT,UPDATE,DELETE,TRUNCATE') AS safe");
-   assert.equal(r.rows[0]?.safe,true);
   }else{
-   const r=await client.query("SELECT has_table_privilege(current_user,'public.audit_events','SELECT') AND NOT has_table_privilege(current_user,'public.audit_events','INSERT,UPDATE,DELETE,TRUNCATE') AND NOT has_table_privilege(current_user,'public.users','SELECT') AND NOT has_schema_privilege(current_user,'public','CREATE') AS safe");
-   assert.equal(r.rows[0]?.safe,true);
+   await assertStagingDatabasePrivileges(client,target.purpose);
   }
   console.log(JSON.stringify({purpose:target.purpose,tls:'VERIFIED',identity:'PASS',checks:'PASS'}));
  }finally{await client.end();}
