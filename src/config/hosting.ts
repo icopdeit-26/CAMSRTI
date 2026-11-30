@@ -7,8 +7,15 @@ export function pgRuntimeOptions(url: string, env: NodeJS.ProcessEnv = process.e
   const profile = isHostingerBusiness(env);
   if (profile) {
     const parsed = new URL(url);
-    if (!['postgres:', 'postgresql:'].includes(parsed.protocol) || !parsed.hostname ||
+    const allowed = new Set(['sslmode', 'channel_binding']);
+    const channelBinding = parsed.searchParams.getAll('channel_binding');
+    if (env.NODE_TLS_REJECT_UNAUTHORIZED === '0' ||
+        !['postgres:', 'postgresql:'].includes(parsed.protocol) || !parsed.hostname ||
         ['localhost','127.0.0.1','::1','[::1]'].includes(parsed.hostname) ||
+        parsed.hash || !parsed.username || !parsed.password || !/^\\/[^/]+$/.test(parsed.pathname) ||
+        (parsed.port && parsed.port !== '5432') ||
+        [...parsed.searchParams.keys()].some(key => !allowed.has(key)) ||
+        channelBinding.length > 1 || (channelBinding.length === 1 && !['require','prefer'].includes(channelBinding[0]!)) ||
         parsed.searchParams.getAll('sslmode').length !== 1 ||
         parsed.searchParams.get('sslmode') !== 'verify-full') {
       throw new Error('Hostinger requires external PostgreSQL with sslmode=verify-full');
