@@ -62,13 +62,14 @@ export async function GET(request: Request) {
       return await withTenantTransaction(db, session.tenantId, async db => {
         const [student] = await db.select({ id: students.id }).from(students)
           .where(and(eq(students.userId, session.sub), eq(students.tenantId, session.tenantId)));
-        if (!student) return apiSuccess({ vacancies, certificates: [], competencyPassports: [], alumni: [] }, 200, corrId);
-        const [certList, passportList, alumniList] = await Promise.all([
+        if (!student) return apiSuccess({ vacancies, graduationRecords: [], certificates: [], competencyPassports: [], alumni: [] }, 200, corrId);
+        const [gradList, certList, passportList, alumniList] = await Promise.all([
+          db.select({ id: graduationRecords.id, enrollmentId: graduationRecords.enrollmentId, cohortId: graduationRecords.cohortId, programId: graduationRecords.programId, attendancePct: graduationRecords.attendancePct, finalScore: graduationRecords.finalScore, capstonePassed: graduationRecords.capstonePassed, tuitionCleared: graduationRecords.tuitionCleared, eligibilityStatus: graduationRecords.eligibilityStatus, graduatedAt: graduationRecords.graduatedAt }).from(graduationRecords).where(and(eq(graduationRecords.tenantId, session.tenantId), eq(graduationRecords.studentId, student.id))),
           db.select().from(certificates).where(and(eq(certificates.tenantId, session.tenantId), eq(certificates.studentId, student.id))),
           db.select().from(competencyPassports).where(and(eq(competencyPassports.tenantId, session.tenantId), eq(competencyPassports.studentId, student.id))),
           db.select().from(alumniProfiles).where(and(eq(alumniProfiles.tenantId, session.tenantId), eq(alumniProfiles.studentId, student.id))),
         ]);
-        return apiSuccess({ vacancies, certificates: certList, competencyPassports: passportList, alumni: alumniList }, 200, corrId);
+        return apiSuccess({ vacancies, graduationRecords: gradList, certificates: certList, competencyPassports: passportList, alumni: alumniList }, 200, corrId);
       });
     }
     assertPermission(session, 'graduation:approve');
