@@ -4,10 +4,20 @@ import { execFileSync } from 'node:child_process';
 function releaseSha() {
   let gitSha = '';
   try { gitSha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore','pipe','ignore'] }).trim(); } catch { /* managed builder may omit .git */ }
-  const declared = process.env.CAMS_RELEASE_SHA ?? '';
-  if (declared && !/^[a-f0-9]{40}$/.test(declared)) throw new Error('Invalid CAMS_RELEASE_SHA');
-  if (gitSha && declared && gitSha !== declared) throw new Error('Release SHA differs from checkout');
-  return /^[a-f0-9]{40}$/.test(gitSha) ? gitSha : declared || 'unknown';
+  const validSha = /^[a-f0-9]{40}$/;
+  const declared = process.env.CAMS_RELEASE_SHA?.trim() ?? '';
+  const expected = process.env.CAMS_EXPECTED_RELEASE_SHA?.trim() ?? '';
+  if (expected && !validSha.test(expected)) throw new Error('Invalid CAMS_EXPECTED_RELEASE_SHA');
+  if (validSha.test(gitSha)) {
+    if (expected && expected !== gitSha) throw new Error('Expected release SHA differs from checkout');
+    if (declared && declared !== gitSha) {
+      console.warn('[CAMSRTI] Stale CAMS_RELEASE_SHA ignored; actual checkout determines build identity.');
+    }
+    return gitSha;
+  }
+  if (declared && !validSha.test(declared)) throw new Error('Invalid CAMS_RELEASE_SHA');
+  if (expected && expected !== declared) throw new Error('Expected release SHA differs from declared SHA');
+  return declared || 'unknown';
 }
 
 const securityHeaders = [
