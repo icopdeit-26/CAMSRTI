@@ -213,21 +213,25 @@ async function main() {
         const cohort = (await child.query("INSERT INTO cohorts(tenant_id,cohort_code,name,program_id,curriculum_version,start_date,end_date) VALUES($1,$2,'CI fixture',$3,'1.0.0',now(),now()+interval '1 day') RETURNING id",[tenant,'CP04-CHILD-'+i,program])).rows[0].id;
         const makeReleaseParts = async (suffix:string) => {
           const draft = (await child.query("INSERT INTO learning_content_drafts(program_id,title,content_type,content_body,created_by) VALUES($1,'CI fixture','lesson','CI fixture',$2) RETURNING id",[program,actor])).rows[0].id;
-          const module = (await child.query("INSERT INTO learning_modules(program_id,module_code,title,sequence_order) VALUES($1,$2,'CI fixture',99) RETURNING id",[program,'CP04-CHILD-'+i+suffix])).rows[0].id;
-          return {draft,module};
+          const learningModuleId = (await child.query("INSERT INTO learning_modules(program_id,module_code,title,sequence_order) VALUES($1,$2,'CI fixture',99) RETURNING id",[program,'CP04-CHILD-'+i+suffix])).rows[0].id;
+          return {draft,module:learningModuleId};
         };
         const initial = await makeReleaseParts('-base');
         const release = (await child.query('INSERT INTO learning_releases(draft_id,cohort_id,module_id,published_by) VALUES($1,$2,$3,$4) RETURNING id',[initial.draft,cohort,initial.module,actor])).rows[0].id;
         const unused = await makeReleaseParts('-probe');
         fixtures.push({tenant,journal,cohort,line,release,...unused});
       }
-      // Reuse exact candidate SQL from versioned rehearsal, plus existing journal child policy.
+      // Reproduce the observed Neon journal baseline on clean CI, and reuse
+      // the exact cohort/release candidate SQL from the versioned rehearsal.
       const candidate = (await readFile('ops/cp04-expanded-rls-rehearsal.sql','utf8')).split(';');
-      for (const table of ['journal_entries','cohorts','learning_releases']) {
+      for (const table of ['cohorts','learning_releases']) {
         const ddl = candidate.map(x=>x.trim()).filter(x=>x.startsWith('ALTER TABLE public.'+table+' ')||(/^(CREATE POLICY [a-z_0-9]+ ON public\.)/.test(x)&&x.includes(' ON public.'+table+'\n')));
         assert.equal(ddl.length,3,table+' candidate DDL');
         for (const statement of ddl) await child.query(statement);
       }
+      await child.query('ALTER TABLE public.journal_entries ENABLE ROW LEVEL SECURITY');
+      await child.query('ALTER TABLE public.journal_entries FORCE ROW LEVEL SECURITY');
+      await child.query("CREATE POLICY cams_journal_parent_scope ON public.journal_entries FOR ALL USING (tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid) WITH CHECK (tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid)");
       await child.query('ALTER TABLE public.journal_lines ENABLE ROW LEVEL SECURITY');
       await child.query('ALTER TABLE public.journal_lines FORCE ROW LEVEL SECURITY');
       await child.query("CREATE POLICY cams_journal_line_scope ON public.journal_lines FOR ALL USING (EXISTS (SELECT 1 FROM public.journal_entries j WHERE j.id=journal_lines.journal_entry_id AND j.tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid)) WITH CHECK (EXISTS (SELECT 1 FROM public.journal_entries j WHERE j.id=journal_lines.journal_entry_id AND j.tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid))");
