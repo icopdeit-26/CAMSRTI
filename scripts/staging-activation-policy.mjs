@@ -19,7 +19,7 @@ export function activationTargets(env){
  const targets=[
   ['operator','cams_migrator',env.CAMS_MIGRATION_DATABASE_URL],
   ['runtime','cams_staging_app',env.DATABASE_URL],
-  ['audit-reader','cams_audit_reader',env.CAMS_AUDIT_READER_DATABASE_URL],
+  ['reader','cams_audit_reader',env.CAMS_AUDIT_READER_DATABASE_URL],
  ].map(([purpose,role,raw])=>{
    const url=new URL(raw??'');
    assert.ok(['postgres:','postgresql:'].includes(url.protocol)&&url.username===role&&url.password&&url.pathname==='/camsrti'&&!url.hash,'invalid database target');
