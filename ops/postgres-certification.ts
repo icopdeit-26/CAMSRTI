@@ -243,7 +243,12 @@ async function main() {
         await child.query('ROLLBACK TO SAVEPOINT child_negative');
         await child.query('RELEASE SAVEPOINT child_negative');
       };
-      for (const [own,other] of [[fixtures[0]!,fixtures[1]!],[fixtures[1]!,fixtures[0]!]]) {
+      assert.equal(fixtures.length,2,'exactly two child RLS fixtures required');
+      const [tenantA,tenantB] = fixtures;
+      assert.ok(tenantA && tenantB,'both child RLS fixtures must exist');
+      assert.notEqual(tenantA.tenant,tenantB.tenant,'fixtures must represent distinct tenants');
+      const fixturePairs = [[tenantA,tenantB],[tenantB,tenantA]] as const;
+      for (const [own,other] of fixturePairs) {
         await child.query("SELECT set_config('app.tenant_id',$1,true)",[own.tenant]);
         assert.equal((await child.query('SELECT id FROM journal_lines WHERE journal_entry_id=$1',[own.journal])).rowCount,2);
         assert.equal((await child.query('SELECT id FROM journal_lines WHERE journal_entry_id=$1',[other.journal])).rowCount,0);
