@@ -3,11 +3,15 @@ on:
   push:
     branches: ['fix/flatted-350-security']
     paths: ['.github/workflows/flatted-patch-rehearsal.yml']
+  pull_request:
+    branches: ['feature/enterprise-module-activation-01']
+    paths: ['.github/workflows/flatted-patch-rehearsal.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   resolve:
+    if: github.ref == 'refs/heads/fix/flatted-350-security' || github.head_ref == 'fix/flatted-350-security'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
