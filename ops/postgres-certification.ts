@@ -193,6 +193,77 @@ async function main() {
     }),/ROLLBACK_MFA_RLS_FIXTURE/);
     console.log('PASS central MFA operation rejects RLS-filtered membership visibility; fixture rolled back');
     await certifyTenantPolicyInventory(pool);
+
+    // Non-vacuous child-table RLS certification, isolated transaction only.
+    const child = await pool.connect();
+    try {
+      await child.query('BEGIN');
+      assert.equal((await child.query('SELECT current_database() AS name')).rows[0].name,'cams_ci');
+      const scopes = (await child.query("SELECT id FROM tenants WHERE slug IN ('rti-jakarta','rti-surabaya') ORDER BY slug")).rows;
+      assert.equal(scopes.length,2);
+      const program = (await child.query("SELECT id FROM programs WHERE code='OF-I01'")).rows[0]?.id;
+      const actor = (await child.query('SELECT id FROM users ORDER BY id LIMIT 1')).rows[0]?.id;
+      assert.ok(program && actor);
+      const fixtures: Array<{tenant:string;journal:string;cohort:string;line:string;release:string;draft:string;module:string}> = [];
+      for (const [i,scope] of scopes.entries()) {
+        const tenant = String(scope.id);
+        const journal = (await child.query("INSERT INTO journal_entries(tenant_id,journal_number,period_code,source_type,description,total_debit,total_credit,created_by,approved_by) VALUES($1,$2,'2026-11','tuition_invoice','CI fixture',10,10,$3,$3) RETURNING id",[tenant,'CP04-CHILD-'+i,actor])).rows[0].id;
+        const line = (await child.query("INSERT INTO journal_lines(journal_entry_id,account_code,debit_amount) VALUES($1,'1101-CASH-BANK',10) RETURNING id",[journal])).rows[0].id;
+        await child.query("INSERT INTO journal_lines(journal_entry_id,account_code,credit_amount) VALUES($1,'1201-AR-TUITION',10)",[journal]);
+        const cohort = (await child.query("INSERT INTO cohorts(tenant_id,cohort_code,name,program_id,curriculum_version,start_date,end_date) VALUES($1,$2,'CI fixture',$3,'1.0.0',now(),now()+interval '1 day') RETURNING id",[tenant,'CP04-CHILD-'+i,program])).rows[0].id;
+        const makeReleaseParts = async (suffix:string) => {
+          const draft = (await child.query("INSERT INTO learning_content_drafts(program_id,title,content_type,content_body,created_by) VALUES($1,'CI fixture','lesson','CI fixture',$2) RETURNING id",[program,actor])).rows[0].id;
+          const module = (await child.query("INSERT INTO learning_modules(program_id,module_code,title,sequence_order) VALUES($1,$2,'CI fixture',99) RETURNING id",[program,'CP04-CHILD-'+i+suffix])).rows[0].id;
+          return {draft,module};
+        };
+        const initial = await makeReleaseParts('-base');
+        const release = (await child.query('INSERT INTO learning_releases(draft_id,cohort_id,module_id,published_by) VALUES($1,$2,$3,$4) RETURNING id',[initial.draft,cohort,initial.module,actor])).rows[0].id;
+        const unused = await makeReleaseParts('-probe');
+        fixtures.push({tenant,journal,cohort,line,release,...unused});
+      }
+      // Reuse exact candidate SQL from versioned rehearsal, plus existing journal child policy.
+      const candidate = (await readFile('ops/cp04-expanded-rls-rehearsal.sql','utf8')).split(';');
+      for (const table of ['journal_entries','cohorts','learning_releases']) {
+        const ddl = candidate.map(x=>x.trim()).filter(x=>x.startsWith('ALTER TABLE public.'+table+' ')||(/^(CREATE POLICY [a-z_0-9]+ ON public\.)/.test(x)&&x.includes(' ON public.'+table+'\n')));
+        assert.equal(ddl.length,3,table+' candidate DDL');
+        for (const statement of ddl) await child.query(statement);
+      }
+      await child.query('ALTER TABLE public.journal_lines ENABLE ROW LEVEL SECURITY');
+      await child.query('ALTER TABLE public.journal_lines FORCE ROW LEVEL SECURITY');
+      await child.query("CREATE POLICY cams_journal_line_scope ON public.journal_lines FOR ALL USING (EXISTS (SELECT 1 FROM public.journal_entries j WHERE j.id=journal_lines.journal_entry_id AND j.tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid)) WITH CHECK (EXISTS (SELECT 1 FROM public.journal_entries j WHERE j.id=journal_lines.journal_entry_id AND j.tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid))");
+      await child.query('SET LOCAL ROLE cams_hostinger_ci');
+      assert.equal((await child.query('SELECT rolsuper OR rolbypassrls AS unsafe FROM pg_roles WHERE rolname=current_user')).rows[0].unsafe,false);
+      const denied = async (statement:string,params:unknown[]) => {
+        await child.query('SAVEPOINT child_negative');
+        await assert.rejects(child.query(statement,params),/row-level security/i);
+        await child.query('ROLLBACK TO SAVEPOINT child_negative');
+        await child.query('RELEASE SAVEPOINT child_negative');
+      };
+      for (const [own,other] of [[fixtures[0]!,fixtures[1]!],[fixtures[1]!,fixtures[0]!]]) {
+        await child.query("SELECT set_config('app.tenant_id',$1,true)",[own.tenant]);
+        assert.equal((await child.query('SELECT id FROM journal_lines WHERE journal_entry_id=$1',[own.journal])).rowCount,2);
+        assert.equal((await child.query('SELECT id FROM journal_lines WHERE journal_entry_id=$1',[other.journal])).rowCount,0);
+        assert.equal((await child.query('SELECT id FROM learning_releases WHERE cohort_id=$1',[own.cohort])).rowCount,1);
+        assert.equal((await child.query('SELECT id FROM learning_releases WHERE cohort_id=$1',[other.cohort])).rowCount,0);
+        assert.equal((await child.query("UPDATE journal_lines SET memo='CI probe' WHERE id=$1",[other.line])).rowCount,0);
+        assert.equal((await child.query('UPDATE learning_releases SET published_at=published_at WHERE id=$1',[other.release])).rowCount,0);
+        await denied('UPDATE journal_lines SET journal_entry_id=$1 WHERE id=$2',[other.journal,own.line]);
+        await denied('UPDATE learning_releases SET cohort_id=$1 WHERE id=$2',[other.cohort,own.release]);
+        await denied("INSERT INTO journal_lines(journal_entry_id,account_code) VALUES($1,'1101-CASH-BANK')",[other.journal]);
+        await denied('INSERT INTO learning_releases(draft_id,cohort_id,module_id,published_by) VALUES($1,$2,$3,$4)',[own.draft,other.cohort,own.module,actor]);
+        await child.query('SAVEPOINT child_positive');
+        assert.equal((await child.query("INSERT INTO journal_lines(journal_entry_id,account_code) VALUES($1,'1101-CASH-BANK') RETURNING id",[own.journal])).rowCount,1);
+        assert.equal((await child.query('INSERT INTO learning_releases(draft_id,cohort_id,module_id,published_by) VALUES($1,$2,$3,$4) RETURNING id',[own.draft,own.cohort,own.module,actor])).rowCount,1);
+        await child.query('ROLLBACK TO SAVEPOINT child_positive');
+        await child.query('RELEASE SAVEPOINT child_positive');
+      }
+      await child.query("SELECT set_config('app.tenant_id','',true)");
+      assert.equal((await child.query('SELECT id FROM journal_lines')).rowCount,0);
+      assert.equal((await child.query('SELECT id FROM learning_releases')).rowCount,0);
+      await child.query('ROLLBACK');
+      console.log('PASS CP-04E two-tenant journal_lines and learning_releases child RLS: own reads/inserts, cross-tenant read/update/insert/reparent denial, no-context denial; fixtures rolled back');
+    } finally { await child.query('ROLLBACK').catch(()=>undefined); child.release(); }
+
     const contextId='11111111-1111-4111-8111-111111111111';
     await withTenantTransaction(db.db,contextId,async tx=>{
       const value=await tx.execute(sql`SELECT current_setting('app.tenant_id',true) AS tenant`);
