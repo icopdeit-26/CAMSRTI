@@ -1,6 +1,6 @@
 import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNotNull } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import {readAuthorizedTenantScopes,setTenantContext} from '@/db/tenant-context';
 import { programs, specializations, competencyLevels, cohorts, classSessions } from '@/db/schema';
@@ -29,8 +29,16 @@ export async function GET(request: Request) {
     if(session)assertMfaIfPrivileged(session);
     const canViewAcademic=!!session&&(session.roleCode==='super_admin'||session.permissions.includes('academic:view'));
     const [progList,specList,levelList]=await Promise.all([
-      canViewAcademic?db.select().from(programs):db.select().from(programs).where(eq(programs.status,'published')),
-      db.select().from(specializations),db.select().from(competencyLevels)
+      canViewAcademic ? db.select().from(programs) : db.select({
+        id: programs.id, code: programs.code, name: programs.name, summary: programs.summary,
+        specializationId: programs.specializationId, competencyLevelId: programs.competencyLevelId,
+        durationWeeks: programs.durationWeeks, theoryHours: programs.theoryHours,
+        practicalHours: programs.practicalHours, assessmentHours: programs.assessmentHours,
+        minAttendancePct: programs.minAttendancePct, minCompetencyScore: programs.minCompetencyScore,
+        tuitionFee: programs.tuitionFee, currency: programs.currency,
+      }).from(programs).where(and(eq(programs.status,'published'),isNotNull(programs.approvedAt),isNotNull(programs.approvedBy))),
+      canViewAcademic ? db.select().from(specializations) : db.select({id:specializations.id,name:specializations.name}).from(specializations),
+      canViewAcademic ? db.select().from(competencyLevels) : db.select({id:competencyLevels.id,name:competencyLevels.name}).from(competencyLevels)
     ]);
     const batches=session&&canViewAcademic?await readAuthorizedTenantScopes(db,session,'academic',async(tx,tenantId)=>({
       cohorts:await tx.select().from(cohorts).where(eq(cohorts.tenantId,tenantId)),
