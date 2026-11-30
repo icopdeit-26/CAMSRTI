@@ -1,0 +1,43 @@
+export const HOSTINGER_DOMAIN = 'cams.rtiinstitute.id';
+export const HOSTINGER_PROFILE = 'hostinger-business';
+export function isHostingerBusiness(env: NodeJS.ProcessEnv = process.env) {
+  return env.CAMS_HOSTING_PROFILE === HOSTINGER_PROFILE;
+}
+export function pgRuntimeOptions(url: string, env: NodeJS.ProcessEnv = process.env) {
+  const profile = isHostingerBusiness(env);
+  if (profile) {
+    const parsed = new URL(url);
+    const allowed = new Set(['sslmode', 'channel_binding']);
+    const channelBinding = parsed.searchParams.getAll('channel_binding');
+    if (env.NODE_TLS_REJECT_UNAUTHORIZED === '0' ||
+        !['postgres:', 'postgresql:'].includes(parsed.protocol) || !parsed.hostname ||
+        ['localhost','127.0.0.1','::1','[::1]'].includes(parsed.hostname) ||
+        parsed.hash || !parsed.username || !parsed.password || !/^\/[^/]+$/.test(parsed.pathname) ||
+        (parsed.port && parsed.port !== '5432') ||
+        [...parsed.searchParams.keys()].some(key => !allowed.has(key)) ||
+        channelBinding.length > 1 || (channelBinding.length === 1 && !['require','prefer'].includes(channelBinding[0]!)) ||
+        parsed.searchParams.getAll('sslmode').length !== 1 ||
+        parsed.searchParams.get('sslmode') !== 'verify-full') {
+      throw new Error('Hostinger requires external PostgreSQL with sslmode=verify-full');
+    }
+  }
+  const raw = env.CAMS_DB_POOL_MAX ?? (profile ? '4' : '20');
+  if (!/^\d+$/.test(raw) || Number(raw) < 1 || Number(raw) > (profile ? 10 : 50)) {
+    throw new Error('Invalid database pool limit');
+  }
+  return { max: Number(raw), idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000 };
+}
+export function assertHostingerEnvironment(env: NodeJS.ProcessEnv = process.env) {
+  if (!isHostingerBusiness(env)) return;
+  if (env.NODE_ENV !== 'production') throw new Error('Managed runtime requires production mode');
+  const stage=env.CAMS_DEPLOYMENT_STAGE??'production';
+  if(stage==='production'){
+    if(env.APP_URL!=='https://'+HOSTINGER_DOMAIN||env.APP_DOMAIN!==HOSTINGER_DOMAIN) throw new Error('Hostinger production origin mismatch');
+  }else if(stage==='staging'){
+    const origin=new URL(env.CAMS_STAGING_ORIGIN??'');
+    if(origin.protocol!=='https:'||origin.username||origin.password||origin.pathname!=='/'||origin.search||origin.hash||origin.port||origin.hostname===HOSTINGER_DOMAIN||env.APP_URL!==origin.origin||env.APP_DOMAIN!==origin.hostname)throw new Error('Staging origin must be explicitly isolated');
+  }else throw new Error('Invalid deployment stage');
+  if (!env.DATABASE_URL || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32 ||
+      /placeholder|replace-with|dev-only/i.test(env.SESSION_SECRET)) throw new Error('Production secrets unavailable');
+  pgRuntimeOptions(env.DATABASE_URL, env);
+}

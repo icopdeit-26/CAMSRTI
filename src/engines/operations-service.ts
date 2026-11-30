@@ -1,3 +1,4 @@
+import { withAtomicDatabaseMutation } from '@/db/atomic';
 import crypto from 'crypto';
 import { eq, and, ne } from 'drizzle-orm';
 import type { AppDatabase } from '@/db/client';
@@ -10,6 +11,8 @@ import {
   journalEntries,
   journalLines,
   accountingPeriods,
+  costCenters,
+  chartOfAccounts,
   integrationOutbox,
   featureFlags,
   graduationRecords,
@@ -44,6 +47,7 @@ export async function provisionLabSession(
     actorRole: string;
   }
 ) {
+  return withAtomicDatabaseMutation(db, async db => {
   const [template] = await db
     .select()
     .from(labTemplates)
@@ -52,6 +56,14 @@ export async function provisionLabSession(
     throw new DomainValidationError('Lab template not found or inactive.', 'LAB_TEMPLATE_INACTIVE');
   }
 
+  const [student] = await db.select({id:students.id}).from(students).where(and(eq(students.id,params.studentId),eq(students.tenantId,params.tenantId)));
+  if (!student) throw new DomainValidationError('Student not found in tenant.','STUDENT_REQUIRED',404);
+  if (params.cohortId || process.env.NODE_ENV==='production') {
+    if (!params.cohortId) throw new DomainValidationError('Cohort required.','ENROLLMENT_REQUIRED',403);
+    const [enrollment]=await db.select({id:enrollments.id}).from(enrollments).where(and(eq(enrollments.studentId,params.studentId),eq(enrollments.tenantId,params.tenantId),eq(enrollments.cohortId,params.cohortId),eq(enrollments.status,'active'),eq(enrollments.paymentStatus,'paid')));
+    if(!enrollment)throw new DomainValidationError('Active paid cohort enrollment required.','ENROLLMENT_REQUIRED',403);
+  }
+  if(params.durationMinutes!==undefined && (!Number.isInteger(params.durationMinutes)||params.durationMinutes<15||params.durationMinutes>240))throw new DomainValidationError('Invalid duration.','INVALID_LAB_DURATION');
   // Enforce active session quota per student (max 2 concurrent active/provisioned sessions)
   const existingActive = await db
     .select()
@@ -59,6 +71,7 @@ export async function provisionLabSession(
     .where(
       and(
         eq(labSessions.studentId, params.studentId),
+        eq(labSessions.tenantId, params.tenantId),
         ne(labSessions.status, 'terminated'),
         ne(labSessions.status, 'expired'),
         ne(labSessions.status, 'emergency_shutdown')
@@ -116,6 +129,7 @@ export async function provisionLabSession(
 
   // Never store plaintext token; return it once to authorized caller
   return { session, ephemeralAccessToken: ephemeralSecret };
+  });
 }
 
 export async function emergencyShutdownLabSession(
@@ -127,6 +141,7 @@ export async function emergencyShutdownLabSession(
     actorRole: string;
   }
 ) {
+  return withAtomicDatabaseMutation(db, async db => {
   const [session] = await db.select().from(labSessions).where(eq(labSessions.id, params.sessionId));
   if (!session) {
     throw new DomainValidationError('Lab session not found.', 'LAB_SESSION_NOT_FOUND');
@@ -153,6 +168,7 @@ export async function emergencyShutdownLabSession(
   });
 
   return updated;
+  });
 }
 
 /**
@@ -171,6 +187,7 @@ export async function postBalancedJournalEntry(
     approvedBy: string;
   }
 ) {
+  return withAtomicDatabaseMutation(db, async db => {
   const [period] = await db
     .select()
     .from(accountingPeriods)
@@ -189,6 +206,14 @@ export async function postBalancedJournalEntry(
   }
 
   const { totalDebit, totalCredit } = validateBalancedJournal(params.lines);
+  for (const line of params.lines) {
+    const [account]=await db.select({id:chartOfAccounts.id}).from(chartOfAccounts).where(and(eq(chartOfAccounts.accountCode,line.accountCode),eq(chartOfAccounts.isActive,true)));
+    if (!account) throw new DomainValidationError('Active chart of accounts entry required.', 'COA_MAPPING_REQUIRED',409);
+    if (line.costCenterId) {
+      const [center]=await db.select({id:costCenters.id}).from(costCenters).where(and(eq(costCenters.id,line.costCenterId),eq(costCenters.tenantId,params.tenantId),eq(costCenters.status,'active')));
+      if (!center) throw new DomainValidationError('Active cost center in journal tenant required.', 'COST_CENTER_MAPPING_REQUIRED',409);
+    }
+  }
   const journalNumber = `JRN-${params.periodCode}-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`;
 
   const [entry] = await db
@@ -234,7 +259,11 @@ export async function postBalancedJournalEntry(
     eventType: `journal.${params.sourceType}`,
     idempotencyKey: `OUTBOX-JRN-${entry.id}`,
     payload: {
+      journalId: entry.id,
       journalNumber,
+      tenantId: params.tenantId,
+      currency: 'IDR',
+      lines: params.lines.map(line => ({ accountCode: line.accountCode, costCenterId: line.costCenterId ?? null, debitAmount: roundMoney(line.debitAmount), creditAmount: roundMoney(line.creditAmount) })),
       periodCode: params.periodCode,
       totalDebit,
       totalCredit,
@@ -245,6 +274,7 @@ export async function postBalancedJournalEntry(
   });
 
   return entry;
+  });
 }
 
 export async function recordTuitionPaymentAndActivateEnrollment(
@@ -259,11 +289,16 @@ export async function recordTuitionPaymentAndActivateEnrollment(
     actorRole: string;
   }
 ) {
+  return withAtomicDatabaseMutation(db, async db => {
+  if (!Number.isFinite(params.amount) || !D(params.amount).gt(0) || !D(roundMoney(params.amount)).eq(D(params.amount))) {
+    throw new DomainValidationError('Payment must be positive with at most two decimal places.', 'INVALID_PAYMENT_AMOUNT');
+  }
   const existing = await db
     .select()
     .from(payments)
     .where(eq(payments.idempotencyKey, params.idempotencyKey));
   if (existing[0]) {
+    if (existing[0].invoiceId !== params.invoiceId || !D(existing[0].amount).eq(D(roundMoney(params.amount)))) throw new DomainValidationError('Idempotency key already used for a different payment.', 'IDEMPOTENCY_CONFLICT',409);
     return { payment: existing[0], deduplicated: true };
   }
 
@@ -278,6 +313,9 @@ export async function recordTuitionPaymentAndActivateEnrollment(
     );
   }
 
+  if (invoice.invoiceType !== 'student_tuition' || !invoice.enrollmentId) throw new DomainValidationError('Tuition enrollment invoice required.', 'INVALID_INVOICE_TYPE', 409);
+  const [linkedEnrollment] = await db.select().from(enrollments).where(and(eq(enrollments.id, invoice.enrollmentId), eq(enrollments.tenantId, invoice.tenantId)));
+  if (!linkedEnrollment || !['pending_payment', 'active'].includes(linkedEnrollment.status)) throw new DomainValidationError('Eligible tenant enrollment required.', 'INVALID_ENROLLMENT_STATE', 409);
   const newPaid = D(invoice.paidAmount).plus(D(params.amount));
   if (newPaid.gt(D(invoice.totalAmount))) {
     throw new DomainValidationError(
@@ -358,6 +396,7 @@ export async function recordTuitionPaymentAndActivateEnrollment(
   });
 
   return { payment, deduplicated: false };
+  });
 }
 
 /**
@@ -375,6 +414,7 @@ export async function issueGraduationCertificate(
     actorRole: string;
   }
 ) {
+  return withAtomicDatabaseMutation(db, async db => {
   const [enrollment] = await db
     .select()
     .from(enrollments)
@@ -388,6 +428,10 @@ export async function issueGraduationCertificate(
     throw new DomainValidationError('Program or student not found.', 'RELATED_RECORD_MISSING');
   }
 
+  if (student.tenantId!==enrollment.tenantId) throw new DomainValidationError('Enrollment student tenant mismatch.','TENANT_MISMATCH',403);
+  const [priorGraduation]=await db.select({id:graduationRecords.id}).from(graduationRecords).where(eq(graduationRecords.enrollmentId,enrollment.id));
+  if(priorGraduation||enrollment.status==='completed')throw new DomainValidationError('Enrollment already graduated.','GRADUATION_ALREADY_ISSUED',409);
+  if(enrollment.status!=='active')throw new DomainValidationError('Active enrollment required.','INVALID_ENROLLMENT_STATE',409);
   if (enrollment.paymentStatus !== 'paid') {
     throw new DomainValidationError(
       'Graduation blocked: tuition payment is not fully settled.',
@@ -410,7 +454,7 @@ export async function issueGraduationCertificate(
   const passports = await db
     .select()
     .from(competencyPassports)
-    .where(eq(competencyPassports.studentId, student.id));
+    .where(and(eq(competencyPassports.studentId, student.id),eq(competencyPassports.tenantId,enrollment.tenantId)));
   if (program.requiresCapstone && passports.length === 0) {
     throw new DomainValidationError(
       'Graduation blocked: Competency Passport requires verified practical/capstone assessment evidence.',
@@ -493,4 +537,5 @@ export async function issueGraduationCertificate(
   });
 
   return { gradRecord, certificate };
+  });
 }

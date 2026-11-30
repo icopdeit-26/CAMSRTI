@@ -1,0 +1,2 @@
+# Batch 13 runtime acceptance
+Baseline c29dba5b both workflows PASS. Added isolated container build and clean PostgreSQL migration/repeat migration, no demo users, readiness/liveness, anonymous learning denial, non-root and runtime dependency assertions. CI uses disposable generated credentials and removes only its own volumes. ClamAV service intentionally not started in this job; actual scanner, TLS ingress, PDF generation, backup and restore still need staging acceptance. Hostinger administrative access unavailable. No production authorization.

@@ -1,0 +1,34 @@
+import {describe,it,expect,beforeAll,afterAll,vi} from 'vitest';
+import {createDatabase,runSqlMigrations,type AppDatabase} from '@/db/client';
+import {seedEnterpriseDatabase} from '@/db/seed-data';
+import {tenants,users,students,cohorts,lmsDocuments,enrollments,graduationRecords} from '@/db/schema';
+import {eq} from 'drizzle-orm';
+import type {SessionPayload} from '@/lib/security/auth';
+const mocks=vi.hoisted(()=>({session:null as SessionPayload|null,db:null as AppDatabase|null}));
+vi.mock('@/db/client',async original=>({...await original<typeof import('@/db/client')>(),getDb:()=>mocks.db!}));
+vi.mock('@/lib/http/api',async original=>({...await original<typeof import('@/lib/http/api')>(),getRequestSession:async()=>mocks.session,enforceRateLimit:()=>{}}));
+import {GET as resourcesGET,POST as resourcesPOST} from '@/app/api/v1/learning/resources/route';
+import {GET as bankGET} from '@/app/api/v1/learning/question-bank/route';
+import {GET as transcriptsGET} from '@/app/api/v1/learning/transcripts/route';
+import {GET as graduationGET} from '@/app/api/v1/graduation/route';
+describe('LMS API authorization regression',()=>{
+ let close:()=>Promise<void>;let cohortId:string;let documentId:string;let student:SessionPayload;
+ beforeAll(async()=>{const c=createDatabase('pglite://memory');mocks.db=c.db;close=c.close;await runSqlMigrations(c);await seedEnterpriseDatabase(c.db);
+ const [st]=await c.db.select().from(students);const [co]=await c.db.select().from(cohorts).where(eq(cohorts.tenantId,st!.tenantId));const [u]=await c.db.select().from(users).where(eq(users.id,st!.userId!));const [tenant]=await c.db.select().from(tenants).where(eq(tenants.id,st!.tenantId));cohortId=co!.id;
+ student={sub:u!.id,email:u!.email,fullName:u!.fullName,tenantId:st!.tenantId,tenantSlug:tenant!.slug,isHeadquarters:false,roleCode:'student',portalKey:'student_learning',isPrivileged:false,canApproveFinance:false,approvalAuthorityLimit:'0',mfaVerified:true,permissions:['learning:view'],sessionId:'test'};
+ const [d]=await c.db.insert(lmsDocuments).values({tenantId:st!.tenantId,cohortId,title:'Private',filename:'private.txt',body:'private content',createdBy:u!.id}).returning();documentId=d!.id;
+ },60000);
+ afterAll(async()=>{await close();});
+ it('denies unauthenticated resources',async()=>{mocks.session=null;expect((await resourcesGET(new Request('http://localhost/api/v1/learning/resources'))).status).toBe(401);});
+ it('blocks student question bank access',async()=>{mocks.session=student;expect((await bankGET(new Request('http://localhost/api/v1/learning/question-bank'))).status).toBe(403);});
+ it('blocks student moderation',async()=>{mocks.session=student;const r=await resourcesPOST(new Request('http://localhost/api/v1/learning/resources',{method:'POST',body:JSON.stringify({action:'moderate',cohortId,postId:documentId,hidden:true})}));expect(r.status).toBe(403);});
+ it('blocks cross-tenant document lookup',async()=>{const [other]=await mocks.db!.select().from(tenants).where(eq(tenants.slug,'rti-surabaya'));mocks.session={...student,tenantId:other!.id};const r=await resourcesGET(new Request('http://localhost/api/v1/learning/resources?download='+documentId));expect([403,404]).toContain(r.status);});
+ it('returns only the authenticated student graduation status and hides approver identity',async()=>{
+ const db=mocks.db!;const [st]=await db.select().from(students).where(eq(students.userId,student.sub));const [en]=await db.select().from(enrollments).where(eq(enrollments.studentId,st!.id));
+ const [record]=await db.insert(graduationRecords).values({tenantId:st!.tenantId,studentId:st!.id,enrollmentId:en!.id,cohortId:en!.cohortId,programId:en!.programId,attendancePct:'92.00',finalScore:'88.50'}).returning();
+ const request=()=>new Request('http://localhost/api/v1/graduation');mocks.session={...student,permissions:['career:view']};const response=await graduationGET(request());expect(response.status).toBe(200);const data=(await response.json()).data;expect(data.graduationRecords).toHaveLength(1);expect(data.graduationRecords[0].id).toBe(record!.id);expect(data.graduationRecords[0]).not.toHaveProperty('approvedBy');
+ mocks.session={...student,sub:'00000000-0000-4000-8000-000000000001',permissions:['career:view']};expect((await (await graduationGET(request())).json()).data.graduationRecords).toEqual([]);
+ const [other]=await db.select().from(tenants).where(eq(tenants.slug,'rti-surabaya'));mocks.session={...student,tenantId:other!.id,permissions:['career:view']};expect((await (await graduationGET(request())).json()).data.graduationRecords).toEqual([]);
+ });
+ it('does not disclose transcript contents on public verification',async()=>{mocks.session=null;const r=await transcriptsGET(new Request('http://localhost/api/v1/learning/transcripts?verify='+'a'.repeat(64)));expect((await r.json()).data).toEqual({valid:false});});
+});

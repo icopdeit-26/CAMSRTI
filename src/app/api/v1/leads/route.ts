@@ -1,7 +1,9 @@
+import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
-import { eq, desc } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { getDb } from '@/db/client';
-import { leads, campaigns, admissionApplications, cohorts, programs, students, enrollments } from '@/db/schema';
+import {readAuthorizedTenantScopes,setTenantContext} from '@/db/tenant-context';
+import { leads, campaigns, tenants } from '@/db/schema';
 import {
   apiError,
   apiSuccess,
@@ -15,7 +17,7 @@ import {
   assertMfaIfPrivileged,
   assertPermission,
 } from '@/lib/security/rbac';
-import { registerLeadWithDedup, convertAdmissionToEnrollment } from '@/engines/enterprise-workflows';
+import { registerLeadWithDedup } from '@/engines/enterprise-workflows';
 
 export async function GET(request: Request) {
   const corrId = getCorrelationId(request);
@@ -26,20 +28,11 @@ export async function GET(request: Request) {
     assertMfaIfPrivileged(session);
     assertPermission(session, 'crm:view');
 
-    const db = getDb();
-    const leadList = session.isHeadquarters
-      ? await db.select().from(leads).orderBy(desc(leads.createdAt))
-      : await db
-          .select()
-          .from(leads)
-          .where(eq(leads.tenantId, session.tenantId))
-          .orderBy(desc(leads.createdAt));
-
-    const campaignList = session.isHeadquarters
-      ? await db.select().from(campaigns)
-      : await db.select().from(campaigns).where(eq(campaigns.tenantId, session.tenantId));
-
-    return apiSuccess({ leads: leadList, campaigns: campaignList }, 200, corrId);
+    const batches=await readAuthorizedTenantScopes(getDb(),session,'crm',async(tx,tenantId)=>({
+      leads:await tx.select().from(leads).where(eq(leads.tenantId,tenantId)),
+      campaigns:await tx.select().from(campaigns).where(eq(campaigns.tenantId,tenantId))
+    }));
+    return apiSuccess({leads:batches.flatMap(b=>b.leads).sort((a,b)=>b.createdAt.getTime()-a.createdAt.getTime()),campaigns:batches.flatMap(b=>b.campaigns)},200,corrId);
   } catch (err) {
     return apiError(err, corrId);
   }
@@ -52,13 +45,15 @@ const createLeadSchema = z.object({
   organizationName: z.string().optional(),
   leadType: z.enum(['individual', 'corporate']).optional(),
   interestedProgramCode: z.string().optional(),
-  source: z.string().optional(),
+  source: z.string().max(64).optional(),
+  campaignId: z.string().uuid().optional(),
   // Optional public inquiry route flag
   publicInquiry: z.boolean().optional(),
 });
 
 export async function POST(request: Request) {
   const corrId = getCorrelationId(request);
+  let anonymous=false;
   try {
     enforceRateLimit(request, 'crm:lead');
     const body = await request.json();
@@ -68,15 +63,14 @@ export async function POST(request: Request) {
     }
 
     const session = await getRequestSession(request);
-    const db = getDb();
+    anonymous=!session;
+    if(!session&&parsed.data.campaignId)throw new DomainValidationError('Authenticated campaign attribution required.','CAMPAIGN_AUTH_REQUIRED',403);
+    return await withAtomicMutation(async db => {
 
     let targetTenantId = session?.tenantId;
     if (!session) {
       // Allow public registration/consultation inquiry to route to HQ tenant
-      const [hqTenant] = await db
-        .select()
-        .from((await import('@/db/schema')).tenants)
-        .where(eq((await import('@/db/schema')).tenants.isHeadquarters, true));
+      const [hqTenant] = await db.select().from(tenants).where(eq(tenants.isHeadquarters,true));
       if (!hqTenant) {
         throw new DomainValidationError('Headquarters tenant unavailable.', 'HQ_MISSING', 500);
       }
@@ -86,24 +80,27 @@ export async function POST(request: Request) {
       assertPermission(session, 'crm:create');
     }
 
+    if(!targetTenantId)throw new DomainValidationError('Tenant required.','TENANT_REQUIRED',403);
+    await setTenantContext(db,targetTenantId);
     const created = await registerLeadWithDedup(db, {
-      tenantId: targetTenantId!,
+      tenantId: targetTenantId,
       fullName: parsed.data.fullName,
       email: parsed.data.email,
       phone: parsed.data.phone,
       organizationName: parsed.data.organizationName,
       leadType: parsed.data.leadType,
       interestedProgramCode: parsed.data.interestedProgramCode,
-      source: parsed.data.source ?? (session ? 'sales_portal' : 'public_website'),
+      source: session ? parsed.data.source ?? 'sales_portal' : 'public_website',
+      campaignId: parsed.data.campaignId,
       actorUserId: session?.sub,
       actorRole: session?.roleCode,
     });
 
-    return apiSuccess(created, 201, corrId);
+    return session?apiSuccess(created,201,corrId):apiSuccess({received:true},202,corrId);
+    });
   } catch (err) {
+    if(anonymous&&err instanceof DomainValidationError&&err.code==='DUPLICATE_LEAD')return apiSuccess({received:true},202,corrId);
     return apiError(err, corrId);
   }
 }
 
-// Re-export helpers for admission route modularity check
-export { admissionApplications, cohorts, programs, students, enrollments, convertAdmissionToEnrollment };

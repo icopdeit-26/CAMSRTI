@@ -12,14 +12,25 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx src/db/migrate.ts",
+    "db:generate": "node -e \"console.error('Migration metadata reconstruction requires review; use governed SQL migrations.');process.exit(1)\"",
+    "db:migrate": "npm run db:manifest:verify && tsx src/db/migrate.ts",
     "db:seed": "tsx src/db/seed.ts",
     "db:verify": "tsx src/db/verify.ts",
-    "prebuild": "node -e \"require('node:fs').rmSync('.next',{recursive:true,force:true})\""
+    "prebuild": "node -e \"require('node:fs').rmSync('.next',{recursive:true,force:true})\"",
+    "db:bootstrap": "tsx src/db/bootstrap.ts",
+    "test:postgres-certification": "tsx ops/postgres-certification.ts",
+    "db:mfa-change": "tsx src/db/mfa-change.ts",
+    "db:manifest:verify": "node scripts/verify-migration-manifest.mjs",
+    "db:staging:activate": "node scripts/staging-activate.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/bcryptjs": "^3.0.0",
+    "@types/node": "^22.15.0",
+    "@types/pg": "^8.20.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
     "bcryptjs": "^3.0.3",
     "decimal.js": "^10.6.0",
     "drizzle-orm": "^0.45.4",
@@ -30,25 +41,25 @@
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "5.9.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.3.5",
-    "@types/bcryptjs": "^3.0.0",
-    "@types/node": "^22.15.0",
-    "@types/pg": "^8.20.0",
-    "@types/react": "^19.2.0",
-    "@types/react-dom": "^19.2.0",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9.39.0",
     "eslint-config-next": "^16.4.6",
     "fast-check": "^4.11.0",
-    "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
-    "typescript": "5.9.3",
     "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=22.12.0 <23"
+  },
+  "overrides": {
+    "flatted": "3.5.0",
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.28.2"
+    }
   }
 }

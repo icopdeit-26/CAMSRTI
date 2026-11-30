@@ -1,23 +1,40 @@
-# Hostinger Production Deployment & Operations Guide
+# Hostinger Business Web Hosting — CAMSRTI production runbook
 
-- **Target Domain:** `https://academy.rtiinstitute.id`
-- **Recommended Hosting Tier:** Hostinger VPS (required for Docker/Node.js standalone runtime, PostgreSQL, Redis, background workers, TLS reverse proxy, and isolated networking).
+Approved domain: https://cams.rtiinstitute.id. Repository icopdeit-26/CAMSRTI, protected main. Managed Node.js 22 / Next.js 16, npm run build. Docker Compose is CI/reference only; no root, custom ports, local PostgreSQL, ClamAV or Python service required by managed runtime.
 
-## Production Stack
+## Release sequence
+1. Keep production automatic deployment disabled until exact candidate CI, independent approval and all production gates pass. Do not point production at a draft PR.
+2. In approved external PostgreSQL 16 service create separate databases for staging and production, with a schema/table owner/migrator and distinct unprivileged LOGIN runtime role. Use provider direct connection for migration/backup, bounded pooled or direct runtime connection as approved. Require sslmode=verify-full and trusted certificates. Never grant runtime ownership, SUPERUSER, BYPASSRLS, CREATEROLE or CREATEDB.
+3. From protected operator environment (exact candidate checkout, Node 22, npm ci), set CAMS_HOSTING_PROFILE=hostinger-business, CAMS_MIGRATION_DATABASE_URL to direct operator URL, NODE_ENV=production. Run npm run db:migrate (manifest enforced). Verify historical checksums; NULL legacy ledger fails closed. Do not backfill without evidence of actual historical SQL. Run the reviewed ops/hostinger-runtime-grants.sql using psql -v ON_ERROR_STOP=1 -v runtime_role=cams_runtime. Reapply after approved schema changes. RLS is currently a candidate for invoices/payments; full policy coverage and transaction-local contexts must be separately certified. Do not apply staging candidate globally without verifying all workflows.
+4. Use docs/PRODUCTION_BOOTSTRAP.md only for an empty approved database. Never run demo seeds on production.
+5. Configure managed Node.js app in hPanel: cams.rtiinstitute.id, GitHub repository and main, Node 22, Next.js preset, npm run build, managed output/start settings. Set NODE_ENV=production, CAMS_HOSTING_PROFILE=hostinger-business, APP_URL=https://cams.rtiinstitute.id, APP_DOMAIN=cams.rtiinstitute.id, DATABASE_URL (runtime only), SESSION_SECRET (random), CAMS_DB_POOL_MAX=4. Set CAMS_RELEASE_SHA only if builder lacks Git checkout; verify it against hPanel deployment details. No operator credentials in hPanel. Keep external integration flags false until approved.
+6. Managed runtime does not depend on local private-media files. Configure approved HTTPS service URLs and distinct bearer tokens: LMS_EXTERNAL_SCAN_URL/TOKEN, LMS_PRIVATE_STORAGE_URL/TOKEN, LMS_PDF_RENDER_URL/TOKEN. Provider must implement the contracts below; until provisioned these operations fail closed. Staging test actual file scan, failed/timeout scan, concurrent create, read digest, deletion, PDF Unicode/QR. Historical local media requires a separately approved re-scan and integrity migration.
+7. Cron: follow docs/RTICORE_RETRY_SCHEDULER.md. Schedule the Node script from a protected location only after both integration flags and actual credentials are approved; no tokens in command or public files.
+8. After protected merge and post-merge CI, deploy exact main commit. Run CAMS_EXPECTED_SHA=<full SHA> node scripts/hostinger-acceptance.mjs. This verifies HTTPS health/readiness/deployed SHA/anonymous denial/login page only. Authenticated MFA, business UAT and external services are separate gates.
+9. Use provider point-in-time backup and/or ops/backup-external-postgres.sh on an approved external runner (libpq service and passfile, age encryption, off-host retention). Restore to an isolated database and validate checksum, schema, data, access isolation, RPO <= 1 hour and RTO <= 4 hours. No destructive restore in production.
+10. Capture hPanel deployment/runtime logs, resource usage, p95/error rate, actual concurrency, database pool and rollback artifact. Start with four runtime DB connections; increase only after capacity test. Business plan resources are shared; do not promise 2,000 concurrent users. Keep GO-LIVE HOLD until all gates and independent sign-off.
 
-- `Dockerfile` (multi-stage Node 22 Alpine Next.js standalone image with non-root `nextjs` user and `/api/health` check)
-- `docker-compose.yml` (PostgreSQL 16 + RTI CAMS Next.js app bound to `127.0.0.1:3000`)
-- Reverse Proxy: Nginx / Caddy terminating TLS 1.3 for `academy.rtiinstitute.id` and forwarding `X-Forwarded-For` / `X-Forwarded-Proto`
+## Private service contracts (not provisioned)
+- Scanner POST raw bytes, X-Content-SHA256, bearer authentication; HTTP 200 JSON {verdict:"clean",sha256:"..."} only for matching scanned content. All other outcomes rejected; no public upload.
+- Storage base HTTPS URL; PUT /<uuid> with If-None-Match:* and digest must create immutable private object and return 201; GET returns bytes; DELETE returns 204 or 404. No public URL, overwrites or redirect; enforce service authentication and audited access. Verify storage lifecycle/orphan reconciliation and encryption before go-live.
+- PDF POST JSON with immutable issued transcript, verification URL and digest; renderer returns application/pdf with Unicode and QR, max 10 MiB. Approved processor must protect personal data, not retain content beyond agreed scope; verify actual rendering before activation.
+- Both the database provider and supporting-service providers remain unselected. This runbook is not evidence of live provisioning.
 
-## Deployment Checklist
+## Staging isolation and RC acceptance
+For an authorized separate HTTPS staging host, set CAMS_DEPLOYMENT_STAGE=staging and CAMS_STAGING_ORIGIN equal to APP_URL, with APP_DOMAIN matching that staging host. Production host cannot be used in staging mode. Production readiness requires FORCE RLS and at least one policy on every direct tenant table; this is a necessary catalog check only, not full policy certification. Keep actual staging and production traffic isolated. Use a protected operator input for initial human administrator; do not put passwords or TOTP seeds in CI, tickets, or GitHub. The new disposable CI Chromium test provisions its own synthetic administrator, exercises real form/MFA/session/logout on a standalone app with a separate runtime role, and cannot target a remote database. It does not constitute Hostinger UAT.
 
-1. Configure `.env` on VPS using `.env.example` with a >=32-char `SESSION_SECRET` and managed/container PostgreSQL `DATABASE_URL`.
-2. Run backward-compatible SQL migrations (`npm run db:migrate`).
-3. Start containers (`docker compose up -d --build`).
-4. Verify `/api/health` returns `200 {"status":"healthy"}` and `/api/ready` returns `200 {"ready":true}`.
-5. Keep external integration feature flags (`FEATURE_TRAINLIVE_INTEGRATION`, `FEATURE_RTICORE_FINANCE_SYNC`, `FEATURE_PAYMENT_GATEWAY`) `false` until integration endpoints are provisioned and tested.
+## CD audit gateway staging prerequisites (candidate; not production certification)
 
-## Backup, Restore & Disaster Recovery Targets
+On the isolated acceptance database only, apply the reviewed audit append gateway candidate in one transaction with `cams.audit_runtime` set to the independent runtime login role; direct tenant audit RLS must already exist. Apply the reader policy candidate separately. The gateway owner is NOLOGIN/NOBYPASSRLS. The runtime cannot directly insert or mutate audit events once the gateway is installed. The global audit reader must use its own protected credential, the same database endpoint and TLS verification; configure `CAMS_AUDIT_READER_DATABASE_URL` in the protected environment. Never place the migration or reader credential in GitHub. Production readiness rejects missing gateway/reader configuration. Existing global system events without tenant context require a separately governed service path; do not activate on the primary staging database until that path and full route parity are certified.
 
-- **RPO Target:** <= 1 hour (automated `pg_dump` / WAL archiving to encrypted off-host object storage)
-- **RTO Target:** <= 4 hours (container redeploy + `pg_restore` + `/api/ready` smoke check)
+## ST core business-test staging activation
+The empty Neon staging branch may be prepared for synthetic business tests only by applying `ops/staging-core-security-v1.sql` in a single operator transaction with `cams.staging_activation=EMPTY_STAGING_CORE_RLS_V1`. The exact approved script activates eleven RLS-protected tables and the dedicated audit gateway/reader. This is environment-specific provisioning, not a schema migration; migration 0012 is governed separately by the immutable SQL manifest. It does not certify the remaining direct or child tables and does not permit real customer or student data. Production readiness remains stricter.
+
+Use `cams_staging_app` as runtime and `cams_audit_reader` as the separate audit verifier; obtain the role connection strings directly in the Neon console and require sslmode=verify-full for both. No migration credentials in hPanel. Run human bootstrap from a protected operator environment using the existing bootstrap input file, with user-owned TOTP. Do not use demo accounts or submit credentials to GitHub. Set the staging origin explicitly, not the production domain. Keep external integrations OFF. Verify exact build SHA and authorized HTTPS business tests before admitting any real data.
+
+### Operator authenticated staging smoke (actual HTTPS only)
+
+After human bootstrap and deployment, from a protected Node 22 operator terminal set `CAMS_STAGING_ORIGIN` and `CAMS_EXPECTED_SHA` to the approved separate HTTPS stage and deployed candidate SHA. Set `CAMS_STAGING_ACCEPTANCE_INPUT` to an absolute, permission-0600 JSON file outside the repository containing the authorized staging super_admin email, password and a current six-digit TOTP code. Run `node scripts/hostinger-business-acceptance.mjs` immediately; the TOTP expires. Do not put the input in GitHub Actions or hPanel, and remove it securely after use. The script verifies exact SHA, MFA, persisted session, global audit integrity, partner/academic/cyberlab/integration reads, negative finance authorization and token revocation. It does not create business records or certify the 525 stakeholder UAT scenarios.
+
+## R03–R06: separate readiness and TLS verification
+With the protected staging runtime environment, set CAMS_STAGING_EXPECTED_DB_HOST to the approved runtime endpoint hostname and CAMS_STAGING_EXPECTED_DATABASE=camsrti. Run node scripts/staging-tls-verify.mjs on the actual hosting runtime or approved operator machine. It requires a verified TLS socket and separate database identities, and prints no credentials. Technical /api/ready remains unchanged. Authenticated MFA HQ audit users can access /api/v1/business-readiness; it reports administrator, program, cohort and audit prerequisites, not release authorization. Run the actual HTTPS acceptance script after deployment. An empty business master catalog must not be described as business-ready; production certification is separate.

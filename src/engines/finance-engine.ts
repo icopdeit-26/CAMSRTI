@@ -252,6 +252,9 @@ export function validateBalancedJournal(lines: JournalLineInput[]): {
   for (const line of lines) {
     const debit = D(line.debitAmount);
     const credit = D(line.creditAmount);
+    if (!debit.isFinite() || !credit.isFinite() || !debit.eq(debit.toDecimalPlaces(2)) || !credit.eq(credit.toDecimalPlaces(2))) {
+      throw new DomainValidationError('Journal amounts must be finite and have at most two decimal places.', 'INVALID_JOURNAL_PRECISION');
+    }
     if (debit.lt(0) || credit.lt(0)) {
       throw new DomainValidationError('Journal debit/credit amounts cannot be negative.', 'NEGATIVE_JOURNAL_LINE');
     }

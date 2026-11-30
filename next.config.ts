@@ -1,4 +1,14 @@
 import type { NextConfig } from 'next';
+import { execFileSync } from 'node:child_process';
+
+function releaseSha() {
+  let gitSha = '';
+  try { gitSha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore','pipe','ignore'] }).trim(); } catch { /* managed builder may omit .git */ }
+  const declared = process.env.CAMS_RELEASE_SHA ?? '';
+  if (declared && !/^[a-f0-9]{40}$/.test(declared)) throw new Error('Invalid CAMS_RELEASE_SHA');
+  if (gitSha && declared && gitSha !== declared) throw new Error('Release SHA differs from checkout');
+  return /^[a-f0-9]{40}$/.test(gitSha) ? gitSha : declared || 'unknown';
+}
 
 const securityHeaders = [
   { key: 'X-DNS-Prefetch-Control', value: 'on' },
@@ -27,7 +37,10 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  experimental: { cpus: 2 },
+  experimental: { cpus: 2, workerThreads: false },
+  env: { NEXT_PUBLIC_CAMS_BUILD_SHA: releaseSha() },
+  outputFileTracingIncludes: { '/api/ready': ['./drizzle/*.sql'] },
+  typescript: { tsconfigPath: 'tsconfig.build.json' },
   output: 'standalone',
   poweredByHeader: false,
   reactStrictMode: true,

@@ -1,0 +1,115 @@
+import { readFile } from 'node:fs/promises';
+import { Pool } from 'pg';
+import { beforeAll, afterAll, describe, expect, it } from 'vitest';
+import { eq, inArray } from 'drizzle-orm';
+import { createDatabase, runSqlMigrations } from '@/db/client';
+import { withAtomicMutation } from '@/db/atomic';
+import { requestRefund } from '@/engines/refund-request-service';
+import { seedEnterpriseDatabase } from '@/db/seed-data';
+import { generatePartnerSettlement } from '@/engines/enterprise-workflows';
+import { rejectTrainerTimesheet } from '@/engines/trainer-request-service';
+import { organizations, auditEvents, partnerContracts, users, trainerTimesheets, trainerAssignments, invoices, refunds } from '@/db/schema';
+import { recordAuditEvent, verifyAuditChain } from '@/lib/security/audit';
+
+const url=process.env.CAMS_CI_POSTGRES_URL;
+describe.skipIf(!url)('Native PostgreSQL transaction and concurrency acceptance',()=>{
+ let container:ReturnType<typeof createDatabase>;
+ beforeAll(async()=>{
+   const target=new URL(url!);
+   if(!['localhost','127.0.0.1'].includes(target.hostname)||target.pathname!=='/cams_ci_test')throw new Error('Only an isolated local cams_ci_test database is accepted.');
+   container=createDatabase(url);
+   await runSqlMigrations(container);
+   expect((await seedEnterpriseDatabase(container.db)).seeded).toBe(true);
+ },60000);
+ afterAll(async()=>{if(container)await container.close();});
+ it('serializes concurrent partner settlement requests with one durable winner',async()=>{
+   const [contract]=await container.db.select().from(partnerContracts).where(eq(partnerContracts.status,'active')).limit(1);
+   const [actor]=await container.db.select().from(users).limit(1);
+   const input={partnerId:contract!.partnerId,periodCode:'2099-01',eligibleCollectionAmount:1000000,studentCount:1,actorUserId:actor!.id,actorRole:'national_finance_manager'};
+   const results=await Promise.allSettled([generatePartnerSettlement(container.db,input),generatePartnerSettlement(container.db,input)]);
+   expect(results.filter(r=>r.status==='fulfilled')).toHaveLength(1);
+   expect(results.filter(r=>r.status==='rejected').map(r=>r.reason.code)).toEqual(['DUPLICATE_SETTLEMENT']);
+ },60000);
+ it('serializes concurrent trainer timesheet rejections and prevents duplicate decision',async()=>{
+   const [assignment]=await container.db.select().from(trainerAssignments).where(eq(trainerAssignments.assignmentCode,'TA-JKT-OFI01-01'));
+   const actors=await container.db.select().from(users).limit(2);
+   const maker=actors[0]!,checker=actors[1]!;
+   expect(assignment).toBeDefined();
+   const [sheet]=await container.db.insert(trainerTimesheets).values({tenantId:assignment!.tenantId,assignmentId:assignment!.id,trainerId:assignment!.trainerId,activityType:'mentoring',workDate:assignment!.startAt,rawActualHours:'1.00',eligibleHours:'0.00',computedMandays:'0.0000',status:'submitted',submittedBy:maker.id}).returning();
+   const input={tenantId:assignment!.tenantId,timesheetId:sheet!.id,userId:checker.id,role:'academy_director'};
+   const results=await Promise.allSettled([rejectTrainerTimesheet(container.db,input),rejectTrainerTimesheet(container.db,input)]);
+   expect(results.filter(r=>r.status==='fulfilled')).toHaveLength(1);
+   expect(results.filter(r=>r.status==='rejected').map(r=>r.reason.code)).toEqual(['TIMESHEET_NOT_REVIEWABLE']);
+   expect((await container.db.select().from(trainerTimesheets).where(eq(trainerTimesheets.id,sheet!.id)))[0]?.status).toBe('rejected');
+ },60000);
+ it('serializes concurrent persisted refund requests for a paid deferred invoice',async()=>{
+   const [invoice]=await container.db.select().from(invoices).where(eq(invoices.invoiceNumber,'INV-2026-0001'));
+   const [actor]=await container.db.select().from(users).limit(1);
+   expect(invoice).toBeDefined();
+   await container.db.update(invoices).set({revenueRecognitionStatus:'deferred'}).where(eq(invoices.id,invoice!.id));
+   try{
+     const input={tenantId:invoice!.tenantId,invoiceId:invoice!.id,amount:Number(invoice!.totalAmount),reason:'Disposable concurrent refund fixture',actorId:actor!.id,role:'national_finance_manager'};
+     const results=await Promise.allSettled([requestRefund(container.db,input),requestRefund(container.db,input)]);
+     expect(results.filter(r=>r.status==='fulfilled')).toHaveLength(1);
+     expect(results.filter(r=>r.status==='rejected').map(r=>r.reason.code)).toEqual(['REFUND_EXISTS']);
+     expect(await container.db.select().from(refunds).where(eq(refunds.invoiceId,invoice!.id))).toHaveLength(1);
+   }finally{await container.db.update(invoices).set({revenueRecognitionStatus:invoice!.revenueRecognitionStatus}).where(eq(invoices.id,invoice!.id));}
+ },60000);
+ it('rolls back business data and audit event together',async()=>{
+   const code='ROLLBACK-'+crypto.randomUUID();
+   await expect(withAtomicMutation(async db=>{
+     const [row]=await db.insert(organizations).values({code,name:'Rollback fixture',legalName:'Rollback fixture',orgType:'headquarters'}).returning();
+     if (!row) throw new Error('Expected inserted organization row');
+     await recordAuditEvent(db,{action:'test.pg.rollback',entityType:'organization',entityId:row.id,payload:{code}});
+     throw new Error('Intentional failure');
+   },container)).rejects.toThrow('Intentional failure');
+   expect(await container.db.select().from(organizations).where(eq(organizations.code,code))).toHaveLength(0);
+   const events=await container.db.select().from(auditEvents).where(eq(auditEvents.action,'test.pg.rollback'));
+   expect(events.some(e=>e.payload.code===code)).toBe(false);
+ });
+ it('serializes simultaneous writers and preserves audit hash chain',async()=>{
+   const codes=Array.from({length:8},()=> 'CONCURRENT-'+crypto.randomUUID());
+   await Promise.all(codes.map(code=>withAtomicMutation(async db=>{
+     const [row]=await db.insert(organizations).values({code,name:'Concurrent fixture',legalName:'Concurrent fixture',orgType:'headquarters'}).returning();
+     if (!row) throw new Error('Expected inserted organization row');
+     await recordAuditEvent(db,{action:'test.pg.concurrent',entityType:'organization',entityId:row.id,payload:{code}});
+   },container)));
+   expect(await container.db.select().from(organizations).where(inArray(organizations.code,codes))).toHaveLength(codes.length);
+   const audit=await verifyAuditChain(container.db);
+   expect(audit.valid).toBe(true);
+   const events=await container.db.select().from(auditEvents).where(eq(auditEvents.action,'test.pg.concurrent'));
+   expect(events.filter(e=>codes.includes(String(e.payload.code)))).toHaveLength(codes.length);
+   expect(new Set(events.map(e=>e.sequenceNumber)).size).toBe(events.length);
+ },60000);
+ it('certifies read/write denial on a staging-only RLS policy using a non-owner role',async()=>{
+   const pool=new Pool({connectionString:url});
+   const c=await pool.connect();
+   try {
+     await c.query('BEGIN');
+     // Disposable fixture table mirrors the tenant-scoped business columns.
+     await c.query('CREATE TABLE cams_rls_probe (id integer PRIMARY KEY, tenant_id uuid NOT NULL)');
+     const a=crypto.randomUUID(),b=crypto.randomUUID();
+     await c.query('INSERT INTO cams_rls_probe VALUES (1,$1),(2,$2)',[a,b]);
+     await c.query('CREATE ROLE cams_acceptance_rls NOLOGIN NOSUPERUSER NOBYPASSRLS');
+     await c.query('GRANT USAGE ON SCHEMA public TO cams_acceptance_rls');
+     await c.query('GRANT SELECT,UPDATE ON cams_rls_probe TO cams_acceptance_rls');
+     const candidate=await readFile('ops/rls-staging-candidate.sql','utf8');
+     const invoicePolicy=candidate.slice(candidate.indexOf('ALTER TABLE invoices'),candidate.indexOf('ALTER TABLE payments')).replaceAll('invoices','cams_rls_probe');
+     await c.query(invoicePolicy);
+     await c.query('SET LOCAL ROLE cams_acceptance_rls');
+     await c.query("SELECT set_config('app.tenant_id',$1,true)",[a]);
+     expect((await c.query('SELECT id FROM cams_rls_probe')).rows).toEqual([{id:1}]);
+     expect((await c.query('UPDATE cams_rls_probe SET id=3 WHERE id=2')).rowCount).toBe(0);
+     await c.query('SAVEPOINT forbidden');
+     await expect(c.query('UPDATE cams_rls_probe SET tenant_id=$1 WHERE id=1',[b])).rejects.toThrow(/row-level security/i);
+     await c.query('ROLLBACK TO SAVEPOINT forbidden');
+     await c.query("SELECT set_config('app.tenant_id','',true)");
+     expect((await c.query('SELECT id FROM cams_rls_probe')).rowCount).toBe(0);
+   } finally {await c.query('ROLLBACK').catch(()=>undefined);c.release();await pool.end();}
+ },60000);
+ it('serializes standalone audit writers without the API mutation wrapper',async()=>{
+   await Promise.all(Array.from({length:8},(_,i)=>recordAuditEvent(container.db,{action:'test.pg.direct_audit',entityType:'test',payload:{i}})));
+   expect((await verifyAuditChain(container.db)).valid).toBe(true);
+ });
+
+});

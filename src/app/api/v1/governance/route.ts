@@ -1,7 +1,10 @@
+import { canToggleFeature } from '@/lib/security/integration-gates';
+import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
-import { eq, desc } from 'drizzle-orm';
+import { eq, desc, count } from 'drizzle-orm';
 import { getDb } from '@/db/client';
-import { auditEvents, featureFlags, qualityFindings, roles } from '@/db/schema';
+import { withTenantTransaction, setTenantContext } from '@/db/tenant-context';
+import { featureFlags, qualityFindings, roles, integrationOutbox, labSessions, tenants } from '@/db/schema';
 import {
   apiError,
   apiSuccess,
@@ -15,7 +18,7 @@ import {
   assertMfaIfPrivileged,
   assertPermission,
 } from '@/lib/security/rbac';
-import { verifyAuditChain, recordAuditEvent } from '@/lib/security/audit';
+import { readGovernanceAudit, recordAuditEvent } from '@/lib/security/audit';
 import { generateAiAdvisory } from '@/engines/enterprise-workflows';
 
 export async function GET(request: Request) {
@@ -26,15 +29,47 @@ export async function GET(request: Request) {
     assertAuthenticated(session);
     assertMfaIfPrivileged(session);
     assertPermission(session, 'governance:audit');
+    if (!session.isHeadquarters || !session.mfaVerified) throw new DomainValidationError('Verified headquarters session required.', 'GOVERNANCE_SCOPE_DENIED',403);
 
+    if (!session.permissions.includes('governance:audit') || !['super_admin','academy_director','internal_auditor','quality_assurance_officer','compliance_officer','security_administrator'].includes(session.roleCode)) throw new DomainValidationError('Explicit HQ audit entitlement required.', 'GOVERNANCE_SCOPE_DENIED',403);
     const db = getDb();
-    const [audits, chainStatus, flags, findings, roleList] = await Promise.all([
-      db.select().from(auditEvents).orderBy(desc(auditEvents.sequenceNumber)).limit(50),
-      verifyAuditChain(db),
+    const [{audits,chainStatus}, flags, roleList, tenantList] = await Promise.all([
+      readGovernanceAudit(db,session),
       db.select().from(featureFlags),
-      db.select().from(qualityFindings).orderBy(desc(qualityFindings.createdAt)),
       db.select().from(roles),
+      db.select({id:tenants.id}).from(tenants).where(eq(tenants.status,'active')),
     ]);
+    // Only explicitly entitled, MFA-verified HQ governance roles may consolidate.
+    const national = session.permissions.includes('governance:audit') &&
+      ['super_admin','academy_director','internal_auditor','quality_assurance_officer','compliance_officer','security_administrator'].includes(session.roleCode);
+    const ids=national?tenantList.map(t=>t.id):[session.tenantId];
+    const scoped=[];
+    for(const tenantId of ids){
+      scoped.push(await withTenantTransaction(db,tenantId,async tx=>{
+        const [findings,integrationSummary,labSummary]=await Promise.all([
+          tx.select().from(qualityFindings).where(eq(qualityFindings.tenantId,tenantId)).orderBy(desc(qualityFindings.createdAt)),
+          tx.select({targetSystem:integrationOutbox.targetSystem,status:integrationOutbox.status,total:count()}).from(integrationOutbox).where(eq(integrationOutbox.tenantId,tenantId)).groupBy(integrationOutbox.targetSystem,integrationOutbox.status),
+          tx.select({status:labSessions.status,total:count()}).from(labSessions).where(eq(labSessions.tenantId,tenantId)).groupBy(labSessions.status),
+        ]);
+        return {findings,integrationSummary,labSummary};
+      }));
+    }
+    const findings=scoped.flatMap(s=>s.findings).sort((a,b)=>(b.createdAt?.getTime()??0)-(a.createdAt?.getTime()??0));
+    const integrationTotals=new Map<string,{targetSystem:string;status:string;total:number}>();
+    const labTotals=new Map<string,{status:string;total:number}>();
+    for(const s of scoped){
+      for(const item of s.integrationSummary){
+        const key=JSON.stringify([item.targetSystem,item.status]);
+        const old=integrationTotals.get(key);
+        integrationTotals.set(key,{...item,total:(old?.total??0)+item.total});
+      }
+      for(const item of s.labSummary){
+        const old=labTotals.get(item.status);
+        labTotals.set(item.status,{...item,total:(old?.total??0)+item.total});
+      }
+    }
+    const integrationSummary=[...integrationTotals.values()];
+    const labSummary=[...labTotals.values()];
 
     return apiSuccess(
       {
@@ -43,6 +78,9 @@ export async function GET(request: Request) {
         featureFlags: flags,
         qualityFindings: findings,
         roles: roleList,
+        integrationSummary,
+        labSummary,
+        sampledAt: new Date().toISOString(),
       },
       200,
       corrId
@@ -73,16 +111,19 @@ export async function POST(request: Request) {
     assertAuthenticated(session);
     assertMfaIfPrivileged(session);
 
+    if (!session.isHeadquarters || !session.mfaVerified) throw new DomainValidationError('Verified headquarters session required.', 'GOVERNANCE_SCOPE_DENIED',403);
     const body = await request.json();
     const parsed = govActionSchema.safeParse(body);
     if (!parsed.success) {
       throw new DomainValidationError('Invalid governance action payload.', 'INVALID_GOV_ACTION');
     }
 
-    const db = getDb();
+    return await withAtomicMutation(async db => {
+    await setTenantContext(db, session.tenantId);
 
     if (parsed.data.action === 'toggle_flag') {
       assertPermission(session, 'system:configure');
+      if (!canToggleFeature(parsed.data.flagKey,parsed.data.isEnabled)) throw new DomainValidationError('External integration activation requires separate release approval.', 'EXTERNAL_INTEGRATION_GATE',409);
       const [updated] = await db
         .update(featureFlags)
         .set({
@@ -93,6 +134,7 @@ export async function POST(request: Request) {
         .where(eq(featureFlags.flagKey, parsed.data.flagKey))
         .returning();
 
+      if (!updated) throw new DomainValidationError('Feature flag not found.', 'FLAG_NOT_FOUND',404);
       await recordAuditEvent(db, {
         tenantId: session.tenantId,
         actorUserId: session.sub,
@@ -106,6 +148,8 @@ export async function POST(request: Request) {
     }
 
     // AI Advisory (strictly advisory, human-in-the-loop)
+    assertPermission(session, 'governance:audit');
+    if (!session.permissions.includes('ai:advisory')) throw new DomainValidationError('Explicit AI advisory permission required.', 'AI_PERMISSION_DENIED',403);
     const advisory = generateAiAdvisory({
       topic: parsed.data.topic,
       context: parsed.data.context,
@@ -119,6 +163,7 @@ export async function POST(request: Request) {
       payload: { topic: parsed.data.topic, advisoryOnly: true },
     });
     return apiSuccess(advisory, 200, corrId);
+    });
   } catch (err) {
     return apiError(err, corrId);
   }

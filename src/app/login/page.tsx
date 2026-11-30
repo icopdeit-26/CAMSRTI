@@ -11,6 +11,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [totpCode, setTotpCode] = useState('');
   const [needsMfa, setNeedsMfa] = useState(false);
+  const [memberships,setMemberships]=useState<Array<{tenantId:string;roleId:string;tenantName:string;roleName:string}>>([]);
+  const [membership,setMembership]=useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -26,6 +28,8 @@ export default function LoginPage() {
           email,
           password,
           totpCode: totpCode || undefined,
+          tenantId: membership.split(':')[0] || undefined,
+          roleId: membership.split(':')[1] || undefined,
         }),
       });
       const json = await res.json();
@@ -33,6 +37,8 @@ export default function LoginPage() {
         if (json.error?.code === 'MFA_CODE_REQUIRED') {
           setNeedsMfa(true);
           setError('This privileged account requires a 6-digit TOTP MFA verification code.');
+        } else if (json.error?.code === 'MEMBERSHIP_SELECTION_REQUIRED' && Array.isArray(json.memberships)) {
+          setMemberships(json.memberships);setMembership('');setError('Select a tenant and role, then sign in again.');
         } else {
           setError(json.error?.message ?? 'Authentication failed.');
         }
@@ -77,7 +83,7 @@ export default function LoginPage() {
                 type="email"
                 required
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {setEmail(e.target.value);setMemberships([]);setMembership('');setTotpCode('');setNeedsMfa(false);}}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-[#111827]"
               />
             </div>
@@ -108,6 +114,7 @@ export default function LoginPage() {
               </div>
             )}
 
+            {memberships.length>0&&<label className="block text-xs font-semibold">Tenant and role<select required value={membership} onChange={e=>setMembership(e.target.value)} className="block w-full rounded-lg border p-2"><option value="">Select membership</option>{memberships.map(m=><option key={m.tenantId+':'+m.roleId} value={m.tenantId+':'+m.roleId}>{m.tenantName} — {m.roleName}</option>)}</select></label>}
             <button
               type="submit"
               disabled={loading}

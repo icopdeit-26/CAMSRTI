@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { Shield, Terminal, Lock, Building2, Award, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { getDb } from '@/db/client';
-import { programs, regionalOffices } from '@/db/schema';
+import { programs } from '@/db/schema';
+import { and, eq, isNotNull } from 'drizzle-orm';
 import { formatIDR } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
@@ -10,18 +11,15 @@ export default async function HomePage() {
   const data = await (async () => {
     try {
       const db = getDb();
-      const [programList, officeList] = await Promise.all([
-        db.select().from(programs),
-        db.select().from(regionalOffices),
-      ]);
-      return { programList, officeList };
+      const programList = await db.select({ code: programs.code, tuitionFee: programs.tuitionFee })
+        .from(programs).where(and(eq(programs.status, 'published'), isNotNull(programs.approvedAt), isNotNull(programs.approvedBy)));
+      return { programList };
     } catch {
       console.error('[home] Public catalog unavailable; check database configuration and migrations.');
       return null;
     }
   })();
   const programList = data?.programList ?? [];
-  const officeList = data?.officeList ?? [];
 
   const tracks = [
     {
@@ -99,7 +97,7 @@ export default async function HomePage() {
         <div className="mx-auto max-w-7xl px-6 py-20 lg:py-24 grid lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-7 space-y-6">
             <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1 text-xs font-semibold text-[#F2A640] border border-white/15">
-              National Cybersecurity Profession School · {data ? `${officeList.length} Regional Campuses` : "Regional Network"}
+              National Cybersecurity Profession School · Regional Network
             </span>
             <h1 className="text-4xl lg:text-5xl font-bold tracking-tight leading-tight">
               Build Verified Cybersecurity Competency Across Indonesia.
@@ -114,7 +112,7 @@ export default async function HomePage() {
                 href="/programs"
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#F2A640] text-[#111827] font-semibold text-sm hover:bg-[#e59830] transition-colors"
               >
-                Explore {data ? programList.length : ""} Academic Programs
+                Explore {programList.length > 0 ? `${programList.length} ` : ""}Academic Programs
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
@@ -203,7 +201,7 @@ export default async function HomePage() {
             <div>
               <h4 className="font-bold text-sm">Regional Partner Network</h4>
               <p className="text-xs text-slate-600 mt-1">
-                {data && officeList.length ? `Operating across ${officeList.map((o) => o.city).join(', ')} with strict HQ academic governance and multi-tenant data isolation.` : 'Regional network information is temporarily unavailable.'}
+                Contact RTI Institute for confirmed regional campus information.
               </p>
             </div>
           </div>

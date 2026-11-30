@@ -1,0 +1,2 @@
+# Wave 01 batch 06
+Baseline eb8609ec: both workflows PASS, including actual PostgreSQL 16 candidate RLS job. Added shared PostgreSQL login throttling by hashed account and IP, fail-closed storage, atomic counter and concurrent PostgreSQL assertion. This is interim, not Redis completion. Other API rate limiting remains local; trusted IP only when explicitly configured behind secured ingress. With default config all callers share unknown IP bucket. Expired counter retention/cleanup and full API migration remain open. No production deployment authorization.

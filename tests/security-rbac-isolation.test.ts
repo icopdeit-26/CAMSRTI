@@ -2,15 +2,20 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createDatabase, runSqlMigrations, type AppDatabase } from '@/db/client';
 import { seedEnterpriseDatabase } from '@/db/seed-data';
 import {
+  assertPermission,
   assertTenantAccess,
   assertFinanceApprovalAuthority,
   assertMfaIfPrivileged,
   assertNoSelfApproval,
   sanitizeTrainerForSession,
+  trainerReadScope,
+  financeReadScope,
+  businessReadScope,
 } from '@/lib/security/rbac';
 import { verifyAuditChain, recordAuditEvent } from '@/lib/security/audit';
 import { auditEvents, trainers, tenants } from '@/db/schema';
-import { eq } from 'drizzle-orm';
+import { eq,sql } from 'drizzle-orm';
+import {readAuthorizedTenantScopes} from '@/db/tenant-context';
 import type { SessionPayload } from '@/lib/security/auth';
 
 describe('Security, RBAC, SoD, Tenant Isolation & Audit Integrity', () => {
@@ -126,6 +131,49 @@ describe('Security, RBAC, SoD, Tenant Isolation & Audit Integrity', () => {
     });
     const visible = sanitizeTrainerForSession(financeMgr, trainer!);
     expect(visible.bankAccountNumber).toBe(trainer!.bankAccountNumber);
+  });
+
+  it('restricts national trainer consolidation to explicitly authorized MFA roles',()=>{
+    expect(trainerReadScope(makeSession({isHeadquarters:true,roleCode:'partner_administrator'}))).toBe('tenant');
+    expect(trainerReadScope(makeSession({isHeadquarters:true,roleCode:'faculty_manager',mfaVerified:false}))).toBe('tenant');
+    expect(trainerReadScope(makeSession({isHeadquarters:true,roleCode:'faculty_manager',mfaVerified:true}))).toBe('national');
+    expect(trainerReadScope(makeSession({isHeadquarters:true,roleCode:'trainer',mfaVerified:true}))).toBe('personal');
+  });
+
+  it('requires explicit finance permission, HQ role and MFA for national finance reads',async()=>{
+    const session=makeSession({tenantId:hqTenantId,isHeadquarters:true,roleCode:'national_finance_manager',permissions:['finance:view']});
+    expect(financeReadScope(session)).toBe('national');
+    expect(financeReadScope({...session,mfaVerified:false})).toBe('tenant');
+    expect(financeReadScope({...session,roleCode:'regional_finance_officer'})).toBe('tenant');
+    expect(financeReadScope({...session,permissions:[]})).toBe('tenant');
+    const actual=await readAuthorizedTenantScopes(db,session,'finance',async(tx,id)=>{
+      const result=await tx.execute(sql`SELECT current_setting('app.tenant_id',true) AS tenant`);
+      const rows=(Array.isArray(result)?result:(result as {rows?:unknown[]}).rows??[]) as {tenant:string}[];
+      expect(rows[0]?.tenant).toBe(id);return id;
+    });
+    expect(actual).toContain(jktTenantId);expect(actual).toContain(sbyTenantId);
+    expect(await readAuthorizedTenantScopes(db,{...session,roleCode:'regional_finance_officer'},'finance',async(_tx,id)=>id)).toEqual([hqTenantId]);
+  });
+
+  it('restricts national CRM, admission and academic scope by domain-specific role and verified MFA',()=>{
+    const hq=makeSession({tenantId:hqTenantId,isHeadquarters:true,roleCode:'academy_director',permissions:['crm:view','admission:view','academic:view']});
+    for(const domain of ['crm','admission','academic'] as const){
+      expect(businessReadScope(hq,domain)).toBe('national');
+      expect(businessReadScope({...hq,mfaVerified:false},domain)).toBe('tenant');
+      expect(businessReadScope({...hq,isHeadquarters:false},domain)).toBe('tenant');
+      expect(businessReadScope({...hq,roleCode:'partner_administrator'},domain)).toBe('tenant');
+      expect(businessReadScope({...hq,permissions:[]},domain)).toBe('tenant');
+    }
+  });
+
+  it('requires a dedicated AI advisory permission beyond audit access',()=>{
+    expect(()=>assertPermission(makeSession({permissions:['governance:audit']}),'ai:advisory')).toThrow();
+    expect(()=>assertPermission(makeSession({permissions:['governance:audit','ai:advisory']}),'ai:advisory')).not.toThrow();
+  });
+
+  it('serializes concurrent audit append operations', async () => {
+    await Promise.all(Array.from({length:8},(_,i)=>recordAuditEvent(db,{tenantId:hqTenantId,action:'test.concurrent',entityType:'test',payload:{i}})));
+    expect((await verifyAuditChain(db)).valid).toBe(true);
   });
 
   it('maintains tamper-evident SHA-256 audit log chain and detects tampering', async () => {

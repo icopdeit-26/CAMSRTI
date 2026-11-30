@@ -1,6 +1,9 @@
+import { requestRefund, approveRefund, confirmRefundDisbursement, rejectRefund } from '@/engines/refund-request-service';
+import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
-import { eq, desc } from 'drizzle-orm';
-import { getDb } from '@/db/client';
+import { eq, inArray } from 'drizzle-orm';
+import { getDb, type AppDatabase } from '@/db/client';
+import {readAuthorizedTenantScopes,setTenantContext} from '@/db/tenant-context';
 import {
   invoices,
   payments,
@@ -10,6 +13,8 @@ import {
   journalLines,
   integrationOutbox,
   chartOfAccounts,
+  partners,
+  cohorts,
 } from '@/db/schema';
 import {
   apiError,
@@ -31,7 +36,7 @@ import {
   calculateClassProfitability,
 } from '@/engines/finance-engine';
 import { recordTuitionPaymentAndActivateEnrollment } from '@/engines/operations-service';
-import { processStudentRefund, generatePartnerSettlement } from '@/engines/enterprise-workflows';
+import { generatePartnerSettlement } from '@/engines/enterprise-workflows';
 
 export async function GET(request: Request) {
   const corrId = getCorrelationId(request);
@@ -42,51 +47,28 @@ export async function GET(request: Request) {
     assertMfaIfPrivileged(session);
     assertPermission(session, 'finance:view');
 
-    const db = getDb();
-    const [invList, payList, refList, setList, jrnList, jrnLines, outboxList, coaList] =
-      await Promise.all([
-        session.isHeadquarters
-          ? db.select().from(invoices).orderBy(desc(invoices.issuedAt))
-          : db.select().from(invoices).where(eq(invoices.tenantId, session.tenantId)),
-        session.isHeadquarters
-          ? db.select().from(payments).orderBy(desc(payments.paidAt))
-          : db.select().from(payments).where(eq(payments.tenantId, session.tenantId)),
-        session.isHeadquarters
-          ? db.select().from(refunds)
-          : db.select().from(refunds).where(eq(refunds.tenantId, session.tenantId)),
-        session.isHeadquarters
-          ? db.select().from(partnerSettlements)
-          : db
-              .select()
-              .from(partnerSettlements)
-              .where(eq(partnerSettlements.tenantId, session.tenantId)),
-        session.isHeadquarters
-          ? db.select().from(journalEntries).orderBy(desc(journalEntries.createdAt))
-          : db.select().from(journalEntries).where(eq(journalEntries.tenantId, session.tenantId)),
-        db.select().from(journalLines),
-        session.isHeadquarters
-          ? db.select().from(integrationOutbox).orderBy(desc(integrationOutbox.createdAt))
-          : db
-              .select()
-              .from(integrationOutbox)
-              .where(eq(integrationOutbox.tenantId, session.tenantId)),
-        db.select().from(chartOfAccounts),
-      ]);
-
-    return apiSuccess(
-      {
-        invoices: invList,
-        payments: payList,
-        refunds: refList,
-        settlements: setList,
-        journals: jrnList,
-        journalLines: jrnLines,
-        outbox: outboxList,
-        chartOfAccounts: coaList,
-      },
-      200,
-      corrId
-    );
+    const readFinance=async (db:AppDatabase,tenantId:string)=>{
+    const [invList,payList,refList,setList,jrnList,outboxList]=await Promise.all([
+      db.select().from(invoices).where(eq(invoices.tenantId,tenantId)),
+      db.select().from(payments).where(eq(payments.tenantId,tenantId)),
+      db.select().from(refunds).where(eq(refunds.tenantId,tenantId)),
+      db.select().from(partnerSettlements).where(eq(partnerSettlements.tenantId,tenantId)),
+      db.select().from(journalEntries).where(eq(journalEntries.tenantId,tenantId)),
+      db.select().from(integrationOutbox).where(eq(integrationOutbox.tenantId,tenantId)),
+    ]);
+    const lines=jrnList.length?await db.select().from(journalLines).where(inArray(journalLines.journalEntryId,jrnList.map(j=>j.id))):[];
+    return {invoices:invList,payments:payList,refunds:refList,settlements:setList,journals:jrnList,journalLines:lines,outbox:outboxList};
+    };
+    const db=getDb();
+    const batches=await readAuthorizedTenantScopes(db,session,'finance',readFinance);
+    const coaList=await db.select().from(chartOfAccounts);
+    return apiSuccess({
+      invoices:batches.flatMap(b=>b.invoices).sort((a,b)=>b.issuedAt.getTime()-a.issuedAt.getTime()),
+      payments:batches.flatMap(b=>b.payments).sort((a,b)=>b.paidAt.getTime()-a.paidAt.getTime()),
+      refunds:batches.flatMap(b=>b.refunds),settlements:batches.flatMap(b=>b.settlements),
+      journals:batches.flatMap(b=>b.journals).sort((a,b)=>b.createdAt.getTime()-a.createdAt.getTime()),
+      journalLines:batches.flatMap(b=>b.journalLines),outbox:batches.flatMap(b=>b.outbox),chartOfAccounts:coaList,
+    },200,corrId);
   } catch (err) {
     return apiError(err, corrId);
   }
@@ -124,6 +106,10 @@ const financeActionSchema = z.discriminatedUnion('action', [
     paymentChannel: z.string().optional(),
     externalReference: z.string().optional(),
   }),
+  z.object({action:z.literal('request_refund'),invoiceId:z.string().uuid(),amount:z.number().positive(),reason:z.string().trim().min(5).max(1000)}),
+  z.object({action:z.literal('approve_refund'),refundId:z.string().uuid()}),
+  z.object({action:z.literal('reject_refund'),refundId:z.string().uuid(),reason:z.string().trim().min(5).max(1000)}),
+  z.object({action:z.literal('confirm_refund_disbursement'),refundId:z.string().uuid(),bankReference:z.string().trim().min(5).max(120)}),
   z.object({
     action: z.literal('process_refund'),
     invoiceId: z.string().uuid(),
@@ -155,7 +141,8 @@ export async function POST(request: Request) {
       throw new DomainValidationError('Invalid finance action payload.', 'INVALID_FINANCE_ACTION');
     }
 
-    const db = getDb();
+    return await withAtomicMutation(async db => {
+    await setTenantContext(db,session.tenantId);
     const data = parsed.data;
 
     switch (data.action) {
@@ -175,7 +162,7 @@ export async function POST(request: Request) {
         assertPermission(session, 'finance:post');
         const [inv] = await db.select().from(invoices).where(eq(invoices.id, data.invoiceId));
         if (!inv) throw new DomainValidationError('Invoice not found.', 'INVOICE_NOT_FOUND');
-        assertTenantAccess(session, inv.tenantId, { allowHqReadConsolidation: true });
+        assertTenantAccess(session, inv.tenantId);
         const result = await recordTuitionPaymentAndActivateEnrollment(db, {
           invoiceId: data.invoiceId,
           amount: data.amount,
@@ -188,22 +175,43 @@ export async function POST(request: Request) {
         return apiSuccess(result, 201, corrId);
       }
 
+      case 'request_refund': {
+        assertPermission(session,'finance:post');
+        const created=await requestRefund(db,{...data,tenantId:session.tenantId,actorId:session.sub,role:session.roleCode});
+        return apiSuccess(created,201,corrId);
+      }
+      case 'approve_refund':
+      case 'reject_refund':
+      case 'confirm_refund_disbursement': {
+        assertPermission(session,'refund:approve');
+        const [row]=await db.select().from(refunds).where(eq(refunds.id,data.refundId));
+        if(!row)throw new DomainValidationError('Refund not found.','REFUND_NOT_FOUND',404);
+        assertTenantAccess(session,row.tenantId);
+        assertFinanceApprovalAuthority(session,row.refundAmount);
+        const context={tenantId:session.tenantId,refundId:row.id,actorId:session.sub,role:session.roleCode};
+        const result=data.action==='approve_refund'?await approveRefund(db,context):data.action==='reject_refund'?await rejectRefund(db,{...context,reason:data.reason}):await confirmRefundDisbursement(db,{...context,bankReference:data.bankReference});
+        return apiSuccess(result,200,corrId);
+      }
       case 'process_refund': {
         assertPermission(session, 'refund:approve');
         assertFinanceApprovalAuthority(session, data.refundAmount);
-        const result = await processStudentRefund(db, {
-          invoiceId: data.invoiceId,
-          refundAmount: data.refundAmount,
-          reason: data.reason,
-          requestedBy: data.requestedBy ?? session.sub,
-          approvedBy: session.sub,
-          actorRole: session.roleCode,
-        });
-        return apiSuccess(result, 201, corrId);
+        const [invoice] = await db.select().from(invoices).where(eq(invoices.id,data.invoiceId));
+        if (!invoice) throw new DomainValidationError('Invoice not found.', 'INVOICE_NOT_FOUND',404);
+        assertTenantAccess(session,invoice.tenantId);
+        throw new DomainValidationError('Refund approval requires a persisted maker request. Direct refund is disabled until that workflow is available.', 'REFUND_REQUEST_REQUIRED',409);
+
       }
 
       case 'calculate_settlement': {
         assertPermission(session, 'settlement:approve');
+        const [partner] = await db.select().from(partners).where(eq(partners.id,data.partnerId));
+        if (!partner) throw new DomainValidationError('Partner not found.', 'PARTNER_NOT_FOUND',404);
+        assertTenantAccess(session,partner.tenantId);
+        if (data.cohortId) {
+          const [cohort] = await db.select().from(cohorts).where(eq(cohorts.id,data.cohortId));
+          if (!cohort) throw new DomainValidationError('Cohort not found.', 'COHORT_NOT_FOUND',404);
+          assertTenantAccess(session,cohort.tenantId);
+        }
         const result = await generatePartnerSettlement(db, {
           partnerId: data.partnerId,
           cohortId: data.cohortId,
@@ -216,6 +224,7 @@ export async function POST(request: Request) {
         return apiSuccess(result, 201, corrId);
       }
     }
+    });
   } catch (err) {
     return apiError(err, corrId);
   }
