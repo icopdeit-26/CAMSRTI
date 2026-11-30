@@ -18,22 +18,14 @@ jobs:
         with:
           node-version: '22'
           registry-url: 'https://registry.npmjs.org'
-      - name: Verify published patch versions and regenerate lockfile
+      - name: Verify committed patch versions and registry integrity
         shell: bash
         run: |
           set -euo pipefail
           npm view flatted@3.5.0 version dist.integrity --json
           npm view esbuild@0.28.2 version dist.integrity --json
-          node --input-type=module -e "import fs from 'node:fs';const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.overrides={...p.overrides,flatted:'3.5.0','@esbuild-kit/core-utils':{esbuild:'0.28.2'}};fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\\n')"
-          cp package-lock.json /tmp/cams-original-lock.json
-          # Remove only stale resolution entries; npm recreates them from the registry.
-          node --input-type=module -e "import fs from 'node:fs';const p=JSON.parse(fs.readFileSync('package-lock.json','utf8'));for(const k of Object.keys(p.packages)){if(k.startsWith('node_modules/@esbuild-kit/core-utils/node_modules/')||k.endsWith('/flatted'))delete p.packages[k]}fs.writeFileSync('package-lock.json',JSON.stringify(p,null,2)+'\\n')"
-          npm install --package-lock-only --ignore-scripts --registry=https://registry.npmjs.org
-          node --input-type=module -e "import fs from 'node:fs';import assert from 'node:assert/strict';const p=JSON.parse(fs.readFileSync('package-lock.json','utf8')).packages;for(const [k,v] of Object.entries(p)){if(k.endsWith('/flatted'))assert.equal(v.version,'3.5.0');if(k.endsWith('/esbuild'))assert.ok(['0.25.12','0.28.2'].includes(v.version),k);if(k.endsWith('/flatted')||k.endsWith('/esbuild'))assert.ok(v.integrity?.startsWith('sha512-'),k)}"
-      - name: Export registry-generated lock delta
-        run: |
-          node --input-type=module -e "import fs from 'node:fs';const before=JSON.parse(fs.readFileSync('/tmp/cams-original-lock.json','utf8'));const after=JSON.parse(fs.readFileSync('package-lock.json','utf8'));const changed=Object.fromEntries(Object.entries(after.packages).filter(([k,v])=>JSON.stringify(v)!==JSON.stringify(before.packages[k])));const removed=Object.keys(before.packages).filter(k=>!(k in after.packages));console.log('CAMS_LOCK_DELTA='+JSON.stringify({changed,removed}))"
-      - name: Preserve registry-generated candidate
+          node --input-type=module -e "import fs from 'node:fs';import assert from 'node:assert/strict';const m=JSON.parse(fs.readFileSync('package.json','utf8'));assert.equal(m.overrides.flatted,'3.5.0');assert.equal(m.overrides['@esbuild-kit/core-utils'].esbuild,'0.28.2');const p=JSON.parse(fs.readFileSync('package-lock.json','utf8')).packages;const entries=Object.entries(p);assert.ok(entries.some(([k,v])=>k.endsWith('/flatted')&&v.version==='3.5.0'));for(const [k,v] of entries){if(k.endsWith('/flatted'))assert.equal(v.version,'3.5.0');if(k.endsWith('/esbuild'))assert.ok(['0.25.12','0.28.2'].includes(v.version),k);if(k.endsWith('/flatted')||k.endsWith('/esbuild'))assert.ok(v.integrity?.startsWith('sha512-'),k)}"
+      - name: Preserve committed candidate
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: cams-security-patch-candidate
@@ -66,3 +58,4 @@ jobs:
           npm audit --omit=dev --audit-level=moderate
           npm run build
           test -f .next/standalone/server.js
+          git diff --exit-code -- package.json package-lock.json
