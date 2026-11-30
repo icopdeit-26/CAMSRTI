@@ -21,6 +21,40 @@ async function main() {
   try {
     await runSqlMigrations(db);
     assert.equal((await runSqlMigrations(db)).length,0);
+
+    // Execute the versioned CP-04F candidate on disposable CI only, and prove
+    // the unconditional rollback restores the complete policy/flag inventory.
+    const rehearsal = await pool.connect();
+    try {
+      const identity = await rehearsal.query("SELECT current_database() AS name");
+      assert.equal(identity.rows[0].name, 'cams_ci');
+      assert.equal(process.env.CI, 'true');
+      const snapshot = async () => ({
+        flags: (await rehearsal.query("SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' ORDER BY c.relname")).rows,
+        policies: (await rehearsal.query("SELECT * FROM pg_policies WHERE schemaname='public' ORDER BY tablename,policyname")).rows,
+        ledger: (await rehearsal.query("SELECT filename,checksum FROM public._rti_schema_migrations ORDER BY filename")).rows,
+      });
+      const before = await snapshot();
+      assert.equal(before.flags.filter(row => row.relforcerowsecurity).length, 11);
+      assert.equal(before.policies.length, 16);
+      const statements = (await readFile('ops/cp04-expanded-rls-rehearsal.sql','utf8'))
+        .split('\n').filter(line => !line.trim().startsWith('--')).join('\n')
+        .split(';').map(statement => statement.trim()).filter(Boolean);
+      assert.equal(statements[0], 'BEGIN');
+      assert.equal(statements.at(-1), 'ROLLBACK');
+      assert.equal(statements.filter(statement => statement.startsWith('CREATE POLICY ')).length,45);
+      assert.ok(statements.slice(1,-1).every(statement => /^(SET LOCAL |ALTER TABLE public\.|CREATE POLICY |SELECT count\(\*\) AS )/.test(statement)), 'Unexpected rehearsal statement');
+      const results = [];
+      for (const statement of statements) results.push(await rehearsal.query(statement));
+      assert.equal(Number(results.at(-3)?.rows[0]?.force_rls_tables), 56);
+      assert.equal(Number(results.at(-2)?.rows[0]?.policies), 61);
+      assert.deepEqual(await snapshot(), before);
+      console.log('PASS CP-04F versioned RLS rehearsal: 56 FORCE RLS tables, 61 policies, complete flag/policy/ledger rollback');
+    } finally {
+      await rehearsal.query('ROLLBACK').catch(() => undefined);
+      rehearsal.release();
+    }
+
     // Bootstrap in a separate clean database on the disposable CI server.
     await pool.query('CREATE DATABASE cams_bootstrap_ci');
     const bootstrapUrl = new URL(url); bootstrapUrl.pathname='/cams_bootstrap_ci';
