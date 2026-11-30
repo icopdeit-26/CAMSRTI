@@ -35,8 +35,11 @@ async function main() {
         ledger: (await rehearsal.query("SELECT filename,checksum FROM public._rti_schema_migrations ORDER BY filename")).rows,
       });
       const before = await snapshot();
-      assert.equal(before.flags.filter(row => row.relforcerowsecurity).length, 11);
-      assert.equal(before.policies.length, 16);
+      // Clean migration replay does not include the manually deployed Neon baseline.
+      // Certify the candidate's exact delta here; the 11-to-56 transition is
+      // separately certified on an isolated clone of the live baseline.
+      const baselineForce = before.flags.filter(row => row.relforcerowsecurity).length;
+      assert.equal(baselineForce, 0, 'clean CI baseline unexpectedly changed');
       const statements = (await readFile('ops/cp04-expanded-rls-rehearsal.sql','utf8'))
         .split('\n').filter(line => !line.trim().startsWith('--')).join('\n')
         .split(';').map(statement => statement.trim()).filter(Boolean);
@@ -44,12 +47,29 @@ async function main() {
       assert.equal(statements.at(-1), 'ROLLBACK');
       assert.equal(statements.filter(statement => statement.startsWith('CREATE POLICY ')).length,45);
       assert.ok(statements.slice(1,-1).every(statement => /^(SET LOCAL |ALTER TABLE public\.|CREATE POLICY |SELECT count\(\*\) AS )/.test(statement)), 'Unexpected rehearsal statement');
+      const targets = statements.filter(statement => statement.startsWith('CREATE POLICY ')).map(statement => {
+        const match = /^CREATE POLICY ([a-z_0-9]+) ON public\.([a-z_]+)\s/.exec(statement);
+        assert.ok(match, 'Unexpected policy declaration');
+        return { policy: match[1]!, table: match[2]! };
+      });
+      assert.equal(new Set(targets.map(target => target.table)).size, 45);
+      for (const target of targets) {
+        assert.ok(before.flags.some(row => row.relname === target.table && !row.relforcerowsecurity));
+        assert.ok(!before.policies.some(row => row.tablename === target.table && row.policyname === target.policy));
+      }
       const results = [];
-      for (const statement of statements) results.push(await rehearsal.query(statement));
-      assert.equal(Number(results.at(-3)?.rows[0]?.force_rls_tables), 56);
-      assert.equal(Number(results.at(-2)?.rows[0]?.policies), 61);
+      for (const statement of statements.slice(0,-1)) results.push(await rehearsal.query(statement));
+      assert.equal(Number(results.at(-2)?.rows[0]?.force_rls_tables), baselineForce + 45);
+      assert.equal(Number(results.at(-1)?.rows[0]?.policies), before.policies.length + 45);
+      const during = await snapshot();
+      for (const target of targets) {
+        assert.ok(during.flags.some(row => row.relname === target.table && row.relrowsecurity && row.relforcerowsecurity));
+        assert.ok(during.policies.some(row => row.tablename === target.table && row.policyname === target.policy && row.cmd === 'ALL' && row.qual && row.with_check));
+      }
+      assert.deepEqual(during.ledger, before.ledger);
+      await rehearsal.query(statements.at(-1)!);
       assert.deepEqual(await snapshot(), before);
-      console.log('PASS CP-04F versioned RLS rehearsal: 56 FORCE RLS tables, 61 policies, complete flag/policy/ledger rollback');
+      console.log('PASS CP-04F clean CI baseline: 45 additional FORCE RLS tables, 45 additional policies, exact inventory and complete rollback');
     } finally {
       await rehearsal.query('ROLLBACK').catch(() => undefined);
       rehearsal.release();
