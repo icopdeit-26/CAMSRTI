@@ -1,17 +1,22 @@
 import Link from 'next/link';
 import { getDb } from '@/db/client';
-import { programs, specializations, competencyLevels, cohorts } from '@/db/schema';
+import { programs, specializations, competencyLevels } from '@/db/schema';
+import { and, eq, isNotNull } from 'drizzle-orm';
 import { formatIDR } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ProgramsPage() {
   const db = getDb();
-  const [progList, specList, levelList, cohortList] = await Promise.all([
-    db.select().from(programs),
-    db.select().from(specializations),
-    db.select().from(competencyLevels),
-    db.select().from(cohorts),
+  const [progList, specList, levelList] = await Promise.all([
+    db.select({ id: programs.id, code: programs.code, name: programs.name, summary: programs.summary,
+      specializationId: programs.specializationId, competencyLevelId: programs.competencyLevelId,
+      durationWeeks: programs.durationWeeks, theoryHours: programs.theoryHours, practicalHours: programs.practicalHours,
+      assessmentHours: programs.assessmentHours, minAttendancePct: programs.minAttendancePct,
+      minCompetencyScore: programs.minCompetencyScore, tuitionFee: programs.tuitionFee })
+      .from(programs).where(and(eq(programs.status, 'published'), isNotNull(programs.approvedAt), isNotNull(programs.approvedBy))),
+    db.select({ id: specializations.id, name: specializations.name }).from(specializations),
+    db.select({ id: competencyLevels.id, name: competencyLevels.name }).from(competencyLevels),
   ]);
 
   const specById = new Map(specList.map((s) => [s.id, s]));
@@ -104,38 +109,11 @@ export default async function ProgramsPage() {
           })}
         </div>
 
+        {progList.length === 0 && <p role="status" className="text-sm text-slate-600">No approved programs are currently published. Contact RTI Institute for upcoming offerings.</p>}
         <section className="rounded-xl bg-white border border-slate-200 p-6">
-          <h2 className="text-lg font-bold text-[#111827]">Open & Active Class Cohorts</h2>
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="text-xs uppercase text-slate-500 border-b border-slate-200">
-                <tr>
-                  <th className="py-2 pr-4">Cohort Code</th>
-                  <th className="py-2 pr-4">Name</th>
-                  <th className="py-2 pr-4">Delivery</th>
-                  <th className="py-2 pr-4">Capacity</th>
-                  <th className="py-2">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {cohortList.map((c) => (
-                  <tr key={c.id} className="border-b border-slate-100">
-                    <td className="py-3 pr-4 font-mono text-xs font-semibold">{c.cohortCode}</td>
-                    <td className="py-3 pr-4">{c.name}</td>
-                    <td className="py-3 pr-4 capitalize">{c.deliveryMethod}</td>
-                    <td className="py-3 pr-4">
-                      {c.minEnrollment}–{c.maxCapacity} students
-                    </td>
-                    <td className="py-3">
-                      <span className="rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-xs font-semibold">
-                        {c.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <h2 className="text-lg font-bold text-[#111827]">Class Cohort Availability</h2>
+          <p className="mt-2 text-sm text-slate-600">Contact RTI Institute for confirmed dates and enrollment availability.</p>
+          <Link href="/register" className="mt-3 inline-block text-sm font-semibold text-[#7047EB]">Register / Consult →</Link>
         </section>
       </main>
     </div>
