@@ -5,6 +5,7 @@ import { ContentDraftStudio } from './ContentDraftStudio';
 import { LearningActivityWorkspace } from './LearningActivityWorkspace';
 import { LearningResourcesWorkspace } from './LearningResourcesWorkspace';
 import { LearningAnalyticsWorkspace } from './LearningAnalyticsWorkspace';
+import { StudentRiskAdvisory } from './StudentRiskAdvisory';
 import { FinanceDockingOperations } from '@/components/FinanceDockingOperations';
 import { ContentOperations, AssessmentOperations } from '@/components/AcademicOperations';
 import { RefundOperations } from '@/components/RefundOperations';
@@ -14,7 +15,7 @@ import { CohortProposalWorkspace } from '@/components/CohortProposalWorkspace';
 import { CampaignOperations, LearnerOperations } from '@/components/ModuleOperations';
 import { formatIDR } from '@/lib/money';
 import type { SessionPayload } from '@/lib/security/auth';
-import { AlertCircle, CheckCircle2, ShieldAlert, Cpu, RefreshCw } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ShieldAlert, RefreshCw } from 'lucide-react';
 
 interface PortalWorkspaceProps {
   portalKey: string;
@@ -47,7 +48,6 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
   const [labStudentId,setLabStudentId]=useState('');
   const [labCohortId,setLabCohortId]=useState('');
   const [labProvisionedToken, setLabProvisionedToken] = useState<string | null>(null);
-  const [aiAdvisory, setAiAdvisory] = useState<Record<string, unknown> | null>(null);
 
   const getEndpoint = useCallback((key: string) => {
     if (key === 'regional_partner') return '/api/v1/partners';
@@ -183,34 +183,12 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
                 <Row label="Active Isolated Cyber Labs" value={String(academicKpis.activeLabSessions ?? 0)} />
               </dl>
             </div>
-            <div className="bg-white rounded-xl border border-slate-200 p-6">
-              <h3 className="font-bold text-sm text-[#2B124C]">AI Academy Intelligence (Human-in-the-Loop)</h3>
-              <p className="text-xs text-slate-600 mt-1">
-                Advisory insights only — autonomous financial or graduation approvals are blocked by policy.
-              </p>
-              {session.permissions.includes('ai:advisory') && session.permissions.includes('governance:audit') && session.isHeadquarters && session.mfaVerified && <button
-                type="button"
-                onClick={() =>
-                  void postAction(
-                    '/api/v1/governance',
-                    { action: 'ai_advisory', topic: 'student_risk', context: { attendancePct: 74, score: 70 } },
-                    (res) => setAiAdvisory(res as Record<string, unknown>)
-                  )
-                }
-                className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#7047EB] text-white text-xs font-semibold"
-              >
-                <Cpu className="h-4 w-4" /> Run sample Student Risk Advisory
-              </button>}
-              {aiAdvisory && (
-                <div className="mt-4 rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs space-y-1">
-                  <div className="font-bold text-[#2B124C]">{String(aiAdvisory.module)}</div>
-                  <div>{String(aiAdvisory.recommendation)}</div>
-                </div>
-              )}
-            </div>
+            {session.permissions.includes('ai:advisory') && session.permissions.includes('governance:audit') && session.isHeadquarters && session.mfaVerified && <StudentRiskAdvisory/>}
           </div>
         </div>
       )}
+
+      {portalKey === 'headquarters' && session.permissions.includes('executive:view') && <DataTable anchor="organization-directory" title="M02 · Authorized Organization Directory (Read Only)" columns={['code','name','orgType','province','city','status']} rows={(data.organizationDirectory as Array<Record<string,unknown>>) ?? []}/>}
 
       {/* 2. Regional Partner Portal */}
       {portalKey === 'regional_partner' && (
@@ -631,7 +609,8 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
           />
           {session.isHeadquarters && session.mfaVerified && session.permissions.includes('governance:audit') && ['super_admin','internal_auditor','quality_assurance_officer','compliance_officer','security_administrator'].includes(session.roleCode) && <DataTable anchor="quality-findings" title="M32 · Quality Findings Register (Read Only)" columns={['findingCode','category','severity','status']} rows={(data.qualityFindings as Array<Record<string,unknown>>) ?? []}/>}
           <DataTable title="Integration status summary" columns={['targetSystem','status','total']} rows={(data.integrationSummary as Array<Record<string, unknown>>) ?? []} />
-          <DataTable title="Local lab status summary" columns={['status','total']} rows={(data.labSummary as Array<Record<string, unknown>>) ?? []} />
+          {session.isHeadquarters && session.mfaVerified && session.permissions.includes('governance:audit') && ['super_admin','internal_auditor','quality_assurance_officer','compliance_officer','security_administrator'].includes(session.roleCode) && <DataTable anchor="lab-status-report" title="M33 · Local Cyber Lab Status Report (not remote infrastructure)" columns={['status','total']} rows={(data.labSummary as Array<Record<string,unknown>>) ?? []}/>}
+          {session.isHeadquarters && session.mfaVerified && session.permissions.includes('governance:audit') && session.permissions.includes('ai:advisory') && <StudentRiskAdvisory/>}
           <DataTable
             anchor="audit-events" title="Recent Audit Trail Events"
             columns={['sequenceNumber', 'action', 'entityType', 'actorRole', 'eventHash']}

@@ -1,0 +1,3 @@
+import {describe,it,expect} from 'vitest';
+import {studentRiskInput} from '@/engines/student-risk-input';
+describe('student risk input',()=>{it('accepts observed percentages including boundary values',()=>{expect(studentRiskInput.safeParse({attendancePct:0,score:100}).success).toBe(true);expect(studentRiskInput.safeParse({attendancePct:79.5,score:75}).success).toBe(true);});it('rejects absent, malformed, nonfinite, extra and out-of-range data',()=>{for(const input of [{},{attendancePct:'80',score:80},{attendancePct:101,score:80},{attendancePct:80,score:-1},{attendancePct:NaN,score:80},{attendancePct:80,score:Infinity},{attendancePct:80,score:80,studentId:'unnecessary'}])expect(studentRiskInput.safeParse(input).success).toBe(false);});});

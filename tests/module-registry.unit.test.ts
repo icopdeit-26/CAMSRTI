@@ -9,7 +9,7 @@ it('consolidated shell exposes only mounted navigation anchors',()=>{
  if(!match?.[1])throw new Error('Live anchor declaration missing');
  const anchors=JSON.parse(match[1]) as string[];
  const registry=new Set(MODULE_REGISTRY.flatMap(m=>m.submenus.map(s=>s.anchor).filter(Boolean)));
- const components=['PortalWorkspace','ModuleOperations','TrainerTransactions','RefundOperations','LearningActivityWorkspace','LearningResourcesWorkspace','LearningAnalyticsWorkspace','CohortProposalWorkspace'].map(n=>readFileSync('src/components/'+n+'.tsx','utf8')).join('\n');
+ const components=['PortalWorkspace','ModuleOperations','TrainerTransactions','RefundOperations','LearningActivityWorkspace','LearningResourcesWorkspace','LearningAnalyticsWorkspace','CohortProposalWorkspace','StudentRiskAdvisory'].map(n=>readFileSync('src/components/'+n+'.tsx','utf8')).join('\n');
  expect(new Set(anchors).size).toBe(anchors.length);
  for(const anchor of anchors){expect(registry.has(anchor)).toBe(true);expect(components.includes('id="'+anchor+'"')||components.includes('anchor="'+anchor+'"')).toBe(true);}
 });
@@ -63,4 +63,20 @@ it('restricts sales reporting, trainer certification and personal alumni profile
  expect(ids('career_alumni',alumni)).toContain('M31-02');
  expect(ids('career_alumni',{...alumni,roleCode:'employer'})).not.toContain('M31-02');
  expect(ids('career_alumni',{...alumni,permissions:[]})).not.toContain('M31-02');
+});
+
+it('gates the remaining organization, discussion, lab report and advisory navigation',()=>{
+ const ids=(key:string,s:SessionPayload)=>modulesForPortal(ENTERPRISE_PORTALS.find(p=>p.key===key)!,s).flatMap(m=>m.submenus.map(x=>x.id));
+ const hq={roleCode:'academy_director',permissions:['executive:view','governance:audit','ai:advisory'],isPrivileged:true,isHeadquarters:true,mfaVerified:true} as SessionPayload;
+ const student={roleCode:'student',permissions:['learning:view'],isPrivileged:false} as SessionPayload;
+ const audit={roleCode:'internal_auditor',permissions:['governance:audit'],isPrivileged:false,isHeadquarters:true,mfaVerified:true} as SessionPayload;
+ expect(ids('headquarters',hq)).toEqual(expect.arrayContaining(['M02-01','M34-09']));
+ expect(ids('headquarters',{...hq,permissions:['executive:view','governance:audit']})).not.toContain('M34-09');
+ expect(ids('headquarters',{...hq,mfaVerified:false})).not.toContain('M34-09');
+ expect(ids('headquarters',{...hq,isHeadquarters:false})).not.toContain('M34-09');
+ expect(ids('student_learning',student)).toContain('M20-02');
+ expect(ids('student_learning',{...student,permissions:[]})).not.toContain('M20-02');
+ expect(ids('governance_admin',audit)).toContain('M33-11');
+ expect(ids('governance_admin',{...audit,mfaVerified:false})).not.toContain('M33-11');
+ expect(ids('governance_admin',{...audit,roleCode:'system_operator'})).not.toContain('M33-11');
 });
