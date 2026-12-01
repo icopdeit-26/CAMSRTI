@@ -13,6 +13,7 @@ import {
   journalLines,
   integrationOutbox,
   chartOfAccounts,
+  accountingPeriods,
   partners,
   cohorts,
 } from '@/db/schema';
@@ -58,7 +59,8 @@ export async function GET(request: Request) {
     ]);
     const lines=jrnList.length?await db.select().from(journalLines).where(inArray(journalLines.journalEntryId,jrnList.map(j=>j.id))):[];
     const classBudgets=await db.select({id:cohorts.id,cohortCode:cohorts.cohortCode,name:cohorts.name,status:cohorts.status,approvedBudgetAmount:cohorts.approvedBudgetAmount}).from(cohorts).where(and(eq(cohorts.tenantId,tenantId),isNotNull(cohorts.approvedBy)));
-    return {invoices:invList,payments:payList,refunds:refList,settlements:setList,journals:jrnList,journalLines:lines,outbox:outboxList,classBudgets};
+    const periods=await db.select({id:accountingPeriods.id,tenantId:accountingPeriods.tenantId,periodCode:accountingPeriods.periodCode,startDate:accountingPeriods.startDate,endDate:accountingPeriods.endDate,isLocked:accountingPeriods.isLocked}).from(accountingPeriods).where(eq(accountingPeriods.tenantId,tenantId));
+    return {invoices:invList,payments:payList,refunds:refList,settlements:setList,journals:jrnList,journalLines:lines,outbox:outboxList,classBudgets,periods};
     };
     const db=getDb();
     const batches=await readAuthorizedTenantScopes(db,session,'finance',readFinance);
@@ -69,7 +71,7 @@ export async function GET(request: Request) {
       refunds:batches.flatMap(b=>b.refunds),settlements:batches.flatMap(b=>b.settlements),
       journals:batches.flatMap(b=>b.journals).sort((a,b)=>b.createdAt.getTime()-a.createdAt.getTime()),
       journalLines:batches.flatMap(b=>b.journalLines),outbox:batches.flatMap(b=>b.outbox),chartOfAccounts:coaList,
-      classBudgets:batches.flatMap(b=>b.classBudgets),
+      classBudgets:batches.flatMap(b=>b.classBudgets),accountingPeriods:batches.flatMap(b=>b.periods),
     },200,corrId);
   } catch (err) {
     return apiError(err, corrId);

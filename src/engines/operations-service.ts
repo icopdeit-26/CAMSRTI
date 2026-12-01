@@ -1,4 +1,5 @@
 import { withAtomicDatabaseMutation } from '@/db/atomic';
+import { assertPostingPeriod } from './accounting-period-policy';
 import crypto from 'crypto';
 import { eq, and, ne } from 'drizzle-orm';
 import type { AppDatabase } from '@/db/client';
@@ -193,7 +194,7 @@ export async function postBalancedJournalEntry(
   }
 ) {
   return withAtomicDatabaseMutation(db, async db => {
-  const [period] = await db
+  const periods = await db
     .select()
     .from(accountingPeriods)
     .where(
@@ -202,13 +203,7 @@ export async function postBalancedJournalEntry(
         eq(accountingPeriods.periodCode, params.periodCode)
       )
     );
-  if (period?.isLocked) {
-    throw new DomainValidationError(
-      `Accounting period ${params.periodCode} is locked. Posting prohibited.`,
-      'ACCOUNTING_PERIOD_LOCKED',
-      423
-    );
-  }
+  assertPostingPeriod(params.periodCode,periods,process.env.NODE_ENV==='production');
 
   const { totalDebit, totalCredit } = validateBalancedJournal(params.lines);
   for (const line of params.lines) {
