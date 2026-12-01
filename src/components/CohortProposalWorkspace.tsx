@@ -9,7 +9,7 @@ export function CohortProposalWorkspace({programs,cohorts,tenantId,canCreate,can
   catch(e){setError(e instanceof Error?e.message:'Action failed');}finally{setBusy(false);}
  }
  const input='block w-full rounded border border-slate-300 p-2';
- return <section className="rounded-xl border bg-white p-6 space-y-4"><h3 className="font-bold text-slate-900">Cohort proposal & budget review</h3>
+ return <section id="cohort-proposal" className="rounded-xl border bg-white p-6 space-y-4 scroll-mt-4"><h3 className="font-bold text-slate-900">Cohort proposal & budget review</h3>
  {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
  {canCreate&&<form className="grid gap-3 md:grid-cols-2" onSubmit={e=>{e.preventDefault();const d=new FormData(e.currentTarget);
   void send('POST',{cohortCode:d.get('code'),name:d.get('name'),programId:d.get('program'),startDate:new Date(String(d.get('start'))).toISOString(),endDate:new Date(String(d.get('end'))).toISOString(),minEnrollment:Number(d.get('min')),maxCapacity:Number(d.get('max')),deliveryMethod:d.get('mode'),approvedBudgetAmount:Number(d.get('budget'))});}}>

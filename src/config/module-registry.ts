@@ -549,7 +549,9 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M12-05",
-        "label": "Class Opening Proposal"
+        "label": "Class Opening Proposal",
+        "anchor": "cohort-proposal",
+        "permission": "academic:view"
       },
       {
         "id": "M12-06",
@@ -593,7 +595,9 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M13-03",
-        "label": "Attendance Management"
+        "label": "Attendance Summary (Read Only)",
+        "anchor": "attendance-summary",
+        "permission": "academic:view"
       },
       {
         "id": "M13-04",
