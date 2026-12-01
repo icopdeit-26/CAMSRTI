@@ -32,7 +32,11 @@ describe('M06 campaign attribution',()=>{
      const created=await withTenantTransaction(c.db,admin.tenantId,tx=>registerLeadWithDedup(tx,{...args,campaignId:active!.id}));
      expect(created?.campaignId).toBe(active!.id);
      await c.db.update(leads).set({stage:'converted'}).where(eq(leads.id,created!.id));
-     await c.db.insert(leads).values({tenantId:other!.id,leadCode:'SYNTH-FOREIGN',fullName:'Foreign fixture',email:'foreign@example.invalid',phone:'1234567',campaignId:active!.id,stage:'converted'});
+     const foreignLead={tenantId:other!.id,leadCode:'SYNTH-FOREIGN',fullName:'Foreign fixture',email:'foreign@example.invalid',phone:'1234567',campaignId:active!.id,stage:'converted'};
+     // Database boundary must reject the invalid reference, even outside the service layer.
+     await expect(c.db.insert(leads).values(foreignLead)).rejects.toMatchObject({cause:{code:'23503',constraint:'cams_lead_campaign_tenant_fk'}});
+     // A valid foreign-tenant lead must still be excluded from the metric aggregation.
+     await c.db.insert(leads).values({...foreignLead,campaignId:foreign!.id});
      const metrics=await readCampaignMetrics(c.db,admin.tenantId,[active!.id,foreign!.id]);
      expect(metrics.size).toBe(1);expect(metrics.get(active!.id)).toEqual({leadCount:1,convertedCount:1,conversionRatePct:'100.00',costPerLead:'100.00',costPerConversion:'100.00'});
    }finally{await c.close();}
