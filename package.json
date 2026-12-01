@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run && npm run test:production-preflight",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "db:generate": "node -e \"console.error('Migration metadata reconstruction requires review; use governed SQL migrations.');process.exit(1)\"",
@@ -21,7 +21,9 @@
     "test:postgres-certification": "tsx ops/postgres-certification.ts",
     "db:mfa-change": "tsx src/db/mfa-change.ts",
     "db:manifest:verify": "node scripts/verify-migration-manifest.mjs",
-    "db:staging:activate": "node scripts/staging-activate.mjs"
+    "db:staging:activate": "node scripts/staging-activate.mjs",
+    "test:production-preflight": "node --test scripts/production-activation-preflight.node-test.mjs",
+    "production:preflight": "node scripts/production-activation-preflight.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.0",
