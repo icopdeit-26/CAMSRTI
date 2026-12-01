@@ -1,9 +1,9 @@
 import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
-import { and, eq, isNotNull } from 'drizzle-orm';
+import { and, eq, isNotNull, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import {readAuthorizedTenantScopes,setTenantContext} from '@/db/tenant-context';
-import { programs, specializations, competencyLevels, cohorts, classSessions } from '@/db/schema';
+import { programs, specializations, competencyLevels, cohorts, classSessions, classAttendance } from '@/db/schema';
 import {
   apiError,
   apiSuccess,
@@ -42,7 +42,8 @@ export async function GET(request: Request) {
     ]);
     const batches=session&&canViewAcademic?await readAuthorizedTenantScopes(db,session,'academic',async(tx,tenantId)=>({
       cohorts:await tx.select().from(cohorts).where(eq(cohorts.tenantId,tenantId)),
-      sessions:await tx.select().from(classSessions).where(eq(classSessions.tenantId,tenantId))
+      sessions:await tx.select().from(classSessions).where(eq(classSessions.tenantId,tenantId)),
+      attendance:await tx.select({sessionId:classSessions.id,sessionNumber:classSessions.sessionNumber,title:classSessions.title,status:classAttendance.status,count:sql<number>`count(*)::int`}).from(classAttendance).innerJoin(classSessions,and(eq(classAttendance.sessionId,classSessions.id),eq(classAttendance.tenantId,classSessions.tenantId))).where(eq(classAttendance.tenantId,tenantId)).groupBy(classSessions.id,classSessions.sessionNumber,classSessions.title,classAttendance.status)
     })):[];
     const owners=session&&canViewAcademic?await readAuthorizedTenantScopes(db,session,'academic',async(tx,tenantId)=>tenantId===session.tenantId?await readBusinessProposalOwners(tx,session,'cohort'):new Map()):[];
     const own=new Map(owners.flatMap(m=>[...m.entries()]));
@@ -54,6 +55,7 @@ export async function GET(request: Request) {
         competencyLevels: levelList,
         cohorts: cohortList,
         sessions: sessionList,
+        attendance: batches.flatMap(b=>b.attendance),
       },
       200,
       corrId

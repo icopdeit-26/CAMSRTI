@@ -9,7 +9,7 @@ it('consolidated shell exposes only mounted navigation anchors',()=>{
  if(!match?.[1])throw new Error('Live anchor declaration missing');
  const anchors=JSON.parse(match[1]) as string[];
  const registry=new Set(MODULE_REGISTRY.flatMap(m=>m.submenus.map(s=>s.anchor).filter(Boolean)));
- const components=['PortalWorkspace','ModuleOperations','TrainerTransactions','RefundOperations','LearningActivityWorkspace','LearningResourcesWorkspace','LearningAnalyticsWorkspace'].map(n=>readFileSync('src/components/'+n+'.tsx','utf8')).join('\n');
+ const components=['PortalWorkspace','ModuleOperations','TrainerTransactions','RefundOperations','LearningActivityWorkspace','LearningResourcesWorkspace','LearningAnalyticsWorkspace','CohortProposalWorkspace'].map(n=>readFileSync('src/components/'+n+'.tsx','utf8')).join('\n');
  expect(new Set(anchors).size).toBe(anchors.length);
  for(const anchor of anchors){expect(registry.has(anchor)).toBe(true);expect(components.includes('id="'+anchor+'"')||components.includes('anchor="'+anchor+'"')).toBe(true);}
 });
@@ -23,4 +23,14 @@ it('exposes existing student learning workspaces only to authorized portal sessi
  expect(ids({...session,permissions:[]})).toEqual([]);
  expect(ids({...session,roleCode:'sales_executive'})).toEqual([]);
  expect(ids({...session,roleCode:'super_admin',isPrivileged:true,mfaVerified:false})).toEqual([]);
+});
+
+it('restricts academic attendance and cohort navigation to authorized academic portal sessions',()=>{
+ const portal=ENTERPRISE_PORTALS.find(p=>p.key==='academic_management')!;
+ const session={roleCode:'class_coordinator',permissions:['academic:view'],isPrivileged:false} as SessionPayload;
+ const ids=(s:SessionPayload)=>modulesForPortal(portal,s).flatMap(m=>m.submenus.map(x=>x.id));
+ expect(ids(session)).toEqual(expect.arrayContaining(['M12-05','M13-03']));
+ expect(ids({...session,permissions:[]})).toEqual([]);
+ expect(ids({...session,roleCode:'student'})).toEqual([]);
+ expect(ids({...session,isPrivileged:true,mfaVerified:false})).toEqual([]);
 });
