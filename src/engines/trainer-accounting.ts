@@ -1,4 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm';
+import { withAtomicDatabaseMutation } from '@/db/atomic';
+import { assertTrainerPaymentAmount } from './trainer-payment-policy';
 import type { AppDatabase } from '@/db/client';
 import { accountingPeriods, chartOfAccounts, journalEntries, trainerFeeCalculations, trainerPayments, trainers } from '@/db/schema';
 import { D,roundMoney } from '@/lib/money';
@@ -19,6 +21,7 @@ async function requirePostingConfig(db:AppDatabase,tenantId:string,lines:Journal
   return periodCode;
 }
 export async function postTrainerPayable(db:AppDatabase,p:{feeId:string;tenantId:string;actorId:string;role:string}) {
+  return withAtomicDatabaseMutation(db,async db=>{
   const [fee]=await db.select().from(trainerFeeCalculations).where(and(eq(trainerFeeCalculations.id,p.feeId),eq(trainerFeeCalculations.tenantId,p.tenantId)));
   if(!fee||fee.status!=='approved'||!fee.approvedBy||!fee.submittedBy)throw new DomainValidationError('Approved fee required.','APPROVED_FEE_REQUIRED',409);
   assertNoSelfApproval(p.actorId,fee.submittedBy,'trainer payable');
@@ -36,8 +39,11 @@ export async function postTrainerPayable(db:AppDatabase,p:{feeId:string;tenantId
   await db.update(trainerFeeCalculations).set({status:'payable_posted',updatedAt:new Date()}).where(eq(trainerFeeCalculations.id,fee.id));
   await recordAuditEvent(db,{tenantId:p.tenantId,actorUserId:p.actorId,actorRole:p.role,action:'trainer.payable.posted',entityType:'trainer_fee_calculation',entityId:fee.id,payload:{journalId:journal.id}});
   return journal;
+  });
 }
 export async function recordTrainerPaymentWithJournal(db:AppDatabase,p:Parameters<typeof recordTrainerPayment>[1]) {
+  assertTrainerPaymentAmount(p.amountPaid);
+  return withAtomicDatabaseMutation(db,async db=>{
   const [fee]=await db.select().from(trainerFeeCalculations).where(eq(trainerFeeCalculations.id,p.feeCalculationId));
   if(!fee)throw new DomainValidationError('Fee not found.','FEE_NOT_FOUND',404);
   const [payable]=await db.select().from(journalEntries).where(and(eq(journalEntries.tenantId,fee.tenantId),eq(journalEntries.sourceType,'trainer_payable'),eq(journalEntries.sourceId,fee.id),eq(journalEntries.status,'posted')));
@@ -45,11 +51,11 @@ export async function recordTrainerPaymentWithJournal(db:AppDatabase,p:Parameter
   const [existing]=await db.select().from(trainerPayments).where(eq(trainerPayments.idempotencyKey,p.idempotencyKey));
   if(existing){const same=await recordTrainerPayment(db,p);const [posted]=await db.select().from(journalEntries).where(and(eq(journalEntries.tenantId,fee.tenantId),eq(journalEntries.sourceType,'trainer_payment'),eq(journalEntries.sourceId,existing.id),eq(journalEntries.status,'posted')));if(!posted)throw new DomainValidationError('Legacy payment has no journal; reconcile before retry.','PAYMENT_RECONCILIATION_REQUIRED',409);return same;}
   const amount=roundMoney(p.amountPaid);
-  if(!D(amount).gt(0)||!D(amount).eq(D(p.amountPaid)))throw new DomainValidationError('Payment must be positive with at most two decimal places.','INVALID_PAYMENT_AMOUNT');
   const lines:JournalLineInput[]=[{accountCode:'2101-TRAINER-PAYABLE',debitAmount:amount,creditAmount:'0.00'},{accountCode:'1101-CASH-BANK',debitAmount:'0.00',creditAmount:amount}];
   const periodCode=await requirePostingConfig(db,fee.tenantId,lines);
   const payment=await recordTrainerPayment(db,p);
   if(!payment)throw new Error('Payment not persisted');
   await postBalancedJournalEntry(db,{tenantId:fee.tenantId,periodCode,sourceType:'trainer_payment',sourceId:payment.id,description:'Confirmed trainer payment '+payment.paymentReference,createdBy:p.actorUserId,approvedBy:fee.approvedBy??p.actorUserId,lines});
   return payment;
+  });
 }
