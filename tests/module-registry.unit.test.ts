@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';import {MODULE_REGISTRY,modulesForPortal} from '@/config/module-registry';import {ENTERPRISE_PORTALS} from '@/config/portals';import type {SessionPayload} from '@/lib/security/auth';
-describe('V4 module registry',()=>{it('has unique stable IDs for all 35 modules and 444 submenus',()=>{expect(MODULE_REGISTRY).toHaveLength(35);const ids=MODULE_REGISTRY.flatMap(m=>m.submenus.map(s=>s.id));expect(ids).toHaveLength(444);expect(new Set(ids).size).toBe(ids.length);});it('does not expose unmapped or unauthorized links',()=>{const p=ENTERPRISE_PORTALS.find(p=>p.key==='sales_marketing')!;const s={roleCode:'sales_executive',permissions:['crm:view'],isPrivileged:false} as SessionPayload;expect(modulesForPortal(p,s).flatMap(m=>m.submenus.map(x=>x.id))).toEqual(['M05-06','M06-01']);expect(modulesForPortal(p,{...s,permissions:[]})).toEqual([]);expect(modulesForPortal(p,{...s,roleCode:'student'})).toEqual([]);expect(modulesForPortal(p,s,'unmatched')).toEqual([]);});});
+describe('V4 module registry',()=>{it('has unique stable IDs for all 35 modules and 444 submenus',()=>{expect(MODULE_REGISTRY).toHaveLength(35);const ids=MODULE_REGISTRY.flatMap(m=>m.submenus.map(s=>s.id));expect(ids).toHaveLength(444);expect(new Set(ids).size).toBe(ids.length);});it('does not expose unmapped or unauthorized links',()=>{const p=ENTERPRISE_PORTALS.find(p=>p.key==='sales_marketing')!;const s={roleCode:'sales_executive',permissions:['crm:view'],isPrivileged:false} as SessionPayload;expect(modulesForPortal(p,s).flatMap(m=>m.submenus.map(x=>x.id))).toEqual(['M05-06','M06-01','M07-01']);expect(modulesForPortal(p,{...s,permissions:[]})).toEqual([]);expect(modulesForPortal(p,{...s,roleCode:'student'})).toEqual([]);expect(modulesForPortal(p,s,'unmatched')).toEqual([]);});});
 
 import { readFileSync } from 'node:fs';
 it('consolidated shell exposes only mounted navigation anchors',()=>{
@@ -49,4 +49,18 @@ it('exposes student master, approved budgets and quality findings only within au
  expect(ids('governance_admin',{...audit,mfaVerified:false})).not.toContain('M32-01');
  expect(ids('governance_admin',{...audit,roleCode:'system_operator'})).not.toContain('M32-01');
  expect(ids('governance_admin',{...audit,permissions:[]})).not.toContain('M32-01');
+});
+
+it('restricts sales reporting, trainer certification and personal alumni profile navigation',()=>{
+ const ids=(key:string,s:SessionPayload)=>modulesForPortal(ENTERPRISE_PORTALS.find(p=>p.key===key)!,s).flatMap(m=>m.submenus.map(x=>x.id));
+ const sales={roleCode:'sales_executive',permissions:['crm:view'],isPrivileged:false} as SessionPayload;
+ const trainer={roleCode:'trainer',permissions:['trainer:view'],isPrivileged:false} as SessionPayload;
+ const alumni={roleCode:'alumni',permissions:['career:view'],isPrivileged:false} as SessionPayload;
+ expect(ids('sales_marketing',sales)).toContain('M07-01');
+ expect(ids('sales_marketing',{...sales,permissions:[]})).not.toContain('M07-01');
+ expect(ids('trainer_faculty',trainer)).toContain('M18-10');
+ expect(ids('trainer_faculty',{...trainer,permissions:[]})).not.toContain('M18-10');
+ expect(ids('career_alumni',alumni)).toContain('M31-02');
+ expect(ids('career_alumni',{...alumni,roleCode:'employer'})).not.toContain('M31-02');
+ expect(ids('career_alumni',{...alumni,permissions:[]})).not.toContain('M31-02');
 });

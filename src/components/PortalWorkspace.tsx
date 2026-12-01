@@ -312,6 +312,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             columns={['leadCode', 'fullName', 'email', 'interestedProgramCode', 'score', 'stage']}
             rows={(data.leads as Array<Record<string, unknown>>) ?? []}
           />
+          {session.permissions.includes('crm:view') && <DataTable anchor="sales-pipeline-summary" title="M07 · Sales Pipeline Summary (lead counts; not booked revenue or commission)" columns={['stage','count']} rows={(data.pipelineSummary as Array<Record<string,unknown>>) ?? []}/>}
           <CampaignOperations canCreate={session.permissions.includes('crm:create')} canReview={session.isHeadquarters&&session.mfaVerified&&session.roleCode==='academy_director'&&session.canApproveFinance&&session.permissions.includes('finance:approve')} />
         </div>
       )}
@@ -592,11 +593,13 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
         </div>
       )}
 
+      {portalKey === 'career_alumni' && ['student','alumni'].includes(session.roleCode) && session.permissions.includes('career:view') && <DataTable anchor="alumni-profile" title="M31 · My Alumni Profile (Read Only)" columns={['graduationYear','currentEmployer','currentRole','employmentStatus','openToMentoring']} rows={(data.alumni as Array<Record<string,unknown>>) ?? []}/>}
       {portalKey === 'regional_partner' && session.permissions.includes('partner:view') && <DataTable anchor="partner-contracts" title="Partner Contracts" columns={["contractNumber","effectiveDate","expiryDate","revenueShareScheme","revenueShareRate","status"]} rows={(data.contracts as Array<Record<string,unknown>>) ?? []}/>}
       {portalKey === 'regional_partner' && session.permissions.includes('partner:view') && <DataTable anchor="regional-offices" title="Regional Office Profiles" columns={["officeCode","name","province","city","classroomCapacity","status"]} rows={(data.offices as Array<Record<string,unknown>>) ?? []}/>}
       {portalKey === 'academic_management' && session.permissions.includes('academic:view') && <DataTable anchor="specializations" title="Specializations" columns={["code","name","description"]} rows={(data.specializations as Array<Record<string,unknown>>) ?? []}/>}
       {portalKey === 'academic_management' && session.permissions.includes('academic:view') && <DataTable anchor="competency-levels" title="Competency Levels" columns={["code","name"]} rows={(data.competencyLevels as Array<Record<string,unknown>>) ?? []}/>}
       {(portalKey === 'trainer_manager' || portalKey === 'trainer_faculty') && session.permissions.includes('trainer:view') && <DataTable anchor="trainer-assignments" title="Teaching Assignments" columns={["assignmentCode","role","startAt","endAt","plannedHours","status"]} rows={(data.assignments as Array<Record<string,unknown>>) ?? []}/>}
+      {(portalKey === 'trainer_manager' || portalKey === 'trainer_faculty') && session.permissions.includes('trainer:view') && <DataTable anchor="trainer-certifications" title="M18 · Trainer Certification Monitoring (Read Only)" columns={['trainerName','certificationName','issuingBody','issuedDate','expiryDate','verificationStatus']} rows={((data.certifications as Array<Record<string,unknown>>) ?? []).map(cert=>({...cert,trainerName:((data.trainers as Array<Record<string,unknown>>) ?? []).find(t=>t.id===cert.trainerId)?.fullName??'Unavailable'}))}/>}
       {(portalKey === 'trainer_manager' || portalKey === 'trainer_faculty') && session.permissions.includes('trainer_fee:view') && <DataTable anchor="trainer-rate-cards" title="Trainer Rate Cards" columns={["rateCardCode","status"]} rows={(data.rateCards as Array<Record<string,unknown>>) ?? []}/>}
       {portalKey === 'finance_settlement' && session.permissions.includes('finance:view') && <DataTable anchor="tuition-payment-records" title="Recorded Tuition Payments" columns={["paymentNumber","amount","paymentChannel","paidAt","status"]} rows={(data.payments as Array<Record<string,unknown>>) ?? []}/>}
       {portalKey === 'finance_settlement' && session.permissions.includes('finance:view') && <DataTable anchor="chart-of-accounts" title="Chart of Accounts" columns={["accountCode","accountName","accountType","isActive"]} rows={(data.chartOfAccounts as Array<Record<string,unknown>>) ?? []}/>}

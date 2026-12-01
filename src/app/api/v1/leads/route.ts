@@ -18,6 +18,7 @@ import {
   assertPermission,
 } from '@/lib/security/rbac';
 import { registerLeadWithDedup } from '@/engines/enterprise-workflows';
+import { summarizePipelineStages } from '@/engines/sales-pipeline-summary';
 
 export async function GET(request: Request) {
   const corrId = getCorrelationId(request);
@@ -32,7 +33,8 @@ export async function GET(request: Request) {
       leads:await tx.select().from(leads).where(eq(leads.tenantId,tenantId)),
       campaigns:await tx.select().from(campaigns).where(eq(campaigns.tenantId,tenantId))
     }));
-    return apiSuccess({leads:batches.flatMap(b=>b.leads).sort((a,b)=>b.createdAt.getTime()-a.createdAt.getTime()),campaigns:batches.flatMap(b=>b.campaigns)},200,corrId);
+    const scopedLeads=batches.flatMap(b=>b.leads).sort((a,b)=>b.createdAt.getTime()-a.createdAt.getTime());
+    return apiSuccess({leads:scopedLeads,campaigns:batches.flatMap(b=>b.campaigns),pipelineSummary:summarizePipelineStages(scopedLeads)},200,corrId);
   } catch (err) {
     return apiError(err, corrId);
   }
