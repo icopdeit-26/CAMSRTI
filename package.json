@@ -62,6 +62,7 @@
     "flatted": "3.5.0",
     "@esbuild-kit/core-utils": {
       "esbuild": "0.28.2"
-    }
+    },
+    "cross-spawn": "7.1.0"
   }
 }
