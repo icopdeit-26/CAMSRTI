@@ -20,6 +20,7 @@
     "db:bootstrap": "tsx src/db/bootstrap.ts",
     "db:accounting-master": "tsx src/db/accounting-master-operator.ts",
     "db:initial-finance-users": "tsx src/db/initial-finance-users-operator.ts",
+    "db:academic-master": "tsx src/db/academic-master-operator.ts",
     "test:postgres-certification": "tsx ops/postgres-certification.ts",
     "db:mfa-change": "tsx src/db/mfa-change.ts",
     "db:manifest:verify": "node scripts/verify-migration-manifest.mjs",
