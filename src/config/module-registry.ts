@@ -1599,7 +1599,7 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M28-09",
-        "label": "Revenue Recognition Status Register (Read Only)",
+        "label": "Revenue Recognition Review & Status",
         "anchor": "revenue-recognition-register",
         "permission": "finance:view"
       },
