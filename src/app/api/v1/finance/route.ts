@@ -1,5 +1,6 @@
 import { requestRefund, approveRefund, confirmRefundDisbursement, rejectRefund } from '@/engines/refund-request-service';
 import { withAtomicMutation } from '@/db/atomic';
+import { requestRevenueReview, reviewRevenueProposal } from '@/engines/revenue-review-service';
 import { z } from 'zod';
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { getDb, type AppDatabase } from '@/db/client';
@@ -14,6 +15,7 @@ import {
   integrationOutbox,
   chartOfAccounts,
   accountingPeriods,
+  approvalWorkflows,
   partners,
   cohorts,
 } from '@/db/schema';
@@ -60,7 +62,8 @@ export async function GET(request: Request) {
     const lines=jrnList.length?await db.select().from(journalLines).where(inArray(journalLines.journalEntryId,jrnList.map(j=>j.id))):[];
     const classBudgets=await db.select({id:cohorts.id,cohortCode:cohorts.cohortCode,name:cohorts.name,status:cohorts.status,approvedBudgetAmount:cohorts.approvedBudgetAmount}).from(cohorts).where(and(eq(cohorts.tenantId,tenantId),isNotNull(cohorts.approvedBy)));
     const periods=await db.select({id:accountingPeriods.id,tenantId:accountingPeriods.tenantId,periodCode:accountingPeriods.periodCode,startDate:accountingPeriods.startDate,endDate:accountingPeriods.endDate,isLocked:accountingPeriods.isLocked}).from(accountingPeriods).where(eq(accountingPeriods.tenantId,tenantId));
-    return {invoices:invList,payments:payList,refunds:refList,settlements:setList,journals:jrnList,journalLines:lines,outbox:outboxList,classBudgets,periods};
+    const revenueReviews=await db.select().from(approvalWorkflows).where(and(eq(approvalWorkflows.tenantId,tenantId),eq(approvalWorkflows.workflowKey,'tuition_revenue_review')));
+    return {invoices:invList,payments:payList,refunds:refList,settlements:setList,journals:jrnList,journalLines:lines,outbox:outboxList,classBudgets,periods,revenueReviews};
     };
     const db=getDb();
     const batches=await readAuthorizedTenantScopes(db,session,'finance',readFinance);
@@ -71,7 +74,7 @@ export async function GET(request: Request) {
       refunds:batches.flatMap(b=>b.refunds),settlements:batches.flatMap(b=>b.settlements),
       journals:batches.flatMap(b=>b.journals).sort((a,b)=>b.createdAt.getTime()-a.createdAt.getTime()),
       journalLines:batches.flatMap(b=>b.journalLines),outbox:batches.flatMap(b=>b.outbox),chartOfAccounts:coaList,
-      classBudgets:batches.flatMap(b=>b.classBudgets),accountingPeriods:batches.flatMap(b=>b.periods),
+      classBudgets:batches.flatMap(b=>b.classBudgets),accountingPeriods:batches.flatMap(b=>b.periods),revenueReviews:batches.flatMap(b=>b.revenueReviews),
     },200,corrId);
   } catch (err) {
     return apiError(err, corrId);
@@ -79,6 +82,8 @@ export async function GET(request: Request) {
 }
 
 const financeActionSchema = z.discriminatedUnion('action', [
+  z.object({action:z.literal('request_revenue_review'),invoiceId:z.string().uuid(),policyReference:z.string().trim().min(8).max(120),evidenceReference:z.string().trim().min(8).max(120)}).strict(),
+  z.object({action:z.literal('review_revenue_proposal'),reviewId:z.string().uuid(),decision:z.enum(['reviewed','rejected']),notes:z.string().trim().min(8).max(500)}).strict(),
   z.object({
     action: z.literal('simulate_pricing'),
     expectedStudents: z.number().int().positive(),
@@ -179,6 +184,19 @@ export async function POST(request: Request) {
         return apiSuccess(result, 201, corrId);
       }
 
+      case 'request_revenue_review': {
+        assertPermission(session,'finance:post');assertPermission(session,'finance:view');
+        if(!session.mfaVerified||session.roleCode!=='national_finance_staff')throw new DomainValidationError('MFA-verified finance maker required.','REVENUE_MAKER_REQUIRED',403);
+        return apiSuccess(await requestRevenueReview(db,{...data,tenantId:session.tenantId,actorId:session.sub,role:session.roleCode}),201,corrId);
+      }
+      case 'review_revenue_proposal': {
+        assertPermission(session,'finance:approve');assertPermission(session,'finance:view');
+        if(!session.mfaVerified||session.roleCode!=='national_finance_manager')throw new DomainValidationError('MFA-verified finance checker required.','REVENUE_CHECKER_REQUIRED',403);
+        const [review]=await db.select().from(approvalWorkflows).where(and(eq(approvalWorkflows.id,data.reviewId),eq(approvalWorkflows.tenantId,session.tenantId),eq(approvalWorkflows.workflowKey,'tuition_revenue_review')));
+        if(!review?.amount)throw new DomainValidationError('Revenue proposal not found.','REVENUE_REVIEW_NOT_FOUND',404);
+        assertFinanceApprovalAuthority(session,review.amount);
+        return apiSuccess(await reviewRevenueProposal(db,{...data,tenantId:session.tenantId,actorId:session.sub,role:session.roleCode}),200,corrId);
+      }
       case 'request_refund': {
         assertPermission(session,'finance:post');
         const created=await requestRefund(db,{...data,tenantId:session.tenantId,actorId:session.sub,role:session.roleCode});
