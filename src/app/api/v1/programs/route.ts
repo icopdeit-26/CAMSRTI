@@ -1,4 +1,5 @@
 import { withAtomicMutation } from '@/db/atomic';
+import { assertApprovedCohortProgram } from '@/engines/cohort-catalog-policy';
 import { z } from 'zod';
 import { and, eq, isNotNull, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
@@ -99,6 +100,7 @@ export async function POST(request: Request) {
       throw new DomainValidationError('Program not found.', 'PROGRAM_NOT_FOUND');
     }
 
+    await assertApprovedCohortProgram(db,program.id,program.currentVersion,parsed.data.deliveryMethod);
     const [created] = await db
       .insert(cohorts)
       .values({
