@@ -12,6 +12,7 @@ import {
   enrollments,
   assessments,
   assessmentResults,
+  assessmentSubmissions,
   competencyPassports,
   journalEntries,
   trainerFeeCalculations,
@@ -372,7 +373,8 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
       .set({ attendancePct: '95.00', finalScore: '91.00' })
       .where(eq(enrollments.id, enrollment.id));
 
-    const [assess] = await db.select().from(assessments).limit(1);
+    // A legacy passport from a different cohort must not authorize graduation.
+    const [assess] = await db.select().from(assessments).where(eq(assessments.cohortId,cohortId)).limit(1);
     await db.insert(assessmentResults).values({
       tenantId: jktTenantId,
       assessmentId: assess!.id,
@@ -391,11 +393,36 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
       verifiedBy: directorId,
     });
 
+    await expect(issueGraduationCertificate(db,{enrollmentId:enrollment.id,actorUserId:directorId,actorRole:'academy_director'})).rejects.toMatchObject({code:'COMPETENCY_PASSPORT_MISSING'});
+    const [stillActive]=await db.select().from(enrollments).where(eq(enrollments.id,enrollment.id));
+    expect(stillActive?.status).toBe('active');
+
+    // Disposable integration fixture representing an independently published,
+    // completed capstone with matching graded submission and result evidence.
+    const [capstone]=await db.insert(assessments).values({
+      tenantId:jktTenantId,cohortId:openCohort!.id,title:'CI same-cohort capstone',
+      assessmentType:'capstone',maxScore:'100',passingScore:'75',rubric:{prompt:'CI evidence fixture'},
+      scheduledAt:new Date('2027-03-01T09:00:00Z'),closesAt:new Date('2027-03-01T10:00:00Z'),
+      publicationStatus:'published',authoredBy:financeMgrId,publishedBy:directorId,
+    }).returning();
+    const [submission]=await db.insert(assessmentSubmissions).values({
+      tenantId:jktTenantId,assessmentId:capstone!.id,studentId:student.id,responseText:'Disposable capstone submission',status:'graded',
+    }).returning();
+    await db.insert(assessmentResults).values({
+      tenantId:jktTenantId,assessmentId:capstone!.id,studentId:student.id,score:'91.00',passed:true,
+      gradedBy:directorId,evidenceUri:'cams-submission:'+submission!.id,
+    });
+    await db.insert(competencyPassports).values({
+      tenantId:jktTenantId,studentId:student.id,competencyCode:'CAPSTONE-'+capstone!.id,
+      competencyName:'CI same-cohort capstone',verifiedByAssessmentId:capstone!.id,
+      evidenceSummary:'Disposable passing capstone evidence',verifiedBy:directorId,
+    });
     const grad = await issueGraduationCertificate(db, {
       enrollmentId: enrollment.id,
       actorUserId: directorId,
       actorRole: 'academy_director',
     });
+    expect(grad.gradRecord?.capstonePassed).toBe(true);
     expect(grad.certificate?.issuerType).toBe('rti_internal');
     await expect(issueGraduationCertificate(db,{enrollmentId:enrollment.id,actorUserId:directorId,actorRole:'academy_director'})).rejects.toMatchObject({code:'GRADUATION_ALREADY_ISSUED'});
 

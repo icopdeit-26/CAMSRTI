@@ -121,6 +121,7 @@ export async function POST(request: Request) {
     assertAuthenticated(session);
     assertMfaIfPrivileged(session);
     assertPermission(session, 'graduation:approve');
+    if(!session.permissions.includes('graduation:approve'))throw new DomainValidationError('Explicit graduation approval permission required.','GRADUATION_APPROVAL_DENIED',403);
 
     const body = await request.json();
     const parsed = issueSchema.safeParse(body);
