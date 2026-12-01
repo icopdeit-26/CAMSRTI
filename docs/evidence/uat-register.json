@@ -1,96 +1,106 @@
 {
   "baseline": "0075dcca2690ceb9f906bb84282c4621b8fd2b85",
-  "note": "Reserved IDs only; exact scenario definitions and test mappings pending. No PASS inferred.",
+  "note": "Scenario definitions are planned acceptance criteria; all statuses remain NOT RUN until exact-release execution evidence and independent sign-off. Existing automated mappings are not production acceptance.",
   "scenarios": [
     {
       "id": "UAT-001",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Technical Super Admin initial bootstrap",
+      "requirement": "FE-07",
+      "test": "Manual operator: npm run production:activate; verify administrator membership and MFA enrollment on authorized target",
+      "evidence": null,
+      "expected": "Exactly one technical administrator; finance approval disabled"
     },
     {
       "id": "UAT-002",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Initial bootstrap refuses populated catalog",
+      "requirement": "FE-07",
+      "test": "Manual isolated rehearsal: rerun production:activate after successful bootstrap",
+      "evidence": null,
+      "expected": "Fail closed before generating credentials; no duplicate user or tenant"
     },
     {
       "id": "UAT-003",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Initial administrator MFA acceptance",
+      "requirement": "FE-07",
+      "test": "Manual HTTPS login with authorized administrator and personal TOTP; verify permitted portal",
+      "evidence": null,
+      "expected": "Authenticated session with MFA; no implicit finance approval"
     },
     {
       "id": "UAT-004",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Initial finance identities separate",
+      "requirement": "FE-07",
+      "test": "Manual isolated rehearsal: npm run db:initial-finance-users with approved distinct staff and manager",
+      "evidence": null,
+      "expected": "Exactly two new identities and distinct role memberships; audited"
     },
     {
       "id": "UAT-005",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Initial finance role elevation denied",
+      "requirement": "FE-07",
+      "test": "Manual isolated rehearsal: submit super_admin in initial finance users manifest",
+      "evidence": null,
+      "expected": "Rejected; no user or membership created"
     },
     {
       "id": "UAT-006",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Duplicate finance identity denied",
+      "requirement": "FE-07",
+      "test": "Manual isolated rehearsal: reuse existing email or rerun onboarding",
+      "evidence": null,
+      "expected": "Rejected; existing users unchanged"
     },
     {
       "id": "UAT-007",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Finance MFA material cannot be shared",
+      "requirement": "FE-07",
+      "test": "Manual isolated rehearsal: submit identical finance MFA seeds or passwords",
+      "evidence": null,
+      "expected": "Rejected before inserts"
     },
     {
       "id": "UAT-008",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Initial finance maker login",
+      "requirement": "FE-07",
+      "test": "Manual HTTPS login as approved finance staff; verify finance portal and explicit permissions",
+      "evidence": null,
+      "expected": "Finance view/post available; finance approval denied"
     },
     {
       "id": "UAT-009",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Initial finance checker login",
+      "requirement": "FE-07",
+      "test": "Manual HTTPS login as approved finance manager; verify MFA and approval entitlement",
+      "evidence": null,
+      "expected": "Finance approval allowed only within persisted authority"
     },
     {
       "id": "UAT-010",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Technical administrator finance approval denied",
+      "requirement": "FE-07",
+      "test": "Manual authenticated request to finance approval action with technical administrator session",
+      "evidence": null,
+      "expected": "HTTP 403 and no financial mutation"
     },
     {
       "id": "UAT-011",
@@ -1401,64 +1411,71 @@
       "id": "UAT-156",
       "domain": "ACADEMIC",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Unapproved program excluded from public catalog",
+      "requirement": "FD-10",
+      "test": "Manual GET /api/v1/programs unauthenticated against isolated draft catalog",
+      "evidence": null,
+      "expected": "Unapproved or draft program absent from public response"
     },
     {
       "id": "UAT-157",
       "domain": "ACADEMIC",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Published program with approved curriculum available",
+      "requirement": "FD-10",
+      "test": "Manual GET /api/v1/programs with approved published master",
+      "evidence": null,
+      "expected": "Approved program returned; curriculum version matches accepted business master"
     },
     {
       "id": "UAT-158",
       "domain": "ACADEMIC",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Cohort proposal requires positive requested budget",
+      "requirement": "FD-10",
+      "test": "Manual POST /api/v1/programs with zero requested budget and otherwise valid input",
+      "evidence": null,
+      "expected": "Rejected; no cohort or workflow created"
     },
     {
       "id": "UAT-159",
       "domain": "ACADEMIC",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Cohort proposal stores zero approved budget",
+      "requirement": "FD-10",
+      "test": "Manual POST /api/v1/programs with valid published program and requested budget",
+      "evidence": null,
+      "expected": "Proposed cohort with zero approved budget; draft approval workflow retains request"
     },
     {
       "id": "UAT-160",
       "domain": "ACADEMIC",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Cohort maker cannot approve own proposal",
+      "requirement": "FD-10",
+      "test": "Manual PATCH /api/v1/programs action approve as original maker",
+      "evidence": null,
+      "expected": "Rejected; approved budget unchanged"
     },
     {
       "id": "UAT-161",
       "domain": "ACADEMIC",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Cohort approval above authority denied",
+      "requirement": "FD-10",
+      "test": "Manual PATCH /api/v1/programs action approve exceeding authorized limit",
+      "evidence": null,
+      "expected": "Rejected; proposed status unchanged"
     },
     {
       "id": "UAT-162",
       "domain": "ACADEMIC",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Independent approved cohort opens enrollment",
+      "requirement": "FD-10",
+      "test": "Manual submit, independent approve, then maker open via /api/v1/programs",
+      "evidence": null,
+      "expected": "Open status and matching approved budget evidence"
     },
     {
       "id": "UAT-163",
@@ -3555,127 +3572,141 @@
       "id": "UAT-394",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Production journal requires configured period",
+      "requirement": "FE-05",
+      "test": "Manual isolated production-profile tuition invoice with absent accounting period",
+      "evidence": null,
+      "expected": "Posting rejected; no partial invoice, journal or outbox commit"
     },
     {
       "id": "UAT-395",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Locked accounting period blocks journal",
+      "requirement": "FE-05",
+      "test": "Manual isolated journal-generating transaction during locked current period",
+      "evidence": null,
+      "expected": "Rejected; no financial ledger change"
     },
     {
       "id": "UAT-396",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Conflicting COA master cannot overwrite",
+      "requirement": "FE-05",
+      "test": "Manual operator rehearsal: db:accounting-master with conflicting existing account type",
+      "evidence": null,
+      "expected": "Entire transaction rejected; existing COA unchanged"
     },
     {
       "id": "UAT-397",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Independent finance master provisioning",
+      "requirement": "FE-05",
+      "test": "Manual operator rehearsal: db:accounting-master with approved manifest and distinct authorized MFA actors",
+      "evidence": null,
+      "expected": "Approved COA and HQ period inserted atomically with audit event"
     },
     {
       "id": "UAT-398",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Accounting master exact rerun",
+      "requirement": "FE-05",
+      "test": "Manual rerun same approved manifest on isolated target",
+      "evidence": null,
+      "expected": "No additional COA or period rows"
     },
     {
       "id": "UAT-399",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Financial period register tenant scope",
+      "requirement": "FE-05",
+      "test": "Manual authenticated GET /api/v1/finance using nonnational finance session",
+      "evidence": null,
+      "expected": "Only session tenant's accounting periods visible"
     },
     {
       "id": "UAT-400",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Deferred recognition status not cash revenue",
+      "requirement": "FE-06",
+      "test": "Manual authenticated finance register for a fully paid deferred tuition invoice",
+      "evidence": null,
+      "expected": "Invoice and collection shown separately; deferred status unchanged"
     },
     {
       "id": "UAT-401",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Trainer payment replay method mismatch",
+      "requirement": "FE-02",
+      "test": "Manual POST /api/v1/trainers/actions pay_fee with same receipt key and changed method",
+      "evidence": null,
+      "expected": "Idempotency conflict; no new payment or journal"
     },
     {
       "id": "UAT-402",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Trainer payable requires accounting period and COA",
+      "requirement": "FE-02",
+      "test": "Manual POST /api/v1/trainers/actions post_payable with missing active account",
+      "evidence": null,
+      "expected": "Rejected; fee status remains approved; no journal"
     },
     {
       "id": "UAT-403",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Trainer payment above payable rejected",
+      "requirement": "FE-02",
+      "test": "Manual POST /api/v1/trainers/actions pay_fee above remaining payable",
+      "evidence": null,
+      "expected": "Rejected; no additional payment or journal"
     },
     {
       "id": "UAT-404",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Finance dispatch requires enabled flag",
+      "requirement": "FE-04",
+      "test": "Manual isolated POST /api/v1/integrations/rticore/dispatch with integration disabled",
+      "evidence": null,
+      "expected": "Rejected before outbound request"
     },
     {
       "id": "UAT-405",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Finance dispatch wrong tenant blocked",
+      "requirement": "FE-04",
+      "test": "Manual isolated dispatch of outbox ID owned by another tenant",
+      "evidence": null,
+      "expected": "Outbox not found; no lease or remote request"
     },
     {
       "id": "UAT-406",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "RTICORE acknowledgement does not imply posted GL",
+      "requirement": "FE-04",
+      "test": "Manual isolated authorized CAMS dispatch to RTICORE receiver with draft acknowledgement",
+      "evidence": null,
+      "expected": "Acknowledged but pending_review; no reconciled assertion"
     },
     {
       "id": "UAT-407",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Matching posted RTICORE journal reconciles",
+      "requirement": "FE-04",
+      "test": "Manual isolated integration rehearsal: independent RTICORE GL posting then CAMS reconcile",
+      "evidence": null,
+      "expected": "Matching tenant, payload, receipt and GL evidence; reconciled status"
     },
     {
       "id": "UAT-408",
@@ -4473,82 +4504,91 @@
       "id": "UAT-496",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Approved checkout SHA exact match",
+      "requirement": "FE-09",
+      "test": "Manual npm run production:preflight against approved deployment and exact SHA",
+      "evidence": null,
+      "expected": "Readiness reports approved release; mismatched SHA fails"
     },
     {
       "id": "UAT-497",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Wrong database endpoint fails preflight",
+      "requirement": "FE-09",
+      "test": "Manual isolated production operator preflight with deliberately mismatched endpoint",
+      "evidence": null,
+      "expected": "Rejected before provisioning"
     },
     {
       "id": "UAT-498",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Migration checksum mismatch fails preflight",
+      "requirement": "FE-09",
+      "test": "Manual isolated rehearsal with intentionally invalid ledger checksum",
+      "evidence": null,
+      "expected": "Rejected; no production write"
     },
     {
       "id": "UAT-499",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Runtime role least privilege",
+      "requirement": "FE-09",
+      "test": "Manual production:preflight read-only runtime identity and privilege check",
+      "evidence": null,
+      "expected": "No superuser/BYPASSRLS or catalog mutation privilege"
     },
     {
       "id": "UAT-500",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Global audit reader isolation",
+      "requirement": "FE-09",
+      "test": "Manual production:preflight with approved separate audit reader",
+      "evidence": null,
+      "expected": "Reader verifies audit access without business table access or mutation privileges"
     },
     {
       "id": "UAT-501",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Business readiness refuses empty master data",
+      "requirement": "FE-08",
+      "test": "Manual authorized GET /api/v1/business-readiness with empty master data",
+      "evidence": null,
+      "expected": "businessPrerequisitesReady false; NOT_CERTIFIED"
     },
     {
       "id": "UAT-502",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Finance users missing blocks readiness",
+      "requirement": "FE-08",
+      "test": "Manual isolated authenticated readiness with administrator but missing finance maker/checker",
+      "evidence": null,
+      "expected": "financeUsersReady false; prerequisites false"
     },
     {
       "id": "UAT-503",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Missing current accounting period blocks readiness",
+      "requirement": "FE-08",
+      "test": "Manual isolated readiness with no configured open current period",
+      "evidence": null,
+      "expected": "accountingPeriodReady false; prerequisites false"
     },
     {
       "id": "UAT-504",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "All prerequisites do not certify production",
+      "requirement": "FE-09",
+      "test": "Manual isolated authenticated readiness with approved populated prerequisites",
+      "evidence": null,
+      "expected": "Prerequisites ready; productionCertification remains NOT_CERTIFIED"
     },
     {
       "id": "UAT-505",
