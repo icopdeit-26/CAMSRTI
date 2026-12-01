@@ -94,7 +94,7 @@ export async function POST(request:Request){
    const code='CAPSTONE-'+a.id;
    const [passport]=await db.select({id:competencyPassports.id}).from(competencyPassports).where(and(eq(competencyPassports.tenantId,s.tenantId),eq(competencyPassports.studentId,sub.studentId),eq(competencyPassports.competencyCode,code)));
    if(!passport){
-    const [issued]=await db.insert(competencyPassports).values({tenantId:s.tenantId,studentId:sub.studentId,competencyCode:code,competencyName:('Capstone passed: '+a.title).slice(0,200),verifiedByAssessmentId:a.id,evidenceSummary:'Passed published capstone; assessment result '+row!.id,verifiedBy:s.sub}).returning({id:competencyPassports.id});
+    const [issued]=await db.insert(competencyPassports).values({tenantId:s.tenantId,studentId:sub.studentId,competencyCode:code,competencyName:('Capstone passed: '+a.title).slice(0,200),verifiedByAssessmentId:a.id,evidenceSummary:'Passed published capstone; assessment result '+row!.id,verifiedBy:s.sub}).returning();
     await recordAuditEvent(db,{tenantId:s.tenantId,actorUserId:s.sub,actorRole:s.roleCode,action:'competency.capstone_verified',entityType:'competency_passport',entityId:issued?.id,payload:{assessmentId:a.id,resultId:row!.id}});
    }
   }
