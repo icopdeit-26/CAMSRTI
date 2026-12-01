@@ -1,6 +1,7 @@
 import { and,eq,asc } from 'drizzle-orm';
 import { z } from 'zod';
 import { withAtomicMutation } from '@/db/atomic';
+import { setTenantContext } from '@/db/tenant-context';
 import { featureFlags,integrationOutbox,journalEntries,journalLines } from '@/db/schema';
 import { DomainValidationError } from '@/lib/http/api';
 import { recordAuditEvent } from '@/lib/security/audit';
@@ -14,6 +15,7 @@ export async function executeFinanceDispatch(actor:DispatchActor,{action,outboxI
   const url=destination(process.env.RTICORE_FINANCE_API_URL);
   const scope=and(eq(integrationOutbox.id,outboxId),eq(integrationOutbox.tenantId,actor.tenantId),eq(integrationOutbox.targetSystem,'rticore_finance'));
   const context=await withAtomicMutation(async db=>{
+   await setTenantContext(db,actor.tenantId);
    const [flag]=await db.select().from(featureFlags).where(eq(featureFlags.flagKey,'FEATURE_RTICORE_FINANCE_SYNC'));
    if(!flag?.isEnabled)throw new DomainValidationError('Integration disabled.','INTEGRATION_DISABLED',503);
    const [row]=await db.select().from(integrationOutbox).where(scope);
@@ -53,6 +55,7 @@ export async function executeFinanceDispatch(actor:DispatchActor,{action,outboxI
    else{const raw=await res.json();ack=validateReceiptContinuity({receiptId:context.previousReceipt,remoteJournalId:context.previousJournal},validateReceipt(raw,expected));}
   }catch(e){failure=e instanceof DockingError?e.code:'REMOTE_UNAVAILABLE';permanent=e instanceof DockingError;}
   return await withAtomicMutation(async db=>{
+   await setTenantContext(db,actor.tenantId);
    const [row]=await db.select().from(integrationOutbox).where(and(scope,eq(integrationOutbox.leaseToken,context.leaseToken)));
    if(!row)throw new DomainValidationError('Lease expired; retry safely with same key.','LEASE_LOST',409);
    const done=new Date();
