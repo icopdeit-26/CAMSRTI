@@ -44,6 +44,9 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
+      - name: Verify supply chain before install
+        run: node scripts/verify-supply-chain.mjs
+
       - name: Install dependencies
         run: |
           mkdir -p ci-evidence
@@ -139,6 +142,8 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - name: Verify supply chain before install
+        run: node scripts/verify-supply-chain.mjs
       - run: npm ci
       - name: Isolated PostgreSQL certification
         shell: bash
@@ -177,6 +182,8 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
+      - name: Verify supply chain before production install
+        run: node scripts/verify-supply-chain.mjs
       - run: npm ci --omit=dev
       - name: Build from production dependencies only
         env:
@@ -187,6 +194,7 @@ jobs:
           CAMS_RELEASE_SHA: '0000000000000000000000000000000000000000'
           CAMS_RELEASE_SHA_STRICT: 'false'
         run: |
+          export CAMS_EXPECTED_RELEASE_SHA="$(git rev-parse HEAD)"
           npm run build
           test -f .next/standalone/server.js
           node -e 'const assert=require("node:assert/strict");const expected=require("node:child_process").execFileSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).trim();const built=require("./.next/required-server-files.json").config.env.NEXT_PUBLIC_CAMS_BUILD_SHA;assert.equal(built,expected);console.log("PASS stale SHA build; checkout identity preserved:",built)'
