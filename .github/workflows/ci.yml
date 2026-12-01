@@ -112,7 +112,7 @@ jobs:
         if: always()
         run: |
           set -o pipefail
-          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks@sha256:aa036a2f4bdfe3cc3c55fa4326308efabb4a6be498c883c864fd1d0d5585438a git --redact=100 --no-banner --log-opts="--all" /repo 2>&1 | tee ci-evidence/secret-scan.log
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks@sha256:aa036a2f4bdfe3cc3c55fa4326308efabb4a6be498c883c864fd1d0d5585438a git --redact=100 --verbose --no-banner --log-opts="--all" /repo 2>&1 | tee ci-evidence/secret-scan.log
 
       - name: Record diagnostic evidence
         if: always()
