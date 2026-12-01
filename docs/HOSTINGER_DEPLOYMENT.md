@@ -41,3 +41,7 @@ With the protected staging runtime environment, set CAMS_STAGING_EXPECTED_DB_HOS
 
 ## SEC parity for deployed enterprise branch
 Preserve CAMS_RELEASE_SHA_STRICT behavior and independently pin CAMS_EXPECTED_RELEASE_SHA to the approved full release SHA when required. Remove stale legacy declarations when Git metadata exists. A mismatch against the independent pin fails closed. Verify exact deployed identity and all production gates; this temporary branch reconciliation is not authorization to replace the protected main release process.
+
+## SEC-09 release identity reconciliation
+Git checkout is authoritative when present. Remove stale CAMS_RELEASE_SHA from hPanel when Git metadata is available. For an independently pinned release set CAMS_EXPECTED_RELEASE_SHA to the full approved SHA; mismatches fail closed. Without Git metadata set CAMS_RELEASE_SHA to the verified full checkout SHA and independently verify it using deployment logs and the acceptance script. Never set either variable to a short SHA. Unknown identity is not production certification. Deploy protected main only after exact HEAD checks and independent approval.
+

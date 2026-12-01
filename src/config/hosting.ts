@@ -35,6 +35,10 @@ export function assertHostingerEnvironment(env: NodeJS.ProcessEnv = process.env)
     if(env.APP_URL!=='https://'+HOSTINGER_DOMAIN||env.APP_DOMAIN!==HOSTINGER_DOMAIN) throw new Error('Hostinger production origin mismatch');
   }else if(stage==='staging'){
     const origin=new URL(env.CAMS_STAGING_ORIGIN??'');
+    // The formerly named staging branch is the confirmed live database.
+    for(const raw of [env.DATABASE_URL,env.CAMS_AUDIT_READER_DATABASE_URL]) {
+      if(raw && /^ep-shiny-star-bi436oxo(?:-pooler)?\./i.test(new URL(raw).hostname)) throw new Error('Live production database endpoint prohibited for staging');
+    }
     if(origin.protocol!=='https:'||origin.username||origin.password||origin.pathname!=='/'||origin.search||origin.hash||origin.port||origin.hostname===HOSTINGER_DOMAIN||env.APP_URL!==origin.origin||env.APP_DOMAIN!==origin.hostname)throw new Error('Staging origin must be explicitly isolated');
   }else throw new Error('Invalid deployment stage');
   if (!env.DATABASE_URL || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32 ||
