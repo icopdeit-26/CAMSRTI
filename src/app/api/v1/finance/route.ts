@@ -1,7 +1,7 @@
 import { requestRefund, approveRefund, confirmRefundDisbursement, rejectRefund } from '@/engines/refund-request-service';
 import { withAtomicMutation } from '@/db/atomic';
 import { z } from 'zod';
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { getDb, type AppDatabase } from '@/db/client';
 import {readAuthorizedTenantScopes,setTenantContext} from '@/db/tenant-context';
 import {
@@ -57,7 +57,8 @@ export async function GET(request: Request) {
       db.select().from(integrationOutbox).where(eq(integrationOutbox.tenantId,tenantId)),
     ]);
     const lines=jrnList.length?await db.select().from(journalLines).where(inArray(journalLines.journalEntryId,jrnList.map(j=>j.id))):[];
-    return {invoices:invList,payments:payList,refunds:refList,settlements:setList,journals:jrnList,journalLines:lines,outbox:outboxList};
+    const classBudgets=await db.select({id:cohorts.id,cohortCode:cohorts.cohortCode,name:cohorts.name,status:cohorts.status,approvedBudgetAmount:cohorts.approvedBudgetAmount}).from(cohorts).where(and(eq(cohorts.tenantId,tenantId),isNotNull(cohorts.approvedBy)));
+    return {invoices:invList,payments:payList,refunds:refList,settlements:setList,journals:jrnList,journalLines:lines,outbox:outboxList,classBudgets};
     };
     const db=getDb();
     const batches=await readAuthorizedTenantScopes(db,session,'finance',readFinance);
@@ -68,6 +69,7 @@ export async function GET(request: Request) {
       refunds:batches.flatMap(b=>b.refunds),settlements:batches.flatMap(b=>b.settlements),
       journals:batches.flatMap(b=>b.journals).sort((a,b)=>b.createdAt.getTime()-a.createdAt.getTime()),
       journalLines:batches.flatMap(b=>b.journalLines),outbox:batches.flatMap(b=>b.outbox),chartOfAccounts:coaList,
+      classBudgets:batches.flatMap(b=>b.classBudgets),
     },200,corrId);
   } catch (err) {
     return apiError(err, corrId);
