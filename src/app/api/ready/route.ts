@@ -9,48 +9,64 @@ import { verifyAuditReaderConnection } from '@/lib/security/audit';
 
 export const dynamic = 'force-dynamic';
 export async function GET(request?: Request) {
+  let phase = 'production_profile';
   try {
     assertProductionReadinessProfile(request);
+    phase = 'hosting_environment';
     assertHostingerEnvironment();
+    phase = 'database_connection';
     const container = getDbContainer();
     if (isHostingerBusiness()) {
+      phase = 'runtime_privilege';
       const privilege = await container.db.execute(sql`SELECT r.rolsuper OR r.rolbypassrls OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication OR has_schema_privilege(current_user,'public','CREATE') OR has_table_privilege(current_user,'public._rti_schema_migrations','INSERT,UPDATE,DELETE,TRUNCATE') OR has_table_privilege(current_user,'public.audit_events','UPDATE,DELETE,TRUNCATE') OR EXISTS (SELECT 1 FROM unnest(ARRAY['roles','permissions','role_permissions']) AS catalog(name) WHERE has_table_privilege(current_user,'public.'||name,'INSERT,UPDATE,DELETE,TRUNCATE')) OR has_table_privilege(current_user,'public.feature_flags','INSERT,DELETE,TRUNCATE') OR EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p','S') AND pg_has_role(current_user,c.relowner,'MEMBER')) AS unsafe FROM pg_roles r WHERE r.rolname=current_user`);
       const checks = (Array.isArray(privilege) ? privilege : (privilege as {rows?: unknown[]}).rows ?? []) as {unsafe:boolean}[];
       if (checks.length !== 1 || checks[0]?.unsafe !== false) throw new Error('Runtime database privilege separation required');
+      phase = 'release_identity';
       if (!/^[a-f0-9]{40}$/.test(process.env.NEXT_PUBLIC_CAMS_BUILD_SHA ?? '')) throw new Error('Deployment commit unknown');
       // The core business-test staging baseline has narrower coverage than production.
       // Never report staging ready on the previously empty/unsecured schema.
       if(process.env.CAMS_DEPLOYMENT_STAGE==='staging'){
+        phase = 'staging_core_rls';
         const core=await container.db.execute(sql`SELECT count(*)::int AS enforced FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname IN ('students','graduation_records','certificates','alumni_profiles','competency_passports','enrollments','tenant_memberships','user_sessions','audit_events','journal_entries','journal_lines') AND c.relrowsecurity AND c.relforcerowsecurity AND EXISTS(SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid)`);
         const coreRows=(Array.isArray(core)?core:(core as {rows?:unknown[]}).rows??[]) as {enforced:number}[];
         if(coreRows[0]?.enforced!==11)throw new Error('Core staging RLS incomplete');
+        phase = 'audit_gateway';
         const gateway=await container.db.execute(sql`SELECT to_regprocedure('cams_audit_private.chain_head()') IS NOT NULL AND to_regprocedure('cams_audit_private.append_event(jsonb)') IS NOT NULL AND NOT has_table_privilege(current_user,'public.audit_events','INSERT,UPDATE,DELETE,TRUNCATE') AND has_function_privilege(current_user,'cams_audit_private.chain_head()','EXECUTE') AND has_function_privilege(current_user,'cams_audit_private.append_event(jsonb)','EXECUTE') AS safe`);
         const gatewayRows=(Array.isArray(gateway)?gateway:(gateway as {rows?:unknown[]}).rows??[]) as {safe:boolean}[];
         if(gatewayRows[0]?.safe!==true)throw new Error('Core staging audit gateway incomplete');
+        phase = 'independent_audit_reader';
         await verifyAuditReaderConnection();
       }
       // Production readiness must not be green with zero/partial direct tenant RLS.
       // This is a necessary catalog check, not a substitute for route or policy certification.
       if((process.env.CAMS_DEPLOYMENT_STAGE??'production')==='production'){
+        phase = 'production_direct_rls';
         const coverage=await container.db.execute(sql`SELECT count(*)::int AS total, count(*) FILTER (WHERE c.relrowsecurity AND c.relforcerowsecurity AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid))::int AS enforced FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace JOIN pg_attribute a ON a.attrelid=c.oid AND a.attname='tenant_id' AND NOT a.attisdropped WHERE n.nspname='public' AND c.relkind IN ('r','p')`);
         const rows=(Array.isArray(coverage)?coverage:(coverage as {rows?:unknown[]}).rows??[]) as {total:number;enforced:number}[];
         if(!rows[0]||rows[0].total<54||rows[0].total!==rows[0].enforced)throw new Error('Production direct tenant RLS incomplete');
+        phase = 'production_child_rls';
         const child=await container.db.execute(sql`SELECT c.relrowsecurity AND c.relforcerowsecurity AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid) AS enforced FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname IN ('journal_lines','learning_releases')`);
         const childRows=(Array.isArray(child)?child:(child as {rows?:unknown[]}).rows??[]) as {enforced:boolean}[];
         if(childRows.length!==2||childRows.some(r=>r.enforced!==true))throw new Error('Production child RLS incomplete');
+        phase = 'audit_gateway';
         const gateway=await container.db.execute(sql`SELECT to_regprocedure('cams_audit_private.chain_head()') IS NOT NULL AND to_regprocedure('cams_audit_private.append_event(jsonb)') IS NOT NULL AND NOT has_table_privilege(current_user,'public.audit_events','INSERT,UPDATE,DELETE,TRUNCATE') AND has_function_privilege(current_user,'cams_audit_private.chain_head()','EXECUTE') AND has_function_privilege(current_user,'cams_audit_private.append_event(jsonb)','EXECUTE') AS safe`);
         const gatewayRows=(Array.isArray(gateway)?gateway:(gateway as {rows?:unknown[]}).rows??[]) as {safe:boolean}[];
         if(gatewayRows[0]?.safe!==true)throw new Error('Production append-only audit gateway incomplete');
+        phase = 'independent_audit_reader';
         await verifyAuditReaderConnection();
       }
     }
+    phase = 'database_dialect';
     if (process.env.NODE_ENV === 'production' && container.dialect !== 'postgres') throw new Error('Production requires PostgreSQL');
+    phase = 'migration_files';
     const required = fs.readdirSync(path.resolve(process.cwd(), 'drizzle')).filter(f => f.endsWith('.sql'));
     if (required.length === 0) throw new Error('No migration manifest');
+    phase = 'migration_ledger';
     const result = await container.db.execute(sql`SELECT filename, checksum FROM _rti_schema_migrations`);
     const rows = (Array.isArray(result) ? result : (result as { rows?: unknown[] }).rows ?? []) as { filename: string; checksum: string | null }[];
     const applied = new Map(rows.map(row => [row.filename,row.checksum]));
     if (rows.length !== required.length || applied.size !== required.length || required.some(file => !applied.has(file))) throw new Error('Migration inventory mismatch');
+    phase = 'migration_checksum';
     for (const file of required) {
       const expected=applied.get(file);
       if (!expected) throw new Error('Unverified historical migration checksum');
@@ -58,6 +74,8 @@ export async function GET(request?: Request) {
     }
     return NextResponse.json({ ready: true, service: 'rti-cyberacademy', commit: process.env.NEXT_PUBLIC_CAMS_BUILD_SHA ?? 'unknown' }, {headers:{'Cache-Control':'no-store'}});
   } catch {
+    // Server-side phase only: never emit database URLs, query errors or credentials.
+    console.warn('[CAMS_READINESS_FAILED]', phase);
     return NextResponse.json({ ready: false }, { status: 503, headers:{'Cache-Control':'no-store'} });
   }
 }
