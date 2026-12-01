@@ -31,7 +31,7 @@ export function validateInputs(env, version = process.versions.node) {
   return { runtime, reader };
 }
 
-async function withReadOnly(Client, url, fn) {
+export async function withReadOnly(Client, url, fn) {
   const client = new Client({ connectionString: url.toString(), connectionTimeoutMillis: 10000, statement_timeout: 15000 });
   try {
     await client.connect();
