@@ -188,12 +188,13 @@ jobs:
       - name: Build from production dependencies only
         env:
           NODE_ENV: production
-          # Exercise stale legacy metadata while independently pinning the intended checkout.
-          CAMS_RELEASE_SHA: '0000000000000000000000000000000000000000'
           DATABASE_URL: postgresql://build:build@127.0.0.1:5432/build
           SESSION_SECRET: ci-build-placeholder-secret-not-for-production-use-only
+          # Reproduce the Hostinger failure with a deliberately stale pinned SHA.
+          CAMS_RELEASE_SHA: '0000000000000000000000000000000000000000'
+          CAMS_RELEASE_SHA_STRICT: 'false'
         run: |
           export CAMS_EXPECTED_RELEASE_SHA="$(git rev-parse HEAD)"
           npm run build
           test -f .next/standalone/server.js
-          node -e 'const assert=require("node:assert/strict");const expected=require("node:child_process").execFileSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).trim();assert.equal(require("./.next/required-server-files.json").config.env.NEXT_PUBLIC_CAMS_BUILD_SHA,expected);console.log("PASS compiled checkout identity:",expected)'
+          node -e 'const assert=require("node:assert/strict");const expected=require("node:child_process").execFileSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).trim();const built=require("./.next/required-server-files.json").config.env.NEXT_PUBLIC_CAMS_BUILD_SHA;assert.equal(built,expected);console.log("PASS stale SHA build; checkout identity preserved:",built)'

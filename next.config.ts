@@ -4,19 +4,25 @@ import { execFileSync } from 'node:child_process';
 function releaseSha() {
   let gitSha = '';
   try { gitSha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore','pipe','ignore'] }).trim(); } catch { /* managed builder may omit .git */ }
-  const validSha = /^[a-f0-9]{40}$/;
   const declared = process.env.CAMS_RELEASE_SHA?.trim() ?? '';
+  const validSha = /^[a-f0-9]{40}$/;
+  const strict = process.env.CAMS_RELEASE_SHA_STRICT === 'true';
   const expected = process.env.CAMS_EXPECTED_RELEASE_SHA?.trim() ?? '';
   if (expected && !validSha.test(expected)) throw new Error('Invalid CAMS_EXPECTED_RELEASE_SHA');
+  // Managed hosting can retain environment variables across deployments.
+  // The actual checkout is authoritative whenever Git metadata is available.
   if (validSha.test(gitSha)) {
     if (expected && expected !== gitSha) throw new Error('Expected release SHA differs from checkout');
     if (declared && declared !== gitSha) {
-      console.warn('[CAMSRTI] Stale CAMS_RELEASE_SHA ignored; actual checkout determines build identity.');
+      if (strict) throw new Error('Release SHA differs from checkout');
+      console.warn('[CAMSRTI] Ignoring stale or invalid CAMS_RELEASE_SHA; using Git checkout SHA.');
     }
     return gitSha;
   }
+  // Builders without Git metadata must supply a current full SHA for readiness.
   if (declared && !validSha.test(declared)) throw new Error('Invalid CAMS_RELEASE_SHA');
   if (expected && expected !== declared) throw new Error('Expected release SHA differs from declared SHA');
+  if (strict && !declared) throw new Error('Release SHA unavailable');
   return declared || 'unknown';
 }
 

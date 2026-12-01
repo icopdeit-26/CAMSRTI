@@ -39,5 +39,9 @@ After human bootstrap and deployment, from a protected Node 22 operator terminal
 ## R03–R06: separate readiness and TLS verification
 With the protected staging runtime environment, set CAMS_STAGING_EXPECTED_DB_HOST to the approved runtime endpoint hostname and CAMS_STAGING_EXPECTED_DATABASE=camsrti. Run node scripts/staging-tls-verify.mjs on the actual hosting runtime or approved operator machine. It requires a verified TLS socket and separate database identities, and prints no credentials. Technical /api/ready remains unchanged. Authenticated MFA HQ audit users can access /api/v1/business-readiness; it reports administrator, program, cohort and audit prerequisites, not release authorization. Run the actual HTTPS acceptance script after deployment. An empty business master catalog must not be described as business-ready; production certification is separate.
 
+## SEC parity for deployed enterprise branch
+Preserve CAMS_RELEASE_SHA_STRICT behavior and independently pin CAMS_EXPECTED_RELEASE_SHA to the approved full release SHA when required. Remove stale legacy declarations when Git metadata exists. A mismatch against the independent pin fails closed. Verify exact deployed identity and all production gates; this temporary branch reconciliation is not authorization to replace the protected main release process.
+
 ## SEC-09 release identity reconciliation
 Git checkout is authoritative when present. Remove stale CAMS_RELEASE_SHA from hPanel when Git metadata is available. For an independently pinned release set CAMS_EXPECTED_RELEASE_SHA to the full approved SHA; mismatches fail closed. Without Git metadata set CAMS_RELEASE_SHA to the verified full checkout SHA and independently verify it using deployment logs and the acceptance script. Never set either variable to a short SHA. Unknown identity is not production certification. Deploy protected main only after exact HEAD checks and independent approval.
+
