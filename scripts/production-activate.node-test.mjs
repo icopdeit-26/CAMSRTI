@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validateActivation} from './production-activate.mjs';
+const host='ep-shiny-star-bi436oxo.c-5.ap-southeast-1.aws.neon.tech';
+const pool=host.replace('.','-pooler.');
+const env={NODE_ENV:'production',CAMS_HOSTING_PROFILE:'hostinger-business',CAMS_DEPLOYMENT_STAGE:'production',APP_URL:'https://cams.rtiinstitute.id',APP_DOMAIN:'cams.rtiinstitute.id',CAMS_EXPECTED_RELEASE_SHA:'a'.repeat(40),DATABASE_URL:'postgresql://cams_runtime:fixture-only@'+pool+'/camsrti?sslmode=verify-full',CAMS_AUDIT_READER_DATABASE_URL:'postgresql://cams_audit_reader:fixture-only@'+pool+'/camsrti?sslmode=verify-full',CAMS_MIGRATION_DATABASE_URL:'postgresql://cams_migrator:fixture-only@'+host+'/camsrti?sslmode=verify-full',CAMS_BOOTSTRAP_EXPECTED_HOST:host,CAMS_BOOTSTRAP_EXPECTED_DATABASE:'camsrti',CAMS_BOOTSTRAP_CONFIRM:'INITIAL_EMPTY_DATABASE'};
+test('approved direct migrator and pooled runtime',()=>assert.doesNotThrow(()=>validateActivation(env,'22.12.0')));
+for(const [name,patch] of [
+ ['missing confirmation',{CAMS_BOOTSTRAP_CONFIRM:''}],
+ ['wrong database',{CAMS_BOOTSTRAP_EXPECTED_DATABASE:'other'}],
+ ['wrong operator host',{CAMS_BOOTSTRAP_EXPECTED_HOST:'other.example'}],
+ ['pooled operator',{CAMS_MIGRATION_DATABASE_URL:env.CAMS_MIGRATION_DATABASE_URL.replace(host,pool)}],
+ ['runtime role as migrator',{CAMS_MIGRATION_DATABASE_URL:env.CAMS_MIGRATION_DATABASE_URL.replace('cams_migrator','cams_runtime')}],
+ ['wrong branch',{CAMS_MIGRATION_DATABASE_URL:env.CAMS_MIGRATION_DATABASE_URL.replace('ep-shiny-star-bi436oxo','ep-other')}],
+ ['unverified tls',{CAMS_MIGRATION_DATABASE_URL:env.CAMS_MIGRATION_DATABASE_URL.replace('verify-full','require')}],
+ ['duplicate ssl',{CAMS_MIGRATION_DATABASE_URL:env.CAMS_MIGRATION_DATABASE_URL+'&sslmode=disable'}],
+ ['nonproduction stage',{CAMS_DEPLOYMENT_STAGE:'staging'}]
+])test(name,()=>assert.throws(()=>validateActivation({...env,...patch},'22.12.0')));
