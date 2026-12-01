@@ -789,11 +789,13 @@ export async function seedEnterpriseDatabase(db: AppDatabase): Promise<{ seeded:
     },
   ]);
 
+  // Regional delivery fixtures keep trainer, certification and rate card in the cohort tenant.
+  // National trainer mobility requires an explicit authorized allocation model, not a cross-tenant FK.
   // 8. Trainer Master, Certifications, Rate Cards, Assignment, Timesheet, Credits Ledger & Fee Calculation
   const [trainer1] = await db
     .insert(trainers)
     .values({
-      tenantId: hqTenant!.id,
+      tenantId: jktTenant!.id,
       userId: trainerUserId,
       trainerCode: 'TRN-0001',
       fullName: 'Dimas Nugroho, OSCP',
@@ -816,7 +818,7 @@ export async function seedEnterpriseDatabase(db: AppDatabase): Promise<{ seeded:
     .returning();
 
   await db.insert(trainerCertifications).values({
-    tenantId: hqTenant!.id,
+    tenantId: jktTenant!.id,
     trainerId: trainer1!.id,
     certificationName: 'Offensive Security Certified Professional (OSCP)',
     issuingBody: 'OffSec',
@@ -829,7 +831,7 @@ export async function seedEnterpriseDatabase(db: AppDatabase): Promise<{ seeded:
   const [rateCardT4Lead] = await db
     .insert(trainerRateCards)
     .values({
-      tenantId: hqTenant!.id,
+      tenantId: jktTenant!.id,
       rateCardCode: 'RC-T4-LEAD-OF-MD',
       trainerGrade: 'T4',
       trainerRole: 'lead_trainer',

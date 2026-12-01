@@ -65,6 +65,10 @@
     {
       "filename": "0012_tenant_student_composite_fk.sql",
       "gitBlob": "faa65b1186a41d46f12daf42c429092c99be819f"
+    },
+    {
+      "filename": "0013_tenant_reference_integrity.sql",
+      "gitBlob": "e550498c8cd2f58c561599ce5086d65790c1fd0e"
     }
   ]
 }
