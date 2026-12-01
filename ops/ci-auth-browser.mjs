@@ -1,7 +1,7 @@
 // Disposable CI browser acceptance only. No production credentials or endpoints.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
-import {randomBytes} from 'node:crypto';
+import {randomBytes,createHash} from 'node:crypto';
 import {mkdtemp,readFile,rm,cp,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -27,6 +27,17 @@ async function until(fn,label,ms=45000){
  throw new Error(label);
 }
 try{
+ const manifest=JSON.parse(await readFile('drizzle/migration-manifest.json','utf8')).migrations;
+ const ledger=(await pool.query('SELECT filename,checksum FROM public._rti_schema_migrations ORDER BY filename')).rows;
+ assert.equal(manifest.length,17);assert.equal(ledger.length,manifest.length);
+ const ledgerMap=new Map(ledger.map(row=>[row.filename,row.checksum]));
+ for(const entry of manifest){assert.equal(ledgerMap.get(entry.filename),createHash('sha256').update(await readFile('drizzle/'+entry.filename)).digest('hex'));}
+ const nativeMigration=await readFile('drizzle/0013_tenant_reference_integrity.sql','utf8');
+ const names=[...nativeMigration.matchAll(/ADD CONSTRAINT ([a-z_0-9]+)/g)].map(match=>match[1]);
+ assert.equal(names.length,84);assert.equal(new Set(names).size,84);
+ const constraints=(await pool.query('SELECT conname,convalidated FROM pg_constraint WHERE connamespace=\'public\'::regnamespace AND conname=ANY($1::text[])',[names])).rows;
+ assert.equal(constraints.length,84);assert.ok(constraints.every(row=>row.convalidated));
+ console.log('PASS native runner ledger 17/17 exact checksums and 84 validated migration constraints');
  await bootstrapProduction(db.db,{email,fullName:'CI Browser Administrator',legalName:'CI Academy',password,mfaSecret:secret,mfaCode:generateCurrentTotpCode(secret)});
  await pool.query("CREATE ROLE cams_browser_ci LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB PASSWORD '"+runtimePassword+"'");
  const grant=(await readFile('ops/hostinger-runtime-grants.sql','utf8')).replace(":'runtime_role'","'cams_browser_ci'");
@@ -103,9 +114,22 @@ try{
   }
   const after=await expansion.query("SELECT count(*)::int AS n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND c.relforcerowsecurity");
   assert.equal(after.rows[0].n,56);
+  // Reuse the two reviewed restrictive child policies verbatim from PC-03.
+  // Its isolated Neon operator guards are NOT run against this CI database.
+  const pc03=await readFile('ops/pc03-rls-activation-candidate.sql','utf8');
+  const restrictions=pc03.split('\n').filter(line=>/^CREATE POLICY (cams_release_program_scope|cams_journal_line_cost_center_scope) ON public\./.test(line));
+  assert.equal(restrictions.length,2);
+  assert.ok(restrictions.every(line=>line.includes('AS RESTRICTIVE FOR ALL TO PUBLIC')&&line.includes('WITH CHECK')));
+  const prior=(await expansion.query("SELECT count(*)::int AS n FROM pg_policies WHERE schemaname='public'")).rows[0].n;
+  assert.equal(prior,61);
+  for(const statement of restrictions)await expansion.query(statement);
+  const policyCount=(await expansion.query("SELECT count(*)::int AS n FROM pg_policies WHERE schemaname='public'")).rows[0].n;
+  assert.equal(policyCount,63);
+  const childPolicies=(await expansion.query("SELECT tablename,policyname,permissive FROM pg_policies WHERE schemaname='public' AND policyname IN ('cams_release_program_scope','cams_journal_line_cost_center_scope')")).rows;
+  assert.equal(childPolicies.length,2);assert.ok(childPolicies.every(row=>row.permissive==='RESTRICTIVE'));
   await expansion.query('COMMIT');
  }finally{await expansion.query('ROLLBACK').catch(()=>{});expansion.release();}
- console.log('PASS disposable browser database expanded to 56 FORCE RLS tables before application startup');
+ console.log('PASS disposable browser database expanded to 56 FORCE RLS tables and 63 policies before application startup');
  const readerPassword=randomBytes(24).toString('hex');
  await pool.query("ALTER ROLE cams_audit_reader PASSWORD '"+readerPassword+"'");
  const readerUrl=new URL(dbUrl);readerUrl.username='cams_audit_reader';readerUrl.password=readerPassword;
