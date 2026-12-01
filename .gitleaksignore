@@ -1,0 +1,2 @@
+# Verified non-secret: SHA-256 of drizzle/0009_api_rate_limit.sql, independently recomputed against the production migration ledger. Scope only the historical finding, not the file or rule.
+b64ed78b2200f5c9b9687050653a1663b87a1c5c:ops/production-initial-cutover.sql:generic-api-key:44

@@ -1,7 +1,7 @@
 // Disposable CI browser acceptance only. No production credentials or endpoints.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
-import {randomBytes} from 'node:crypto';
+import {randomBytes,createHash} from 'node:crypto';
 import {mkdtemp,readFile,rm,cp,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -27,6 +27,17 @@ async function until(fn,label,ms=45000){
  throw new Error(label);
 }
 try{
+ const manifest=JSON.parse(await readFile('drizzle/migration-manifest.json','utf8')).migrations;
+ const ledger=(await pool.query('SELECT filename,checksum FROM public._rti_schema_migrations ORDER BY filename')).rows;
+ assert.equal(manifest.length,17);assert.equal(ledger.length,manifest.length);
+ const ledgerMap=new Map(ledger.map(row=>[row.filename,row.checksum]));
+ for(const entry of manifest){assert.equal(ledgerMap.get(entry.filename),createHash('sha256').update(await readFile('drizzle/'+entry.filename)).digest('hex'));}
+ const nativeMigration=await readFile('drizzle/0013_tenant_reference_integrity.sql','utf8');
+ const names=[...nativeMigration.matchAll(/ADD CONSTRAINT ([a-z_0-9]+)/g)].map(match=>match[1]);
+ assert.equal(names.length,84);assert.equal(new Set(names).size,84);
+ const constraints=(await pool.query('SELECT conname,convalidated FROM pg_constraint WHERE connamespace=\'public\'::regnamespace AND conname=ANY($1::text[])',[names])).rows;
+ assert.equal(constraints.length,84);assert.ok(constraints.every(row=>row.convalidated));
+ console.log('PASS native runner ledger 17/17 exact checksums and 84 validated migration constraints');
  await bootstrapProduction(db.db,{email,fullName:'CI Browser Administrator',legalName:'CI Academy',password,mfaSecret:secret,mfaCode:generateCurrentTotpCode(secret)});
  await pool.query("CREATE ROLE cams_browser_ci LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB PASSWORD '"+runtimePassword+"'");
  const grant=(await readFile('ops/hostinger-runtime-grants.sql','utf8')).replace(":'runtime_role'","'cams_browser_ci'");
@@ -85,6 +96,40 @@ try{
  await pool.query("ALTER TABLE audit_events ENABLE ROW LEVEL SECURITY; ALTER TABLE audit_events FORCE ROW LEVEL SECURITY; CREATE POLICY cams_audit_tenant_scope ON audit_events USING (tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid) WITH CHECK (tenant_id=NULLIF(current_setting('app.tenant_id',true),'')::uuid)");
  await pool.query("BEGIN; SELECT set_config('cams.audit_runtime','cams_browser_ci',true); "+await readFile('ops/audit-append-gateway-candidate.sql','utf8')+" COMMIT;");
  await pool.query(await readFile('ops/audit-reader-candidate.sql','utf8'));
+ // Apply the reviewed 45-policy rehearsal only to the disposable CI database.
+ // Deliberately retain all 11 existing baseline policies and audit/pre-auth gateways.
+ const expanded=(await readFile('ops/cp04-expanded-rls-rehearsal.sql','utf8'))
+   .split('\n').filter(line=>!line.trim().startsWith('--')).join('\n')
+   .split(';').map(statement=>statement.trim()).filter(Boolean);
+ assert.equal(expanded[0],'BEGIN');assert.equal(expanded.at(-1),'ROLLBACK');
+ assert.equal(expanded.filter(statement=>statement.startsWith('CREATE POLICY ')).length,45);
+ const expansion=await pool.connect();
+ try{
+  await expansion.query('BEGIN');
+  const before=await expansion.query("SELECT count(*)::int AS n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND c.relforcerowsecurity");
+  assert.equal(before.rows[0].n,11);
+  for(const statement of expanded.slice(1,-3)){
+   assert.match(statement,/^(SET LOCAL |ALTER TABLE public\.|CREATE POLICY )/);
+   await expansion.query(statement);
+  }
+  const after=await expansion.query("SELECT count(*)::int AS n FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND c.relforcerowsecurity");
+  assert.equal(after.rows[0].n,56);
+  // Reuse the two reviewed restrictive child policies verbatim from PC-03.
+  // Its isolated Neon operator guards are NOT run against this CI database.
+  const pc03=await readFile('ops/pc03-rls-activation-candidate.sql','utf8');
+  const restrictions=pc03.split('\n').filter(line=>/^CREATE POLICY (cams_release_program_scope|cams_journal_line_cost_center_scope) ON public\./.test(line));
+  assert.equal(restrictions.length,2);
+  assert.ok(restrictions.every(line=>line.includes('AS RESTRICTIVE FOR ALL TO PUBLIC')&&line.includes('WITH CHECK')));
+  const prior=(await expansion.query("SELECT count(*)::int AS n FROM pg_policies WHERE schemaname='public'")).rows[0].n;
+  assert.equal(prior,61);
+  for(const statement of restrictions)await expansion.query(statement);
+  const policyCount=(await expansion.query("SELECT count(*)::int AS n FROM pg_policies WHERE schemaname='public'")).rows[0].n;
+  assert.equal(policyCount,63);
+  const childPolicies=(await expansion.query("SELECT tablename,policyname,permissive FROM pg_policies WHERE schemaname='public' AND policyname IN ('cams_release_program_scope','cams_journal_line_cost_center_scope')")).rows;
+  assert.equal(childPolicies.length,2);assert.ok(childPolicies.every(row=>row.permissive==='RESTRICTIVE'));
+  await expansion.query('COMMIT');
+ }finally{await expansion.query('ROLLBACK').catch(()=>{});expansion.release();}
+ console.log('PASS disposable browser database expanded to 56 FORCE RLS tables and 63 policies before application startup');
  const readerPassword=randomBytes(24).toString('hex');
  await pool.query("ALTER ROLE cams_audit_reader PASSWORD '"+readerPassword+"'");
  const readerUrl=new URL(dbUrl);readerUrl.username='cams_audit_reader';readerUrl.password=readerPassword;
@@ -156,11 +201,41 @@ try{
   if(i===1){assert.ok(data.journals.every(j=>j.tenantId===c.tenant));assert.ok(data.journalLines.every(l=>l.journalEntryId===c.journal));}
  }
  console.log('PASS authenticated HQ and regional finance route with journal child and session RLS enabled');
+ // Create scoped, nonempty academic fixtures after the empty-master readiness assertion.
+ for(const [i,c] of academicCredentials.entries()){
+  await pool.query("INSERT INTO cohorts(tenant_id,cohort_code,name,program_id,curriculum_version,start_date,end_date) VALUES($1,$2,'Synthetic cohort',$3,'1.0.0',now(),now()+interval '1 day')",[c.tenant,'CI-RLS-COHORT-'+i,program.id]);
+ }
+ const publicPrograms=await fetch(base+'/api/v1/programs');
+ assert.equal(publicPrograms.status,200);
+ const publicCatalog=(await publicPrograms.json()).data;
+ assert.equal(publicCatalog.programs.length,0,'unapproved catalog item not public');
+ assert.equal(publicCatalog.cohorts.length,0,'no public cohort disclosure');
+ assert.equal(publicCatalog.sessions.length,0,'no public session disclosure');
+ const inquiry={fullName:'Synthetic CI Inquiry',email:'rls-inquiry@example.invalid',phone:'000000000',publicInquiry:true};
+ for(let i=0;i<2;i++){
+  const response=await fetch(base+'/api/v1/leads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(inquiry)});
+  assert.equal(response.status,202,'public CRM inquiry or duplicate accepted without disclosure');
+  assert.deepEqual((await response.json()).data,{received:true});
+ }
+ assert.equal((await pool.query("SELECT count(*)::int AS n FROM leads WHERE email=$1 AND tenant_id=$2",[inquiry.email,hq.id])).rows[0].n,1);
+ assert.equal((await pool.query("SELECT count(*)::int AS n FROM leads WHERE email=$1",[inquiry.email])).rows[0].n,1);
+ console.log('PASS public catalog projection and HQ inquiry deduplication under expanded RLS');
  for(const [i,c] of academicCredentials.entries()){
   const response=await fetch(base+'/api/v1/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:c.mail,password:c.pw,totpCode:generateCurrentTotpCode(c.mfa)})});
   assert.equal(response.status,200,'academic fixture login');
   const token=(await response.json()).data.token;
   const headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
+  const academic=await fetch(base+'/api/v1/programs',{headers});
+  assert.equal(academic.status,200,'authenticated academic catalog');
+  const scopedCatalog=(await academic.json()).data;
+  assert.equal(scopedCatalog.cohorts.length,i===0?2:1);
+  if(i===1)assert.ok(scopedCatalog.cohorts.every(row=>row.tenantId===c.tenant));
+  const admission=await fetch(base+'/api/v1/admissions',{headers});
+  assert.equal(admission.status,200,'authenticated admissions');
+  const scopedAdmission=(await admission.json()).data;
+  assert.equal(scopedAdmission.cohorts.length,i===0?2:1);
+  assert.equal(scopedAdmission.students.length,i===0?2:1);
+  if(i===1){assert.ok(scopedAdmission.cohorts.every(row=>row.tenantId===c.tenant));assert.ok(scopedAdmission.students.every(row=>row.tenantId===c.tenant));}
   const result=await fetch(base+'/api/v1/graduation',{headers});
   assert.equal(result.status,200,'authenticated graduation route');
   const data=(await result.json()).data;
@@ -169,7 +244,7 @@ try{
   const missing=await fetch(base+'/api/v1/graduation',{method:'POST',headers,body:JSON.stringify({enrollmentId:'00000000-0000-4000-8000-000000000001'})});
   assert.equal(missing.status,404,'unknown enrollment must not be issued');
  }
- console.log('PASS authenticated HQ and regional graduation with active RLS, missing enrollment denial');
+ console.log('PASS authenticated HQ and regional graduation, academic catalog and admissions under expanded RLS, missing enrollment denial');
  const persisted=await pool.query("SELECT count(*)::int AS n FROM user_sessions WHERE revoked_at IS NOT NULL");assert.equal(persisted.rows[0].n,1);
  console.log('PASS isolated Chromium login form, MFA required, invalid MFA denial, valid TOTP, authorized portal, secure cookie, logout and persisted revocation');
 }finally{

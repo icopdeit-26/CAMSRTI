@@ -20,7 +20,7 @@ async function main(){
   const legalName=(await rl.question('Organization legal name: ')).trim();
   assert.ok(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&email.length<=180&&fullName&&fullName.length<=200&&legalName&&legalName.length<=250,'valid operator details required');
   const secret=new OTPAuth.Secret({size:20});
-  const totp=new OTPAuth.TOTP({issuer:'RTI CyberAcademy Staging',label:email,algorithm:'SHA1',digits:6,period:30,secret});
+  const totp=new OTPAuth.TOTP({issuer:process.env.MFA_ISSUER??'RTI CyberAcademy Staging',label:email,algorithm:'SHA1',digits:6,period:30,secret});
   console.log('Add this key to your authenticator on your device (time-based, six digits): '+secret.base32);
   const mfaCode=(await rl.question('Current authenticator code: ')).trim();
   assert.ok(/^\d{6}$/.test(mfaCode)&&totp.validate({token:mfaCode,window:1})!==null,'authenticator proof failed');

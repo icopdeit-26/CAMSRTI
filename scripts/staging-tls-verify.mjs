@@ -22,6 +22,7 @@ async function main(){
  assert.equal(process.env.CAMS_DEPLOYMENT_STAGE,'staging');
  const host=process.env.CAMS_STAGING_EXPECTED_DB_HOST,db=process.env.CAMS_STAGING_EXPECTED_DATABASE;
  assert.ok(host&&db,'explicit staging database host and name required');
+ assert.ok(!/^ep-shiny-star-bi436oxo(?:-pooler)?\./i.test(host),'Confirmed live production endpoint prohibited for staging verification');
  await check(process.env.DATABASE_URL,'cams_staging_app',host,db);
  await check(process.env.CAMS_AUDIT_READER_DATABASE_URL,'cams_audit_reader',host,db);
 }

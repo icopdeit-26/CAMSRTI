@@ -35,9 +35,32 @@ export function assertHostingerEnvironment(env: NodeJS.ProcessEnv = process.env)
     if(env.APP_URL!=='https://'+HOSTINGER_DOMAIN||env.APP_DOMAIN!==HOSTINGER_DOMAIN) throw new Error('Hostinger production origin mismatch');
   }else if(stage==='staging'){
     const origin=new URL(env.CAMS_STAGING_ORIGIN??'');
+    // The formerly named staging branch is the confirmed live database.
+    for(const raw of [env.DATABASE_URL,env.CAMS_AUDIT_READER_DATABASE_URL]) {
+      if(raw && /^ep-shiny-star-bi436oxo(?:-pooler)?\./i.test(new URL(raw).hostname)) throw new Error('Live production database endpoint prohibited for staging');
+    }
     if(origin.protocol!=='https:'||origin.username||origin.password||origin.pathname!=='/'||origin.search||origin.hash||origin.port||origin.hostname===HOSTINGER_DOMAIN||env.APP_URL!==origin.origin||env.APP_DOMAIN!==origin.hostname)throw new Error('Staging origin must be explicitly isolated');
   }else throw new Error('Invalid deployment stage');
   if (!env.DATABASE_URL || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32 ||
       /placeholder|replace-with|dev-only/i.test(env.SESSION_SECRET)) throw new Error('Production secrets unavailable');
   pgRuntimeOptions(env.DATABASE_URL, env);
+}
+
+/** Public production readiness must never silently fall back to the generic
+ * runtime checks. Origin/header hints only ADD restrictions; they never
+ * authorize an exemption from managed-hosting checks.
+ */
+export function assertProductionReadinessProfile(request?: Request, env: NodeJS.ProcessEnv = process.env) {
+  const canonicalHost = (value: string) => value.trim().toLowerCase().replace(/:\d+$/, '').replace(/\.$/, '') === HOSTINGER_DOMAIN;
+  const productionUrl = (value?: string) => {
+    if (!value) return false;
+    try { return canonicalHost(new URL(value).hostname); } catch { return false; }
+  };
+  const hostHints = [request?.headers.get('host'), request?.headers.get('x-forwarded-host')];
+  const production = productionUrl(request?.url) || productionUrl(env.APP_URL) ||
+    hostHints.some(value => value?.split(',').some(canonicalHost)) ||
+    (env.NODE_ENV === 'production' && canonicalHost(env.APP_DOMAIN ?? ''));
+  if (production && (!isHostingerBusiness(env) || (env.CAMS_DEPLOYMENT_STAGE ?? 'production') !== 'production')) {
+    throw new Error('Canonical production readiness requires the managed production profile');
+  }
 }
