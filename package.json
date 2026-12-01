@@ -22,8 +22,9 @@
     "db:mfa-change": "tsx src/db/mfa-change.ts",
     "db:manifest:verify": "node scripts/verify-migration-manifest.mjs",
     "db:staging:activate": "node scripts/staging-activate.mjs",
-    "test:production-preflight": "node --test scripts/production-activation-preflight.node-test.mjs",
-    "production:preflight": "node scripts/production-activation-preflight.mjs"
+    "test:production-preflight": "node --test scripts/production-activation-preflight.node-test.mjs scripts/production-activate.node-test.mjs",
+    "production:preflight": "node scripts/production-activation-preflight.mjs",
+    "production:activate": "node scripts/production-activate.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.0",
