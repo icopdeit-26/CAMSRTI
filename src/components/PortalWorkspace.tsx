@@ -9,6 +9,7 @@ import { StudentRiskAdvisory } from './StudentRiskAdvisory';
 import { FinanceDockingOperations } from '@/components/FinanceDockingOperations';
 import { ContentOperations, AssessmentOperations } from '@/components/AcademicOperations';
 import { RefundOperations } from '@/components/RefundOperations';
+import { TuitionPaymentOperations } from '@/components/TuitionPaymentOperations';
 import { TrainerTransactions } from '@/components/TrainerTransactions';
 import { AdmissionOperations } from '@/components/AdmissionOperations';
 import { CohortProposalWorkspace } from '@/components/CohortProposalWorkspace';
@@ -531,6 +532,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             rows={(data.invoices as Array<Record<string, unknown>>) ?? []}
           />
           {session.permissions.includes('finance:view') && <DataTable anchor="class-budgets" title="M26 · Approved Class Budgets (IDR; not actual expenditure)" columns={['cohortCode','name','status','approvedBudgetAmount']} rows={(data.classBudgets as Array<Record<string,unknown>>) ?? []}/>}
+          {session.permissions.includes('finance:view') && session.permissions.includes('finance:post') && <TuitionPaymentOperations invoices={(data.invoices as Array<Record<string,unknown>>) ?? []} tenantId={session.tenantId} refresh={loadPortalData}/>}
           <RefundOperations data={data} tenantId={session.tenantId} userId={session.sub} permissions={session.permissions} refresh={loadPortalData} />
           <DataTable
             anchor="journals" title="Balanced Subledger Journal Entries"

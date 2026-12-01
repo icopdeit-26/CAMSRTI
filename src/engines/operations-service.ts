@@ -27,6 +27,7 @@ import { sha256Hex } from '@/lib/security/auth';
 import { DomainValidationError } from '@/lib/http/api';
 import { recordAuditEvent } from '@/lib/security/audit';
 import { validateBalancedJournal, type JournalLineInput } from './finance-engine';
+import { assertPaymentReplay } from './payment-replay-policy';
 
 /**
  * E18 — Cyber Lab Provisioning Control Plane (M21)
@@ -298,7 +299,7 @@ export async function recordTuitionPaymentAndActivateEnrollment(
     .from(payments)
     .where(eq(payments.idempotencyKey, params.idempotencyKey));
   if (existing[0]) {
-    if (existing[0].invoiceId !== params.invoiceId || !D(existing[0].amount).eq(D(roundMoney(params.amount)))) throw new DomainValidationError('Idempotency key already used for a different payment.', 'IDEMPOTENCY_CONFLICT',409);
+    assertPaymentReplay(existing[0],params);
     return { payment: existing[0], deduplicated: true };
   }
 
@@ -306,7 +307,7 @@ export async function recordTuitionPaymentAndActivateEnrollment(
   if (!invoice) {
     throw new DomainValidationError('Invoice not found.', 'INVOICE_NOT_FOUND');
   }
-  if (['void', 'refunded'].includes(invoice.invoiceStatus)) {
+  if (!['issued', 'partially_paid'].includes(invoice.invoiceStatus)) {
     throw new DomainValidationError(
       `Cannot record payment on ${invoice.invoiceStatus} invoice.`,
       'INVALID_INVOICE_STATUS'

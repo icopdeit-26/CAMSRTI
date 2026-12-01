@@ -9,7 +9,7 @@ it('consolidated shell exposes only mounted navigation anchors',()=>{
  if(!match?.[1])throw new Error('Live anchor declaration missing');
  const anchors=JSON.parse(match[1]) as string[];
  const registry=new Set(MODULE_REGISTRY.flatMap(m=>m.submenus.map(s=>s.anchor).filter(Boolean)));
- const components=['PortalWorkspace','ModuleOperations','TrainerTransactions','RefundOperations','LearningActivityWorkspace','LearningResourcesWorkspace','LearningAnalyticsWorkspace','CohortProposalWorkspace','StudentRiskAdvisory'].map(n=>readFileSync('src/components/'+n+'.tsx','utf8')).join('\n');
+ const components=['PortalWorkspace','ModuleOperations','TrainerTransactions','RefundOperations','LearningActivityWorkspace','LearningResourcesWorkspace','LearningAnalyticsWorkspace','CohortProposalWorkspace','StudentRiskAdvisory','TuitionPaymentOperations'].map(n=>readFileSync('src/components/'+n+'.tsx','utf8')).join('\n');
  expect(new Set(anchors).size).toBe(anchors.length);
  for(const anchor of anchors){expect(registry.has(anchor)).toBe(true);expect(components.includes('id="'+anchor+'"')||components.includes('anchor="'+anchor+'"')).toBe(true);}
 });
@@ -80,3 +80,5 @@ it('gates the remaining organization, discussion, lab report and advisory naviga
  expect(ids('governance_admin',{...audit,mfaVerified:false})).not.toContain('M33-11');
  expect(ids('governance_admin',{...audit,roleCode:'system_operator'})).not.toContain('M33-11');
 });
+
+it('requires both finance read and posting permissions for payment verification',()=>{const portal=ENTERPRISE_PORTALS.find(p=>p.key==='finance_settlement')!;const session={roleCode:'national_finance_staff',permissions:['finance:view','finance:post'],isPrivileged:false} as SessionPayload;const ids=(s:SessionPayload)=>modulesForPortal(portal,s).flatMap(m=>m.submenus.map(x=>x.id));expect(ids(session)).toContain('M25-05');expect(ids({...session,permissions:['finance:view']})).not.toContain('M25-05');expect(ids({...session,permissions:['finance:post']})).not.toContain('M25-05');expect(ids({...session,isPrivileged:true,mfaVerified:false})).not.toContain('M25-05');});
