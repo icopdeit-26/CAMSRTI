@@ -1,4 +1,5 @@
 import { withAtomicDatabaseMutation } from '@/db/atomic';
+import { assertTrainerPaymentAmount, assertTrainerPaymentReplay } from './trainer-payment-policy';
 import { eq, and, lte, desc } from 'drizzle-orm';
 import type { AppDatabase } from '@/db/client';
 import {
@@ -670,12 +671,13 @@ export async function recordTrainerPayment(
   }
 ) {
   return withAtomicDatabaseMutation(db, async db => {
+  assertTrainerPaymentAmount(params.amountPaid);
   const existing = await db
     .select()
     .from(trainerPayments)
     .where(eq(trainerPayments.idempotencyKey, params.idempotencyKey));
   if (existing[0]) {
-    if (existing[0].feeCalculationId !== params.feeCalculationId || !D(existing[0].amountPaid).eq(D(roundMoney(params.amountPaid)))) throw new DomainValidationError('Idempotency key already used for a different payment.', 'IDEMPOTENCY_CONFLICT',409);
+    assertTrainerPaymentReplay(existing[0],params);
     return existing[0];
   }
 
@@ -686,14 +688,13 @@ export async function recordTrainerPayment(
   if (!fee) {
     throw new DomainValidationError('Fee calculation not found.', 'FEE_NOT_FOUND');
   }
-  if (!['approved', 'payable_posted', 'payment_scheduled', 'paid'].includes(fee.status)) {
+  if (!['approved', 'payable_posted', 'payment_scheduled'].includes(fee.status)) {
     throw new DomainValidationError(
       `Cannot pay trainer fee in status ${fee.status}.`,
       'FEE_NOT_APPROVED'
     );
   }
 
-  if (!D(params.amountPaid).gt(0)) throw new DomainValidationError('Payment amount must be positive.', 'INVALID_PAYMENT_AMOUNT');
   const [payee] = await db.select().from(trainers).where(eq(trainers.id,fee.trainerId));
   assertNoSelfApproval(params.actorUserId,payee?.userId,'trainer payment');
   const priorPayments = await db

@@ -69,9 +69,9 @@ const actionSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('pay_fee'),
     feeCalculationId: z.string().uuid(),
-    idempotencyKey: z.string().min(4),
-    amountPaid: z.number().positive(),
-    paymentMethod: z.string().optional(),
+    idempotencyKey: z.string().trim().min(4).max(120),
+    amountPaid: z.number().finite().positive(),
+    paymentMethod: z.string().trim().min(1).max(40).optional(),
   }),
   z.object({
     action: z.literal('allocate_team_pool'),
