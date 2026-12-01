@@ -1017,15 +1017,21 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M19-07",
-        "label": "Downloadable Resources"
+        "label": "Downloadable Resources",
+        "anchor": "learning-resources",
+        "permission": "learning:view"
       },
       {
         "id": "M19-08",
-        "label": "Learning Progress"
+        "label": "Learning Progress",
+        "anchor": "learning-progress",
+        "permission": "learning:view"
       },
       {
         "id": "M19-09",
-        "label": "Assignment"
+        "label": "Assignment",
+        "anchor": "learning-assignments",
+        "permission": "learning:view"
       },
       {
         "id": "M19-10",
@@ -1275,7 +1281,9 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M23-10",
-        "label": "Competency Passport"
+        "label": "Competency Passport",
+        "anchor": "competency-passport",
+        "permission": "learning:view"
       },
       {
         "id": "M23-11",
