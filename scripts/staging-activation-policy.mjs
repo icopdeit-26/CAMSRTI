@@ -15,6 +15,7 @@ export function activationTargets(env){
  assert.ok(typeof env.SESSION_SECRET==='string'&&env.SESSION_SECRET.length>=32&&!/placeholder|replace-with|dev-only/i.test(env.SESSION_SECRET),'protected staging session secret required before bootstrap');
  const host=env.CAMS_BOOTSTRAP_EXPECTED_HOST??'';
  assert.ok(host&&host===host.toLowerCase()&&!host.includes('-pooler')&&!isIP(host)&&host!=='localhost','explicit direct staging DB host required');
+ assert.ok(!/^ep-shiny-star-bi436oxo(?:-pooler)?\./i.test(host),'Confirmed live production endpoint is prohibited for staging activation');
  const allowed=new Set(['sslmode','channel_binding']);
  const targets=[
   ['operator','cams_migrator',env.CAMS_MIGRATION_DATABASE_URL],
