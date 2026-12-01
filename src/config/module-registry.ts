@@ -1599,7 +1599,9 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M28-09",
-        "label": "Revenue Recognition"
+        "label": "Revenue Recognition Status Register (Read Only)",
+        "anchor": "revenue-recognition-register",
+        "permission": "finance:view"
       },
       {
         "id": "M28-10",
@@ -1613,7 +1615,9 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M28-12",
-        "label": "Financial Period"
+        "label": "Financial Period Register (Read Only)",
+        "anchor": "financial-period-register",
+        "permission": "finance:view"
       },
       {
         "id": "M28-13",
