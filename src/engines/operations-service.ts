@@ -19,6 +19,9 @@ import {
   certificates,
   alumniProfiles,
   competencyPassports,
+  assessments,
+  assessmentResults,
+  assessmentSubmissions,
   programs,
   students,
 } from '@/db/schema';
@@ -28,6 +31,7 @@ import { DomainValidationError } from '@/lib/http/api';
 import { recordAuditEvent } from '@/lib/security/audit';
 import { validateBalancedJournal, type JournalLineInput } from './finance-engine';
 import { assertPaymentReplay } from './payment-replay-policy';
+import { isVerifiedCapstoneEvidence } from './graduation-evidence-policy';
 
 /**
  * E18 — Cyber Lab Provisioning Control Plane (M21)
@@ -452,14 +456,25 @@ export async function issueGraduationCertificate(
     );
   }
 
-  const passports = await db
-    .select()
-    .from(competencyPassports)
-    .where(and(eq(competencyPassports.studentId, student.id),eq(competencyPassports.tenantId,enrollment.tenantId)));
-  if (program.requiresCapstone && passports.length === 0) {
+  // Bind the passport to a published capstone, its graded submission and the
+  // passing result in the same tenant, student and graduating cohort.
+  const evidence = await db.select({
+    assessmentType:assessments.assessmentType,publicationStatus:assessments.publicationStatus,
+    authoredBy:assessments.authoredBy,publishedBy:assessments.publishedBy,
+    score:assessmentResults.score,passingScore:assessments.passingScore,maxScore:assessments.maxScore,
+    passed:assessmentResults.passed,gradedBy:assessmentResults.gradedBy,
+    evidenceUri:assessmentResults.evidenceUri,submissionId:assessmentSubmissions.id,
+    submissionStatus:assessmentSubmissions.status,verifiedBy:competencyPassports.verifiedBy,
+  }).from(competencyPassports)
+    .innerJoin(assessments,and(eq(assessments.id,competencyPassports.verifiedByAssessmentId),eq(assessments.tenantId,competencyPassports.tenantId)))
+    .innerJoin(assessmentResults,and(eq(assessmentResults.assessmentId,assessments.id),eq(assessmentResults.tenantId,competencyPassports.tenantId),eq(assessmentResults.studentId,competencyPassports.studentId)))
+    .innerJoin(assessmentSubmissions,and(eq(assessmentSubmissions.assessmentId,assessments.id),eq(assessmentSubmissions.tenantId,competencyPassports.tenantId),eq(assessmentSubmissions.studentId,competencyPassports.studentId)))
+    .where(and(eq(competencyPassports.studentId,student.id),eq(competencyPassports.tenantId,enrollment.tenantId),eq(assessments.cohortId,enrollment.cohortId),eq(assessments.assessmentType,'capstone')));
+  const capstonePassed=evidence.some(isVerifiedCapstoneEvidence);
+  if (program.requiresCapstone && !capstonePassed) {
     throw new DomainValidationError(
-      'Graduation blocked: Competency Passport requires verified practical/capstone assessment evidence.',
-      'COMPETENCY_PASSPORT_MISSING'
+      'Graduation blocked: same-cohort published capstone with verified passing assessment evidence required.',
+      'COMPETENCY_PASSPORT_MISSING',409
     );
   }
 
@@ -473,7 +488,7 @@ export async function issueGraduationCertificate(
       programId: program.id,
       attendancePct: enrollment.attendancePct,
       finalScore: enrollment.finalScore,
-      capstonePassed: true,
+      capstonePassed,
       tuitionCleared: true,
       eligibilityStatus: 'graduated',
       approvedBy: params.actorUserId,
