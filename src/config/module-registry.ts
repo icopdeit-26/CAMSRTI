@@ -57,7 +57,9 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
     "submenus": [
       {
         "id": "M02-01",
-        "label": "Organization Structure"
+        "label": "Organization Directory",
+        "anchor": "organization-directory",
+        "permission": "executive:view"
       },
       {
         "id": "M02-02",
@@ -1071,7 +1073,9 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M20-02",
-        "label": "Class Chat"
+        "label": "Cohort Discussion (Asynchronous)",
+        "anchor": "cohort-discussion",
+        "permission": "learning:view"
       },
       {
         "id": "M20-03",
@@ -1903,7 +1907,9 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M33-11",
-        "label": "Cyber Lab Reporting"
+        "label": "Local Cyber Lab Status Report",
+        "anchor": "lab-status-report",
+        "permission": "governance:audit"
       },
       {
         "id": "M33-12",
@@ -1961,7 +1967,9 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M34-09",
-        "label": "AI Student Risk Analysis"
+        "label": "Student Risk Advisory (Rule Based)",
+        "anchor": "student-risk-advisory",
+        "permission": "ai:advisory"
       },
       {
         "id": "M34-10",
@@ -2093,5 +2101,5 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
 export function modulesForPortal(portal:PortalDefinition,session:SessionPayload,query=''){
  if(!portal.allowedRoles.includes(session.roleCode))return [];
  const q=query.trim().toLowerCase();
- return MODULE_REGISTRY.filter(m=>portal.modules.includes(m.id)).map(m=>({...m,submenus:m.submenus.filter(s=>s.anchor&&s.permission&&session.permissions.includes(s.permission)&&(!session.isPrivileged||session.mfaVerified)&& (s.id!=='M03-01'||session.isHeadquarters)&& (!['M35-04','M35-14','M35-16'].includes(s.id)||(session.isHeadquarters&&session.mfaVerified))&& (s.id!=='M31-02'||['student','alumni'].includes(session.roleCode))&& (s.id!=='M32-01'||(session.isHeadquarters&&session.mfaVerified&&['super_admin','internal_auditor','quality_assurance_officer','compliance_officer','security_administrator'].includes(session.roleCode)))&& (s.id!=='M34-09'||(session.isHeadquarters&&session.mfaVerified&&session.permissions.includes('governance:audit')))&& (!['M15-10'].includes(s.id)||session.permissions.some(p=>['trainer_timesheet:submit','trainer_timesheet:approve'].includes(p)))&& (!['M25-11'].includes(s.id)||session.permissions.some(p=>['finance:post','refund:approve'].includes(p)))&&(!q||[m.id,m.name,s.label].some(v=>v.toLowerCase().includes(q))))})).filter(m=>m.submenus.length>0);
+ return MODULE_REGISTRY.filter(m=>portal.modules.includes(m.id)).map(m=>({...m,submenus:m.submenus.filter(s=>s.anchor&&s.permission&&session.permissions.includes(s.permission)&&(!session.isPrivileged||session.mfaVerified)&& (s.id!=='M03-01'||session.isHeadquarters)&& (!['M35-04','M35-14','M35-16'].includes(s.id)||(session.isHeadquarters&&session.mfaVerified))&& (s.id!=='M31-02'||['student','alumni'].includes(session.roleCode))&& (!['M32-01','M33-11'].includes(s.id)||(session.isHeadquarters&&session.mfaVerified&&['super_admin','internal_auditor','quality_assurance_officer','compliance_officer','security_administrator'].includes(session.roleCode)))&& (s.id!=='M34-09'||(session.isHeadquarters&&session.mfaVerified&&session.permissions.includes('governance:audit')))&& (!['M15-10'].includes(s.id)||session.permissions.some(p=>['trainer_timesheet:submit','trainer_timesheet:approve'].includes(p)))&& (!['M25-11'].includes(s.id)||session.permissions.some(p=>['finance:post','refund:approve'].includes(p)))&&(!q||[m.id,m.name,s.label].some(v=>v.toLowerCase().includes(q))))})).filter(m=>m.submenus.length>0);
 }

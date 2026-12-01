@@ -20,6 +20,7 @@ import {
 } from '@/lib/security/rbac';
 import { readGovernanceAudit, recordAuditEvent } from '@/lib/security/audit';
 import { generateAiAdvisory } from '@/engines/enterprise-workflows';
+import { studentRiskInput } from '@/engines/student-risk-input';
 
 export async function GET(request: Request) {
   const corrId = getCorrelationId(request);
@@ -150,9 +151,15 @@ export async function POST(request: Request) {
     // AI Advisory (strictly advisory, human-in-the-loop)
     assertPermission(session, 'governance:audit');
     if (!session.permissions.includes('ai:advisory')) throw new DomainValidationError('Explicit AI advisory permission required.', 'AI_PERMISSION_DENIED',403);
+    let context=parsed.data.context;
+    if(parsed.data.topic==='student_risk'){
+      const risk=studentRiskInput.safeParse(context);
+      if(!risk.success)throw new DomainValidationError('Attendance and assessment score must each be numeric values from 0 to 100.','INVALID_STUDENT_RISK_INPUT',400);
+      context=risk.data;
+    }
     const advisory = generateAiAdvisory({
       topic: parsed.data.topic,
-      context: parsed.data.context,
+      context,
     });
     await recordAuditEvent(db, {
       tenantId: session.tenantId,
