@@ -13,7 +13,7 @@ describe('pre-install supply-chain environment policy', () => {
     ['Esbuild_Binary_Path', '/unreviewed/binary', 'unreviewed esbuild binary override'],
   ])('rejects %s before invoking npm', (key, value, diagnostic) => {
     const result = spawnSync(process.execPath, ['scripts/verify-supply-chain.mjs'], {
-      env: { ...cleanEnv, [key]: value },
+      env: { ...cleanEnv, NODE_ENV: 'test', [key]: value },
       encoding: 'utf8',
       timeout: 10_000,
     });
