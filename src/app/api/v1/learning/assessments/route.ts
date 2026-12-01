@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { and, eq, inArray } from 'drizzle-orm';
 import { getDb, type AppDatabase } from '@/db/client';
 import { withAtomicMutation } from '@/db/atomic';
-import { assessments, assessmentSubmissions, assessmentResults, cohorts, students, enrollments, trainers, trainerAssignments } from '@/db/schema';
+import { withTenantTransaction,setTenantContext } from '@/db/tenant-context';
+import { assessments, assessmentSubmissions, assessmentResults, cohorts, students, enrollments, trainers, trainerAssignments, competencyPassports } from '@/db/schema';
 import { apiError, apiSuccess, enforceRateLimit, getCorrelationId, getRequestSession, DomainValidationError } from '@/lib/http/api';
 import { assertAuthenticated, assertMfaIfPrivileged, assertPermission, assertNoSelfApproval } from '@/lib/security/rbac';
 import type { SessionPayload } from '@/lib/security/auth';
@@ -30,7 +31,7 @@ const input=z.discriminatedUnion('action',[
 ]);
 export async function GET(request:Request){
  const corr=getCorrelationId(request);
- try{enforceRateLimit(request);const s=await getRequestSession(request);assertAuthenticated(s);assertMfaIfPrivileged(s);const db=getDb();
+ try{enforceRateLimit(request);const s=await getRequestSession(request);assertAuthenticated(s);assertMfaIfPrivileged(s);return await withTenantTransaction(getDb(),s.tenantId,async db=>{
  if(s.roleCode==='student'){
   assertPermission(s,'learning:view');const student=await ownStudent(db,s);
   const enrolled=await db.select({id:enrollments.cohortId}).from(enrollments).where(and(eq(enrollments.tenantId,s.tenantId),eq(enrollments.studentId,student.id),eq(enrollments.paymentStatus,'paid'),eq(enrollments.status,'active')));
@@ -46,13 +47,14 @@ export async function GET(request:Request){
  const ids=rows.map(r=>r.id);const submissions=ids.length?await db.select().from(assessmentSubmissions).where(and(eq(assessmentSubmissions.tenantId,s.tenantId),inArray(assessmentSubmissions.assessmentId,ids))):[];
  const classes=await db.select({id:cohorts.id,name:cohorts.name}).from(cohorts).where(and(eq(cohorts.tenantId,s.tenantId),scope?inArray(cohorts.id,scope):undefined));
  return apiSuccess({assessments:rows,submissions,cohorts:classes},200,corr);
- }catch(e){return apiError(e,corr);}
+ });}catch(e){return apiError(e,corr);}
 }
 export async function POST(request:Request){
  const corr=getCorrelationId(request);
  try{enforceRateLimit(request);const s=await getRequestSession(request);assertAuthenticated(s);assertMfaIfPrivileged(s);
  const parsed=input.safeParse(await request.json());if(!parsed.success)throw new DomainValidationError('Invalid assessment action.','INVALID_ASSESSMENT_ACTION');
  return await withAtomicMutation(async db=>{
+  await setTenantContext(db,s.tenantId);
   const d=parsed.data;
   if(d.action==='create_draft'){
    if(!admin(s))throw new DomainValidationError('Academic authority required.','ACADEMIC_AUTHORITY_REQUIRED',403);
@@ -88,6 +90,14 @@ export async function POST(request:Request){
   const result=gradeAssessmentScore(d.score,Number(a.maxScore),Number(a.passingScore));
   const [row]=await db.insert(assessmentResults).values({tenantId:s.tenantId,assessmentId:a.id,studentId:sub.studentId,...result,evidenceUri:'cams-submission:'+sub.id,gradedBy:s.sub,feedback:d.feedback}).returning();
   await db.update(assessmentSubmissions).set({status:'graded'}).where(eq(assessmentSubmissions.id,sub.id));
+  if(a.assessmentType==='capstone'&&result.passed){
+   const code='CAPSTONE-'+a.id;
+   const [passport]=await db.select({id:competencyPassports.id}).from(competencyPassports).where(and(eq(competencyPassports.tenantId,s.tenantId),eq(competencyPassports.studentId,sub.studentId),eq(competencyPassports.competencyCode,code)));
+   if(!passport){
+    const [issued]=await db.insert(competencyPassports).values({tenantId:s.tenantId,studentId:sub.studentId,competencyCode:code,competencyName:('Capstone passed: '+a.title).slice(0,200),verifiedByAssessmentId:a.id,evidenceSummary:'Passed published capstone; assessment result '+row!.id,verifiedBy:s.sub}).returning();
+    await recordAuditEvent(db,{tenantId:s.tenantId,actorUserId:s.sub,actorRole:s.roleCode,action:'competency.capstone_verified',entityType:'competency_passport',entityId:issued?.id,payload:{assessmentId:a.id,resultId:row!.id}});
+   }
+  }
   await recordAuditEvent(db,{tenantId:s.tenantId,actorUserId:s.sub,actorRole:s.roleCode,action:'assessment.graded',entityType:'assessment_result',entityId:row?.id,payload:{assessmentId:a.id,submissionId:sub.id,passed:result.passed}});
   return apiSuccess(row,201,corr);
  });}catch(e){return apiError(e,corr);}
