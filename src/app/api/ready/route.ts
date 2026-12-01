@@ -4,12 +4,13 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { getDbContainer } from '@/db/client';
-import { assertHostingerEnvironment, isHostingerBusiness } from '@/config/hosting';
+import { assertHostingerEnvironment, assertProductionReadinessProfile, isHostingerBusiness } from '@/config/hosting';
 import { verifyAuditReaderConnection } from '@/lib/security/audit';
 
 export const dynamic = 'force-dynamic';
-export async function GET() {
+export async function GET(request?: Request) {
   try {
+    assertProductionReadinessProfile(request);
     assertHostingerEnvironment();
     const container = getDbContainer();
     if (isHostingerBusiness()) {

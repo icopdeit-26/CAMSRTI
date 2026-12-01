@@ -41,3 +41,22 @@ export function assertHostingerEnvironment(env: NodeJS.ProcessEnv = process.env)
       /placeholder|replace-with|dev-only/i.test(env.SESSION_SECRET)) throw new Error('Production secrets unavailable');
   pgRuntimeOptions(env.DATABASE_URL, env);
 }
+
+/** Public production readiness must never silently fall back to the generic
+ * runtime checks. Origin/header hints only ADD restrictions; they never
+ * authorize an exemption from managed-hosting checks.
+ */
+export function assertProductionReadinessProfile(request?: Request, env: NodeJS.ProcessEnv = process.env) {
+  const canonicalHost = (value: string) => value.trim().toLowerCase().replace(/:\d+$/, '').replace(/\.$/, '') === HOSTINGER_DOMAIN;
+  const productionUrl = (value?: string) => {
+    if (!value) return false;
+    try { return canonicalHost(new URL(value).hostname); } catch { return false; }
+  };
+  const hostHints = [request?.headers.get('host'), request?.headers.get('x-forwarded-host')];
+  const production = productionUrl(request?.url) || productionUrl(env.APP_URL) ||
+    hostHints.some(value => value?.split(',').some(canonicalHost)) ||
+    (env.NODE_ENV === 'production' && canonicalHost(env.APP_DOMAIN ?? ''));
+  if (production && (!isHostingerBusiness(env) || (env.CAMS_DEPLOYMENT_STAGE ?? 'production') !== 'production')) {
+    throw new Error('Canonical production readiness requires the managed production profile');
+  }
+}
