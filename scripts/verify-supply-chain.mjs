@@ -7,6 +7,22 @@ assert.equal(lock.lockfileVersion,3,'review unexpected lockfile format');
 const packages = lock.packages;
 const registry = 'https://registry.npmjs.org';
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+// Check every case variant before invoking npm. Conflicting aliases can be
+// interpreted differently by npm and child processes on different platforms.
+for (const [key, value] of Object.entries(process.env)) {
+  if (/^npm_config_registry$/i.test(key)) {
+    assert.ok(value.replace(/\/$/, '') === registry, 'unapproved registry environment override');
+  }
+  if (/^npm_config_strict_ssl$/i.test(key)) {
+    assert.ok(value === 'true', 'insecure npm TLS environment override');
+  }
+  if (/^node_tls_reject_unauthorized$/i.test(key)) {
+    assert.ok(value !== '0', 'TLS verification required');
+  }
+  if (/^esbuild_binary_path$/i.test(key)) {
+    assert.ok(!value, 'unreviewed esbuild binary override');
+  }
+}
 function npmConfig(key) {
   return execFileSync(npm,['config','get',key],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
 }
