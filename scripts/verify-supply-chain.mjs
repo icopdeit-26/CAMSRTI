@@ -14,6 +14,11 @@ assert.equal(npmConfig('registry').replace(/\/$/,''),registry,'unapproved npm re
 assert.equal(npmConfig('strict-ssl'),'true','npm TLS verification required');
 assert.ok(!process.env.ESBUILD_BINARY_PATH,'unreviewed esbuild binary override');
 assert.notEqual(process.env.NODE_TLS_REJECT_UNAUTHORIZED,'0','TLS verification required');
+// npm can receive case-sensitive environment aliases even when the effective config appears safe.
+for (const [key,value] of Object.entries(process.env)) {
+  if (/^npm_config_registry$/i.test(key)) assert.equal(value.replace(/\/$/,''),registry,'unapproved registry environment override');
+  if (/^npm_config_strict_ssl$/i.test(key)) assert.equal(value,'true','insecure npm TLS environment override');
+}
 let bundled=0, external=0;
 function verified(p) {
   return typeof p?.resolved==='string' && p.resolved.startsWith(registry+'/') &&
