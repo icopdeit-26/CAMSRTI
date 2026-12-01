@@ -34,3 +34,19 @@ it('restricts academic attendance and cohort navigation to authorized academic p
  expect(ids({...session,roleCode:'student'})).toEqual([]);
  expect(ids({...session,isPrivileged:true,mfaVerified:false})).toEqual([]);
 });
+
+it('exposes student master, approved budgets and quality findings only within authorized portal scopes',()=>{
+ const ids=(key:string,s:SessionPayload)=>modulesForPortal(ENTERPRISE_PORTALS.find(p=>p.key===key)!,s).flatMap(m=>m.submenus.map(x=>x.id));
+ const admission={roleCode:'admission_officer',permissions:['admission:view'],isPrivileged:false} as SessionPayload;
+ const finance={roleCode:'national_finance_staff',permissions:['finance:view'],isPrivileged:false} as SessionPayload;
+ const audit={roleCode:'internal_auditor',permissions:['governance:audit'],isPrivileged:false,isHeadquarters:true,mfaVerified:true} as SessionPayload;
+ expect(ids('admission_student',admission)).toContain('M10-01');
+ expect(ids('admission_student',{...admission,permissions:[]})).not.toContain('M10-01');
+ expect(ids('finance_settlement',finance)).toContain('M26-04');
+ expect(ids('finance_settlement',{...finance,permissions:[]})).not.toContain('M26-04');
+ expect(ids('governance_admin',audit)).toContain('M32-01');
+ expect(ids('governance_admin',{...audit,isHeadquarters:false})).not.toContain('M32-01');
+ expect(ids('governance_admin',{...audit,mfaVerified:false})).not.toContain('M32-01');
+ expect(ids('governance_admin',{...audit,roleCode:'system_operator'})).not.toContain('M32-01');
+ expect(ids('governance_admin',{...audit,permissions:[]})).not.toContain('M32-01');
+});

@@ -324,6 +324,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             columns={['applicationNumber', 'applicantName', 'programCode', 'placementTestScore', 'status']}
             rows={(data.applications as Array<Record<string, unknown>>) ?? []}
           />
+          {session.permissions.includes('admission:view') && <DataTable anchor="student-master" title="M10 · Student Master (Read Only)" columns={['studentNumber','fullName','academicStatus']} rows={(data.students as Array<Record<string,unknown>>) ?? []}/>}
           <AdmissionOperations applications={(data.applications as Array<Record<string, unknown>>) ?? []} programs={(data.programs as Array<Record<string, unknown>>) ?? []} cohorts={(data.cohorts as Array<Record<string, unknown>>) ?? []} permissions={session.permissions} role={session.roleCode} tenantId={session.tenantId} userId={session.sub} onChanged={loadPortalData} />
           <DataTable
             anchor="enrollments" title="Active Enrollments"
@@ -550,6 +551,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             columns={['invoiceNumber', 'billToName', 'totalAmount', 'paidAmount', 'invoiceStatus', 'revenueRecognitionStatus']}
             rows={(data.invoices as Array<Record<string, unknown>>) ?? []}
           />
+          {session.permissions.includes('finance:view') && <DataTable anchor="class-budgets" title="M26 · Approved Class Budgets (IDR; not actual expenditure)" columns={['cohortCode','name','status','approvedBudgetAmount']} rows={(data.classBudgets as Array<Record<string,unknown>>) ?? []}/>}
           <RefundOperations data={data} tenantId={session.tenantId} userId={session.sub} permissions={session.permissions} refresh={loadPortalData} />
           <DataTable
             anchor="journals" title="Balanced Subledger Journal Entries"
@@ -624,6 +626,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             columns={['flagKey', 'name', 'moduleCode', 'isEnabled']}
             rows={(data.featureFlags as Array<Record<string, unknown>>) ?? []}
           />
+          {session.isHeadquarters && session.mfaVerified && session.permissions.includes('governance:audit') && ['super_admin','internal_auditor','quality_assurance_officer','compliance_officer','security_administrator'].includes(session.roleCode) && <DataTable anchor="quality-findings" title="M32 · Quality Findings Register (Read Only)" columns={['findingCode','category','severity','status']} rows={(data.qualityFindings as Array<Record<string,unknown>>) ?? []}/>}
           <DataTable title="Integration status summary" columns={['targetSystem','status','total']} rows={(data.integrationSummary as Array<Record<string, unknown>>) ?? []} />
           <DataTable title="Local lab status summary" columns={['status','total']} rows={(data.labSummary as Array<Record<string, unknown>>) ?? []} />
           <DataTable
