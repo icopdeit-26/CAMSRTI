@@ -1389,7 +1389,9 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M25-05",
-        "label": "Payment Verification"
+        "label": "Record Verified Tuition Payment",
+        "anchor": "tuition-payment-verification",
+        "permission": "finance:post"
       },
       {
         "id": "M25-06",
@@ -2101,5 +2103,5 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
 export function modulesForPortal(portal:PortalDefinition,session:SessionPayload,query=''){
  if(!portal.allowedRoles.includes(session.roleCode))return [];
  const q=query.trim().toLowerCase();
- return MODULE_REGISTRY.filter(m=>portal.modules.includes(m.id)).map(m=>({...m,submenus:m.submenus.filter(s=>s.anchor&&s.permission&&session.permissions.includes(s.permission)&&(!session.isPrivileged||session.mfaVerified)&& (s.id!=='M03-01'||session.isHeadquarters)&& (!['M35-04','M35-14','M35-16'].includes(s.id)||(session.isHeadquarters&&session.mfaVerified))&& (s.id!=='M31-02'||['student','alumni'].includes(session.roleCode))&& (!['M32-01','M33-11'].includes(s.id)||(session.isHeadquarters&&session.mfaVerified&&['super_admin','internal_auditor','quality_assurance_officer','compliance_officer','security_administrator'].includes(session.roleCode)))&& (s.id!=='M34-09'||(session.isHeadquarters&&session.mfaVerified&&session.permissions.includes('governance:audit')))&& (!['M15-10'].includes(s.id)||session.permissions.some(p=>['trainer_timesheet:submit','trainer_timesheet:approve'].includes(p)))&& (!['M25-11'].includes(s.id)||session.permissions.some(p=>['finance:post','refund:approve'].includes(p)))&&(!q||[m.id,m.name,s.label].some(v=>v.toLowerCase().includes(q))))})).filter(m=>m.submenus.length>0);
+ return MODULE_REGISTRY.filter(m=>portal.modules.includes(m.id)).map(m=>({...m,submenus:m.submenus.filter(s=>s.anchor&&s.permission&&session.permissions.includes(s.permission)&&(!session.isPrivileged||session.mfaVerified)&& (s.id!=='M03-01'||session.isHeadquarters)&& (!['M35-04','M35-14','M35-16'].includes(s.id)||(session.isHeadquarters&&session.mfaVerified))&& (s.id!=='M31-02'||['student','alumni'].includes(session.roleCode))&& (!['M32-01','M33-11'].includes(s.id)||(session.isHeadquarters&&session.mfaVerified&&['super_admin','internal_auditor','quality_assurance_officer','compliance_officer','security_administrator'].includes(session.roleCode)))&& (s.id!=='M34-09'||(session.isHeadquarters&&session.mfaVerified&&session.permissions.includes('governance:audit')))&& (!['M15-10'].includes(s.id)||session.permissions.some(p=>['trainer_timesheet:submit','trainer_timesheet:approve'].includes(p)))&& (s.id!=='M25-05'||session.permissions.includes('finance:view'))&& (!['M25-11'].includes(s.id)||session.permissions.some(p=>['finance:post','refund:approve'].includes(p)))&&(!q||[m.id,m.name,s.label].some(v=>v.toLowerCase().includes(q))))})).filter(m=>m.submenus.length>0);
 }

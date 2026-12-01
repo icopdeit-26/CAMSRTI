@@ -252,6 +252,7 @@ export async function convertAdmissionToEnrollment(
     actorRole: string;
   }
 ) {
+  return withAtomicDatabaseMutation(db, async db => {
   const [admission] = await db
     .select()
     .from(admissionApplications)
@@ -407,6 +408,7 @@ export async function convertAdmissionToEnrollment(
   });
 
   return { student, enrollment, invoice };
+  });
 }
 
 /**
