@@ -69,6 +69,10 @@
     {
       "filename": "0013_tenant_reference_integrity.sql",
       "gitBlob": "e550498c8cd2f58c561599ce5086d65790c1fd0e"
+    },
+    {
+      "filename": "0014_transcript_public_proof.sql",
+      "gitBlob": "8884b0f93736e481625402a68371a3c006ab3c1e"
     }
   ]
 }

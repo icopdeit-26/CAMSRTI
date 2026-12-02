@@ -10,10 +10,11 @@ import {lmsTranscripts,enrollments,students,cohorts,programs,assessmentResults,a
 import {learningSession,requireCohort,isManager} from '@/lib/learning/scope';
 import {apiSuccess,apiError,getCorrelationId,DomainValidationError,enforceRateLimit} from '@/lib/http/api';
 import {transcriptDigest} from '@/lib/learning/transcript';
+import {verifyPublicTranscript} from '@/lib/learning/transcript-public-proof';
 const action=z.discriminatedUnion('action',[z.object({action:z.literal('draft'),enrollmentId:z.string().uuid()}),z.object({action:z.literal('issue'),id:z.string().uuid()}),z.object({action:z.literal('revoke'),id:z.string().uuid()})]);
 export async function GET(request:Request){const id=getCorrelationId(request);try{
  const db=getDb(),code=new URL(request.url).searchParams.get('verify');
- if(code){enforceRateLimit(request);if(!/^[a-f0-9]{64}$/.test(code))throw new DomainValidationError('Invalid verification code.','INVALID_CODE');const [t]=await db.select().from(lmsTranscripts).where(and(eq(lmsTranscripts.verificationCode,code),isNotNull(lmsTranscripts.issuedAt)));return apiSuccess({valid:!!t&&!t.revokedAt&&transcriptDigest(t.snapshot)===t.digest},200,id);}
+ if(code!==null){enforceRateLimit(request);if(!/^[a-f0-9]{64}$/.test(code))throw new DomainValidationError('Invalid verification code.','INVALID_CODE');const response=apiSuccess({valid:await verifyPublicTranscript(db,code)},200,id);response.headers.set('Cache-Control','private, no-store');return response;}
  const s=await learningSession(request);
  return await withTenantTransaction(db,s.tenantId,async tx=>{
  const scope=await transcriptScope(tx,s),ids=scope.classes.map(c=>c.id);

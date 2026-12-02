@@ -268,6 +268,10 @@ export const lmsTranscripts=pgTable('lms_transcripts',{
  createdAt:timestamp('created_at',{withTimezone:true}).defaultNow().notNull()
 });
 
+export const lmsTranscriptPublicProofs=pgTable('lms_transcript_public_proofs',{
+ codeHash:varchar('code_hash',{length:64}).primaryKey(),tenantId:uuid('tenant_id').notNull().references(()=>tenants.id),valid:boolean('valid').notNull().default(true)
+});
+
 export const lmsMedia=pgTable('lms_media',{
  id:uuid('id').defaultRandom().primaryKey(),tenantId:uuid('tenant_id').notNull().references(()=>tenants.id),cohortId:uuid('cohort_id').notNull().references(()=>cohorts.id),
  title:varchar('title',{length:220}).notNull(),filename:varchar('filename',{length:160}).notNull(),mime:varchar('mime',{length:80}).notNull(),
