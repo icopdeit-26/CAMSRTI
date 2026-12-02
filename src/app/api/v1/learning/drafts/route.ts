@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { desc, eq, and, sql } from 'drizzle-orm';
-import { withAtomicMutation } from '@/db/atomic';
+import { withAtomicDatabaseMutation } from '@/db/atomic';
+import {withTenantTransaction,setTenantContext} from '@/db/tenant-context';
+import {assertApprovedCohortProgram} from '@/engines/cohort-catalog-policy';
 import { recordAuditEvent } from '@/lib/security/audit';
 import { getDb } from '@/db/client';
 import { learningContentDrafts, programs, cohorts } from '@/db/schema';
@@ -20,10 +22,12 @@ const input = z.object({ programId: z.string().uuid(), title: z.string().trim().
 export async function GET(request: Request) {
   const id = getCorrelationId(request);
   try {
-    await author(request);
-    const drafts = await getDb().select().from(learningContentDrafts).orderBy(desc(learningContentDrafts.createdAt)).limit(100);
-    const availableCohorts = await getDb().select({id:cohorts.id,name:cohorts.name,programId:cohorts.programId}).from(cohorts).where(eq(cohorts.status,'open'));
+    const session=await author(request);
+    return await withTenantTransaction(getDb(),session.tenantId,async db=>{
+    const drafts = await db.select().from(learningContentDrafts).orderBy(desc(learningContentDrafts.createdAt)).limit(100);
+    const availableCohorts = await db.select({id:cohorts.id,name:cohorts.name,programId:cohorts.programId}).from(cohorts).where(and(eq(cohorts.tenantId,session.tenantId),eq(cohorts.status,'open')));
     return apiSuccess({ drafts, availableCohorts }, 200, id);
+    });
   } catch (err) { return apiError(err, id); }
 }
 export async function POST(request: Request) {
@@ -32,7 +36,8 @@ export async function POST(request: Request) {
     const session = await author(request);
     const parsed = input.safeParse(await request.json());
     if (!parsed.success) throw new DomainValidationError('Invalid draft.', 'INVALID_DRAFT');
-    return await withAtomicMutation(async db => {
+    return await withAtomicDatabaseMutation(getDb(),async db => {
+    await setTenantContext(db,session.tenantId);
     const [program] = await db.select({ id: programs.id }).from(programs).where(eq(programs.id, parsed.data.programId));
     if (!program) throw new DomainValidationError('Program not found.', 'PROGRAM_NOT_FOUND', 404);
     const [draft] = await db.insert(learningContentDrafts).values({ ...parsed.data, createdBy: session.sub }).returning();
@@ -49,12 +54,14 @@ export async function PATCH(request: Request) {
     const session = await author(request);
     const parsed = releaseInput.safeParse(await request.json());
     if (!parsed.success) throw new DomainValidationError('Invalid release.', 'INVALID_RELEASE');
-    return await withAtomicMutation(async db => {
+    return await withAtomicDatabaseMutation(getDb(),async db => {
+    await setTenantContext(db,session.tenantId);
     const [draft] = await db.select().from(learningContentDrafts).where(eq(learningContentDrafts.id,parsed.data.draftId));
     if (!draft || draft.publishedAt) throw new DomainValidationError('Unpublished draft required.', 'DRAFT_UNAVAILABLE',409);
     if (draft.createdBy === session.sub) throw new DomainValidationError('Independent publisher required.', 'SELF_APPROVAL_PROHIBITED',403);
-    const [cohort] = await db.select().from(cohorts).where(and(eq(cohorts.id,parsed.data.cohortId),eq(cohorts.programId,draft.programId),eq(cohorts.status,'open')));
+    const [cohort] = await db.select().from(cohorts).where(and(eq(cohorts.id,parsed.data.cohortId),eq(cohorts.tenantId,session.tenantId),eq(cohorts.programId,draft.programId),eq(cohorts.status,'open')));
     if (!cohort) throw new DomainValidationError('Matching open cohort required.', 'COHORT_NOT_FOUND',404);
+    await assertApprovedCohortProgram(db,cohort.programId,cohort.curriculumVersion,cohort.deliveryMethod);
     // Single SQL statement: claim draft, insert immutable module and bind release atomically.
     const result = await db.execute(sql`WITH claimed AS (
       UPDATE learning_content_drafts SET published_by = ${session.sub}::uuid, published_at = now()
