@@ -2912,199 +2912,221 @@
       "id": "UAT-321",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Exam student projection hides answer keys",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-activity.unit.test.ts :: never exposes answer keys in student projection",
+      "evidence": null,
+      "expected": "No correctIndex in student-facing question projection"
     },
     {
       "id": "UAT-322",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Exam score computed server-side",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-activity.unit.test.ts :: grades server side",
+      "evidence": null,
+      "expected": "Score follows stored correct answers"
     },
     {
       "id": "UAT-323",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Incomplete or extra exam answers rejected",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-activity.unit.test.ts :: rejects incomplete or extraneous answers",
+      "evidence": null,
+      "expected": "Invalid answer set rejected"
     },
     {
       "id": "UAT-324",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Question bank rejects duplicate or invalid question keys",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-activity.unit.test.ts :: rejects invalid keys and duplicate question ids",
+      "evidence": null,
+      "expected": "Invalid question definition rejected"
     },
     {
       "id": "UAT-325",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Exam opening and closing boundaries",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-activity.unit.test.ts :: enforces opening and closing boundaries",
+      "evidence": null,
+      "expected": "Open time inclusive and close time exclusive"
     },
     {
       "id": "UAT-326",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Learning analytics without activity",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-analytics.unit.test.ts :: handles no activity without NaN",
+      "evidence": null,
+      "expected": "No NaN; no average when no graded activity"
     },
     {
       "id": "UAT-327",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Learning analytics handles ungraded and zero score",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-analytics.unit.test.ts :: excludes ungraded results and retains zero scores",
+      "evidence": null,
+      "expected": "Null scores excluded; zero retained"
     },
     {
       "id": "UAT-328",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Media rejects unsafe path and executable extension",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-media.unit.test.ts :: rejects traversal and executable extension",
+      "evidence": null,
+      "expected": "Unsafe filename rejected"
     },
     {
       "id": "UAT-329",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Media rejects spoofed extension",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-media.unit.test.ts :: rejects spoofed extension",
+      "evidence": null,
+      "expected": "Mismatched media rejected"
     },
     {
       "id": "UAT-330",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Media PDF signature validation",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-media.unit.test.ts :: recognizes PDF signature",
+      "evidence": null,
+      "expected": "Valid PDF signature recognized"
     },
     {
       "id": "UAT-331",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Media content digest integrity",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-media.unit.test.ts :: detects changed bytes",
+      "evidence": null,
+      "expected": "Changed bytes produce different digest"
     },
     {
       "id": "UAT-332",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Transcript verification link uses HTTPS origin",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-pdf.unit.test.ts :: uses the configured HTTPS origin and opaque code",
+      "evidence": null,
+      "expected": "Configured HTTPS origin and opaque code"
     },
     {
       "id": "UAT-333",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Transcript verification rejects insecure origin",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-pdf.unit.test.ts :: rejects insecure origins and invalid codes",
+      "evidence": null,
+      "expected": "Invalid origin or code rejected"
     },
     {
       "id": "UAT-334",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "LMS resources require authentication",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-api-security.test.ts :: denies unauthenticated resources",
+      "evidence": null,
+      "expected": "Unauthenticated resources denied"
     },
     {
       "id": "UAT-335",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Student question bank access prohibited",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-api-security.test.ts :: blocks student question bank access",
+      "evidence": null,
+      "expected": "Student cannot access question bank"
     },
     {
       "id": "UAT-336",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Student moderation prohibited",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-api-security.test.ts :: blocks student moderation",
+      "evidence": null,
+      "expected": "Student moderation request denied"
     },
     {
       "id": "UAT-337",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Cross-tenant document lookup denied",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-api-security.test.ts :: blocks cross-tenant document lookup",
+      "evidence": null,
+      "expected": "Other tenant document not disclosed"
     },
     {
       "id": "UAT-338",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Public transcript verification privacy",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-api-security.test.ts :: does not disclose transcript contents on public verification",
+      "evidence": null,
+      "expected": "Transcript contents not disclosed"
     },
     {
       "id": "UAT-339",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Private media bounded open and suffix ranges",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-range.unit.test.ts :: handles bounded, open and suffix requests",
+      "evidence": null,
+      "expected": "Correct bounded start and end offsets"
     },
     {
       "id": "UAT-340",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Private media multiple and invalid ranges rejected",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-range.unit.test.ts :: rejects multiple or invalid ranges",
+      "evidence": null,
+      "expected": "Invalid byte ranges rejected"
     },
     {
       "id": "UAT-341",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Transcript canonical digest stable under key reordering",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-transcript.unit.test.ts :: is independent of JSON key order",
+      "evidence": null,
+      "expected": "Same digest for reordered keys"
     },
     {
       "id": "UAT-342",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Transcript digest detects grade changes",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-transcript.unit.test.ts :: detects grade changes",
+      "evidence": null,
+      "expected": "Changed score produces different digest"
     },
     {
       "id": "UAT-343",
@@ -4099,10 +4121,11 @@
       "id": "UAT-451",
       "domain": "CAREER",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Student graduation privacy and tenant isolation",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-api-security.test.ts :: returns only the authenticated student graduation status and hides approver identity",
+      "evidence": null,
+      "expected": "Only own graduation; approver identity omitted; other identity or tenant sees no records"
     },
     {
       "id": "UAT-452",
