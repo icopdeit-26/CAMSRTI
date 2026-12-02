@@ -2,7 +2,7 @@ import {describe,it,expect} from 'vitest';
 import {createDatabase,runSqlMigrations} from '@/db/client';
 import {bootstrapProduction} from '@/db/production-bootstrap';
 import {generateTotpSecret,generateCurrentTotpCode,hashPassword,type SessionPayload} from '@/lib/security/auth';
-import {campaigns,cohorts,users,tenants,organizations,specializations,competencyLevels,programs,approvalWorkflows} from '@/db/schema';
+import {campaigns,cohorts,users,tenants,organizations,specializations,competencyLevels,programs,curriculumVersions,approvalWorkflows} from '@/db/schema';
 import {registerBusinessProposal,transitionBusinessProposal,readBusinessProposalOwners} from '@/engines/business-approval';
 import {withTenantTransaction} from '@/db/tenant-context';
 import {executiveReadScope} from '@/lib/security/rbac';
@@ -41,6 +41,13 @@ describe('V7 campaign and cohort budget governance',()=>{
    await expect(transitionBusinessProposal(c.db,maker,'cohort',cohort!.id,'open')).rejects.toThrow(/transition/);
    await transitionBusinessProposal(c.db,maker,'cohort',cohort!.id,'submit');
    await transitionBusinessProposal(c.db,checker,'cohort',cohort!.id,'approve');
+   // A legacy published fixture without independent approval or curriculum must remain blocked.
+   await expect(transitionBusinessProposal(c.db,maker,'cohort',cohort!.id,'open')).rejects.toMatchObject({code:'COHORT_CATALOG_REQUIRED'});
+   expect((await c.db.select().from(cohorts).where(eq(cohorts.id,cohort!.id)))[0]?.status).toBe('budget_approved');
+   expect((await readBusinessProposalOwners(c.db,maker,'cohort')).get(cohort!.id)?.approvalStatus).toBe('approved');
+   await c.db.update(programs).set({approvedBy:checker.sub,approvedAt:new Date(),tuitionFee:'100.00'}).where(eq(programs.id,p!.id));
+   await expect(transitionBusinessProposal(c.db,maker,'cohort',cohort!.id,'open')).rejects.toMatchObject({code:'COHORT_CATALOG_REQUIRED'});
+   await c.db.insert(curriculumVersions).values({programId:p!.id,version:'1.0.0',syllabusSummary:'Synthetic approved curriculum',modules:[{code:'TEST-01',title:'Synthetic module',theoryHours:1,practicalHours:1}],status:'approved',approvedBy:checker.sub,approvedAt:new Date()});
    await transitionBusinessProposal(c.db,maker,'cohort',cohort!.id,'open');
    const [final]=await c.db.select().from(cohorts).where(eq(cohorts.id,cohort!.id));
    expect(final?.status).toBe('open');expect(final?.approvedBudgetAmount).toBe('400.00');expect(final?.approvedBy).toBe(checker.sub);
