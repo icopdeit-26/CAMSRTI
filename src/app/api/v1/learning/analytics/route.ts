@@ -4,13 +4,14 @@ import { withTenantTransaction } from '@/db/tenant-context';
 import { eligibleAnalyticsModules } from '@/lib/learning/analytics-policy';
 import { enrollments,learningProgress,learningModules,learningReleases,lmsActivities,lmsSubmissions,students,competencyPassports,programs,cohorts,assessments } from '@/db/schema';
 import { apiError,apiSuccess,getCorrelationId,DomainValidationError } from '@/lib/http/api';
-import { learningSession,learningScope } from '@/lib/learning/scope';
+import { learningSession,learningScopeInTransaction } from '@/lib/learning/scope';
 import { summarizeLearning } from '@/lib/learning/analytics';
 export async function GET(request:Request){
  const id=getCorrelationId(request);
  try{
-  const s=await learningSession(request),scope=await learningScope(s,true);const ids=scope.classes.map(c=>c.id);
+  const s=await learningSession(request);
   return await withTenantTransaction(getDb(),s.tenantId,async db=>{
+  const scope=await learningScopeInTransaction(db,s,true),ids=scope.classes.map(c=>c.id);
   const enrollment=ids.length?await db.select({id:enrollments.id,status:enrollments.status,studentId:enrollments.studentId,programId:enrollments.programId,cohortId:enrollments.cohortId,curriculumVersion:cohorts.curriculumVersion}).from(enrollments).innerJoin(cohorts,and(eq(cohorts.id,enrollments.cohortId),eq(cohorts.tenantId,enrollments.tenantId),eq(cohorts.programId,enrollments.programId))).where(and(eq(enrollments.tenantId,s.tenantId),inArray(enrollments.cohortId,ids),scope.studentId?eq(enrollments.studentId,scope.studentId):undefined,eq(enrollments.paymentStatus,'paid'),inArray(enrollments.status,['active','completed']))):[];
   const studentIds=[...new Set(enrollment.map(e=>e.studentId))],programIds=[...new Set(enrollment.map(e=>e.programId))];
   const [modules,releases,progress,activities,studentRows,programRows,competencies]=await Promise.all([

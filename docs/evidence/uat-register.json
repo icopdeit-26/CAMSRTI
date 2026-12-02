@@ -1481,46 +1481,51 @@
       "id": "UAT-163",
       "domain": "ACADEMIC",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Approved current cohort curriculum gate",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/cohort-catalog-policy.unit.test.ts :: allows only approved current curriculum and supported delivery",
+      "evidence": null,
+      "expected": "Valid publication evidence accepted"
     },
     {
       "id": "UAT-164",
       "domain": "ACADEMIC",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Invalid cohort catalog rejected",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/cohort-catalog-policy.unit.test.ts :: rejects unapproved program, stale version, unsupported delivery and missing or ambiguous curriculum",
+      "evidence": null,
+      "expected": "All invalid cases rejected"
     },
     {
       "id": "UAT-165",
       "domain": "ACADEMIC",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Approved academic manifest consistency",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/academic-master-policy.unit.test.ts :: accepts a complete internally consistent approved manifest",
+      "evidence": null,
+      "expected": "Valid manifest accepted"
     },
     {
       "id": "UAT-166",
       "domain": "ACADEMIC",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Academic manifest self-approval and status override rejected",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/academic-master-policy.unit.test.ts :: rejects self approval and unauthorized status overrides",
+      "evidence": null,
+      "expected": "Both invalid manifests rejected"
     },
     {
       "id": "UAT-167",
       "domain": "ACADEMIC",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Academic hours fees and thresholds validated",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/academic-master-policy.unit.test.ts :: rejects invalid financial or academic values",
+      "evidence": null,
+      "expected": "Invalid values and duplicate module rejected"
     },
     {
       "id": "UAT-168",
@@ -3132,55 +3137,61 @@
       "id": "UAT-343",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Analytics excludes unpublished or mismatched curriculum modules",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/lms-analytics-policy.unit.test.ts :: counts published matching curriculum and legacy shared modules only",
+      "evidence": null,
+      "expected": "Only published program-matched, current-version or legacy shared modules counted"
     },
     {
       "id": "UAT-344",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Analytics excludes hidden and wrong-cohort releases",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/lms-analytics-policy.unit.test.ts :: fails closed when release is hidden or belongs to another cohort",
+      "evidence": null,
+      "expected": "Scoped release counted only with matching visible cohort evidence"
     },
     {
       "id": "UAT-345",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Unique approved graduation required for transcript",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/transcript-access.unit.test.ts :: accepts a unique approved tuition-cleared graduation",
+      "evidence": null,
+      "expected": "Valid single approved graduation accepted"
     },
     {
       "id": "UAT-346",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Transcript invalid graduation evidence rejected",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/transcript-access.unit.test.ts :: rejects missing, ambiguous, future, unapproved or uncleared evidence",
+      "evidence": null,
+      "expected": "Each invalid evidence case rejected"
     },
     {
       "id": "UAT-347",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Authenticated activity tenant scope",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/lms-api-security.test.ts :: reads activities in authenticated tenant scope and denies an unrelated student identity",
+      "evidence": null,
+      "expected": "Own session succeeds; unauthenticated/unrelated identities denied"
     },
     {
       "id": "UAT-348",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Authenticated private document retrieval",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/lms-api-security.test.ts :: returns the authenticated student resource list and own private document",
+      "evidence": null,
+      "expected": "Own document listed and bytes available"
     },
     {
       "id": "UAT-349",
@@ -3734,19 +3745,21 @@
       "id": "UAT-408",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Nonposting revenue review eligibility",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/revenue-review-policy.unit.test.ts :: accepts matching fully settled untaxed deferred tuition only",
+      "evidence": null,
+      "expected": "Only fully settled matching untaxed deferred IDR tuition qualifies"
     },
     {
       "id": "UAT-409",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Original deferred liability journal matching",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/revenue-review-policy.unit.test.ts :: requires the exact original deferred liability journal",
+      "evidence": null,
+      "expected": "Mismatched amount, missing line or revenue account rejected"
     },
     {
       "id": "UAT-410",
@@ -4617,19 +4630,21 @@
       "id": "UAT-505",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Operational prerequisites fail closed",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/business-readiness-policy.unit.test.ts :: requires every verified prerequisite",
+      "evidence": null,
+      "expected": "Any missing prerequisite prevents readiness"
     },
     {
       "id": "UAT-506",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Technical and audit evidence both mandatory",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/business-readiness-policy.unit.test.ts :: requires independent technical and audit signals",
+      "evidence": null,
+      "expected": "Missing technical or audit signal prevents readiness"
     },
     {
       "id": "UAT-507",
