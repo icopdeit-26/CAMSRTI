@@ -8,6 +8,7 @@ const mocks=vi.hoisted(()=>({session:null as SessionPayload|null,db:null as AppD
 vi.mock('@/db/client',async original=>({...await original<typeof import('@/db/client')>(),getDb:()=>mocks.db!}));
 vi.mock('@/lib/http/api',async original=>({...await original<typeof import('@/lib/http/api')>(),getRequestSession:async()=>mocks.session,enforceRateLimit:()=>{}}));
 import {GET as resourcesGET,POST as resourcesPOST} from '@/app/api/v1/learning/resources/route';
+import {GET as activityGET} from '@/app/api/v1/learning/activities/route';
 import {GET as bankGET} from '@/app/api/v1/learning/question-bank/route';
 import {GET as transcriptsGET} from '@/app/api/v1/learning/transcripts/route';
 import {GET as graduationGET} from '@/app/api/v1/graduation/route';
@@ -20,6 +21,13 @@ describe('LMS API authorization regression',()=>{
  },60000);
  afterAll(async()=>{await close();});
  it('denies unauthenticated resources',async()=>{mocks.session=null;expect((await resourcesGET(new Request('http://localhost/api/v1/learning/resources'))).status).toBe(401);});
+ it('reads activities in authenticated tenant scope and denies an unrelated student identity',async()=>{
+ const request=()=>new Request('http://localhost/api/v1/learning/activities');
+ mocks.session=null;expect((await activityGET(request())).status).toBe(401);
+ mocks.session=student;const response=await activityGET(request());expect(response.status).toBe(200);expect((await response.json()).data.mode).toBe('student');
+ mocks.session={...student,sub:'00000000-0000-4000-8000-000000000001'};expect((await activityGET(request())).status).toBe(403);
+ const [other]=await mocks.db!.select().from(tenants).where(eq(tenants.slug,'rti-surabaya'));mocks.session={...student,tenantId:other!.id};expect((await activityGET(request())).status).toBe(403);
+ });
  it('blocks student question bank access',async()=>{mocks.session=student;expect((await bankGET(new Request('http://localhost/api/v1/learning/question-bank'))).status).toBe(403);});
  it('blocks student moderation',async()=>{mocks.session=student;const r=await resourcesPOST(new Request('http://localhost/api/v1/learning/resources',{method:'POST',body:JSON.stringify({action:'moderate',cohortId,postId:documentId,hidden:true})}));expect(r.status).toBe(403);});
  it('blocks cross-tenant document lookup',async()=>{const [other]=await mocks.db!.select().from(tenants).where(eq(tenants.slug,'rti-surabaya'));mocks.session={...student,tenantId:other!.id};const r=await resourcesGET(new Request('http://localhost/api/v1/learning/resources?download='+documentId));expect([403,404]).toContain(r.status);});
