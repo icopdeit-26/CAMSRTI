@@ -1,17 +1,12 @@
-import {and,eq,isNotNull,isNull} from 'drizzle-orm';
-import {getDb} from '@/db/client';
-import {lmsTranscripts} from '@/db/schema';
-import {learningSession,learningScope,requireCohort} from '@/lib/learning/scope';
+import {learningSession} from '@/lib/learning/scope';
+import {readIssuedTranscript} from '@/lib/learning/transcript-access';
 import {apiError,getCorrelationId,DomainValidationError} from '@/lib/http/api';
-import {transcriptDigest} from '@/lib/learning/transcript';
 import {z} from 'zod';
 function escapeHtml(value:unknown){return String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");}
 export async function GET(request:Request){const corr=getCorrelationId(request);try{
- const s=await learningSession(request),scope=await learningScope(s,true),id=new URL(request.url).searchParams.get('id');
+ const s=await learningSession(request),id=new URL(request.url).searchParams.get('id');
  if(!z.string().uuid().safeParse(id).success)throw new DomainValidationError('Invalid transcript.','INVALID_ID');
- const [t]=await getDb().select().from(lmsTranscripts).where(and(eq(lmsTranscripts.id,id!),eq(lmsTranscripts.tenantId,s.tenantId),isNotNull(lmsTranscripts.issuedAt),isNull(lmsTranscripts.revokedAt)));
- if(!t||(!scope.manager&&scope.studentId!==t.studentId)||transcriptDigest(t.snapshot)!==t.digest)throw new DomainValidationError('Transcript unavailable.','NOT_FOUND',404);
- requireCohort(scope,t.cohortId);
+ const t=await readIssuedTranscript(s,id!);
  const v=t.snapshot;const fields=['studentNumber','name','program','cohort','curriculumVersion','finalScore','attendance'];
  const table=fields.map(k=>'<tr><th>'+escapeHtml(k)+'</th><td>'+escapeHtml(v[k])+'</td></tr>').join('');
  const groups=['grades','lmsGrades','competencies'].map(k=>'<h2>'+escapeHtml(k)+'</h2><ul>'+(Array.isArray(v[k])?v[k].map(item=>'<li>'+escapeHtml(Object.values(item as Record<string,unknown>).join(' · '))+'</li>').join(''):'')+'</ul>').join('');
