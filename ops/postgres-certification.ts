@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Pool } from 'pg';
 import {certifyTenantPolicyInventory} from './tenant-rls-certification';
+import {certifyPublicTranscriptProof} from './transcript-proof-certification';
 import {withTenantTransaction} from '../src/db/tenant-context';
 import {sql} from 'drizzle-orm';
 import assert from 'node:assert/strict';
@@ -146,6 +147,7 @@ async function main() {
       await runtime.query('ROLLBACK').catch(()=>undefined);
       runtime.release();
     }
+    await certifyPublicTranscriptProof(pool);
     const version = await pool.query('SHOW server_version_num');
     assert.equal(Math.floor(Number(version.rows[0].server_version_num)/10000),16);
     await Promise.all(Array.from({length:12},(_,i)=>recordAuditEvent(db.db,{action:'ci.concurrent',entityType:'test',payload:{i}})));
