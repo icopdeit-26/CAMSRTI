@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Pool } from 'pg';
 import {certifyTenantPolicyInventory} from './tenant-rls-certification';
+import {certifyPublicTranscriptProof} from './transcript-proof-certification';
 import {withTenantTransaction} from '../src/db/tenant-context';
 import {sql} from 'drizzle-orm';
 import assert from 'node:assert/strict';
@@ -39,7 +40,9 @@ async function main() {
       // Certify the candidate's exact delta here; the 11-to-56 transition is
       // separately certified on an isolated clone of the live baseline.
       const baselineForce = before.flags.filter(row => row.relforcerowsecurity).length;
-      assert.equal(baselineForce, 0, 'clean CI baseline unexpectedly changed');
+      assert.equal(baselineForce, 1, 'clean CI baseline must include only the new proof registry');
+      assert.deepEqual(before.flags.filter(row=>row.relforcerowsecurity).map(row=>row.relname), ['lms_transcript_public_proofs']);
+      assert.deepEqual(before.policies.filter(row=>row.tablename==='lms_transcript_public_proofs').map(row=>[row.policyname,row.cmd]), [['cams_transcript_proof_exact_lookup','SELECT'],['cams_transcript_proof_tenant','ALL']]);
       const statements = (await readFile('ops/cp04-expanded-rls-rehearsal.sql','utf8'))
         .split('\n').filter(line => !line.trim().startsWith('--')).join('\n')
         .split(';').map(statement => statement.trim()).filter(Boolean);
@@ -146,6 +149,7 @@ async function main() {
       await runtime.query('ROLLBACK').catch(()=>undefined);
       runtime.release();
     }
+    await certifyPublicTranscriptProof(pool);
     const version = await pool.query('SHOW server_version_num');
     assert.equal(Math.floor(Number(version.rows[0].server_version_num)/10000),16);
     await Promise.all(Array.from({length:12},(_,i)=>recordAuditEvent(db.db,{action:'ci.concurrent',entityType:'test',payload:{i}})));

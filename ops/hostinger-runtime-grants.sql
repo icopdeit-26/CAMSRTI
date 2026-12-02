@@ -17,6 +17,7 @@ BEGIN
    EXECUTE format('REVOKE ALL ON TABLE public.%I FROM %I',r.tablename,target);
    IF r.tablename='_rti_schema_migrations' THEN EXECUTE format('GRANT SELECT ON TABLE public.%I TO %I',r.tablename,target);
    ELSIF r.tablename IN ('roles','permissions','role_permissions') THEN EXECUTE format('GRANT SELECT ON TABLE public.%I TO %I',r.tablename,target);
+   ELSIF r.tablename='lms_transcript_public_proofs' THEN EXECUTE format('GRANT SELECT, INSERT, UPDATE ON TABLE public.%I TO %I',r.tablename,target);
    ELSIF r.tablename='feature_flags' THEN EXECUTE format('GRANT SELECT, UPDATE ON TABLE public.%I TO %I',r.tablename,target);
    ELSIF r.tablename='audit_events' THEN
      IF to_regprocedure('cams_audit_private.append_event(jsonb)') IS NOT NULL THEN
