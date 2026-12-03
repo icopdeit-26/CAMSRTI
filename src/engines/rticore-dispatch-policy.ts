@@ -1,5 +1,7 @@
 import { DockingError } from './cams-journal-contract';
 export const MAX_ATTEMPTS=5;
+export const RECONCILIATION_FAILURE_COOLDOWN_MS=5*60*1000;
+export function reconciliationRetryAt(now:Date):Date {if(!Number.isFinite(now.getTime()))throw new Error('Invalid retry time');return new Date(now.getTime()+RECONCILIATION_FAILURE_COOLDOWN_MS);}
 export function retryDelay(attempt:number){return Math.min(3600,30*2**Math.max(0,attempt-1))*1000;}
 export function validateReceipt(raw:unknown,expected:{tenantId:string;journalId:string;idempotencyKey:string;payloadHash:string}){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new DockingError('INVALID_ACK');

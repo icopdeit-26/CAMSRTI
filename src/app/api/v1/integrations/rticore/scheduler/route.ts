@@ -1,4 +1,4 @@
-import {and,eq,inArray,or,isNull,lte,lt,asc} from 'drizzle-orm';
+import {and,eq,inArray,or,isNull,lte,lt,asc,sql} from 'drizzle-orm';
 import {z} from 'zod';
 import {getDb} from '@/db/client';
 import {withTenantTransaction} from '@/db/tenant-context';
@@ -21,7 +21,7 @@ export async function POST(request:Request){
  if(!flag?.isEnabled)throw new DomainValidationError('Integration disabled.','INTEGRATION_DISABLED',503);
  const now=new Date(),scope=and(eq(integrationOutbox.tenantId,tenant.data),eq(integrationOutbox.targetSystem,'rticore_finance'),or(isNull(integrationOutbox.leaseExpiresAt),lte(integrationOutbox.leaseExpiresAt,now)));
  const dispatch=await db.select({id:integrationOutbox.id}).from(integrationOutbox).where(and(scope,inArray(integrationOutbox.status,['pending','failed','disabled_by_flag','dispatching']),lt(integrationOutbox.attemptCount,MAX_ATTEMPTS),or(isNull(integrationOutbox.nextAttemptAt),lte(integrationOutbox.nextAttemptAt,now)))).orderBy(asc(integrationOutbox.createdAt)).limit(2);
- const reconcile=await db.select({id:integrationOutbox.id}).from(integrationOutbox).where(and(scope,eq(integrationOutbox.status,'acknowledged'),inArray(integrationOutbox.reconciliationStatus,['unreconciled','received','pending_review']),or(isNull(integrationOutbox.processedAt),lte(integrationOutbox.processedAt,new Date(now.getTime()-60000))))).orderBy(asc(integrationOutbox.processedAt)).limit(1);
+ const reconcile=await db.select({id:integrationOutbox.id}).from(integrationOutbox).where(and(scope,eq(integrationOutbox.status,'acknowledged'),inArray(integrationOutbox.reconciliationStatus,['unreconciled','received','pending_review']),or(isNull(integrationOutbox.processedAt),lte(integrationOutbox.processedAt,new Date(now.getTime()-60000))),or(isNull(integrationOutbox.nextAttemptAt),lte(integrationOutbox.nextAttemptAt,now)))).orderBy(asc(sql`coalesce(${integrationOutbox.nextAttemptAt},${integrationOutbox.processedAt},${integrationOutbox.createdAt})`),asc(integrationOutbox.id)).limit(1);
  return {dispatch,reconcile};
  });
  const actor={tenantId:tenant.data,userId:null,role:'rticore_retry_scheduler',canReset:false};
