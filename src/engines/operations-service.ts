@@ -1,7 +1,7 @@
 import { withAtomicDatabaseMutation } from '@/db/atomic';
 import { assertPostingPeriod } from './accounting-period-policy';
 import crypto from 'crypto';
-import { eq, and, ne } from 'drizzle-orm';
+import { eq, and, ne, sql } from 'drizzle-orm';
 import type { AppDatabase } from '@/db/client';
 import {
   labTemplates,
@@ -293,18 +293,23 @@ export async function recordTuitionPaymentAndActivateEnrollment(
   if (!Number.isFinite(params.amount) || !D(params.amount).gt(0) || !D(roundMoney(params.amount)).eq(D(params.amount))) {
     throw new DomainValidationError('Payment must be positive with at most two decimal places.', 'INVALID_PAYMENT_AMOUNT');
   }
-  const existing = await db
-    .select()
-    .from(payments)
-    .where(eq(payments.idempotencyKey, params.idempotencyKey));
-  if (existing[0]) {
-    assertPaymentReplay(existing[0],params);
-    return { payment: existing[0], deduplicated: true };
-  }
-
   const [invoice] = await db.select().from(invoices).where(eq(invoices.id, params.invoiceId));
   if (!invoice) {
     throw new DomainValidationError('Invoice not found.', 'INVOICE_NOT_FOUND');
+  }
+  const channel=params.paymentChannel??'bank_transfer';
+  const reference=params.externalReference?.trim()??null;
+  if(!['bank_transfer','virtual_account','hosted_gateway','partner_collection'].includes(channel)||(params.externalReference!==undefined&&(!reference||reference.length>120)))throw new DomainValidationError('Invalid payment channel or reference.','INVALID_PAYMENT_REFERENCE',409);
+  const existing = await db.select().from(payments).where(and(eq(payments.tenantId,invoice.tenantId),eq(payments.idempotencyKey,params.idempotencyKey)));
+  if(existing[0]){
+    assertPaymentReplay({...existing[0],externalReference:existing[0].externalReference?.trim()??null},{...params,externalReference:reference??undefined});
+    return {payment:existing[0],deduplicated:true};
+  }
+  // A different client idempotency key must not re-use a receipt in this tenant/channel.
+  // The covered mutation lock serializes this check with insertion.
+  if(reference){
+    const [duplicate]=await db.select({id:payments.id}).from(payments).where(and(eq(payments.tenantId,invoice.tenantId),eq(payments.paymentChannel,channel),sql`btrim(${payments.externalReference})=${reference}`)).limit(1);
+    if(duplicate)throw new DomainValidationError('Payment reference already recorded; reuse original idempotency key.','DUPLICATE_PAYMENT_REFERENCE',409);
   }
   if (!['issued', 'partially_paid'].includes(invoice.invoiceStatus)) {
     throw new DomainValidationError(
@@ -334,8 +339,8 @@ export async function recordTuitionPaymentAndActivateEnrollment(
       idempotencyKey: params.idempotencyKey,
       invoiceId: invoice.id,
       amount: roundMoney(params.amount),
-      paymentChannel: params.paymentChannel ?? 'bank_transfer',
-      externalReference: params.externalReference ?? null,
+      paymentChannel: channel,
+      externalReference: reference,
       status: 'verified',
       verifiedBy: params.actorUserId,
     })
