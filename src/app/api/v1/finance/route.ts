@@ -1,3 +1,4 @@
+import { buildClassCostReport } from '@/engines/class-cost-report';
 import { buildReceivableReport } from '@/engines/receivable-report';
 import { requestRefund, approveRefund, confirmRefundDisbursement, rejectRefund } from '@/engines/refund-request-service';
 import { withAtomicMutation } from '@/db/atomic';
@@ -19,6 +20,7 @@ import {
   approvalWorkflows,
   partners,
   cohorts,
+  classCosts,
 } from '@/db/schema';
 import {
   apiError,
@@ -64,7 +66,10 @@ export async function GET(request: Request) {
     const classBudgets=await db.select({id:cohorts.id,cohortCode:cohorts.cohortCode,name:cohorts.name,status:cohorts.status,approvedBudgetAmount:cohorts.approvedBudgetAmount}).from(cohorts).where(and(eq(cohorts.tenantId,tenantId),isNotNull(cohorts.approvedBy)));
     const periods=await db.select({id:accountingPeriods.id,tenantId:accountingPeriods.tenantId,periodCode:accountingPeriods.periodCode,startDate:accountingPeriods.startDate,endDate:accountingPeriods.endDate,isLocked:accountingPeriods.isLocked}).from(accountingPeriods).where(eq(accountingPeriods.tenantId,tenantId));
     const revenueReviews=await db.select().from(approvalWorkflows).where(and(eq(approvalWorkflows.tenantId,tenantId),eq(approvalWorkflows.workflowKey,'tuition_revenue_review')));
-    return {invoices:invList,payments:payList,refunds:refList,settlements:setList,journals:jrnList,journalLines:lines,outbox:outboxList,classBudgets,periods,revenueReviews};
+    const costCohorts=await db.select({id:cohorts.id,tenantId:cohorts.tenantId,cohortCode:cohorts.cohortCode,name:cohorts.name,status:cohorts.status,approvedBy:cohorts.approvedBy,approvedBudgetAmount:cohorts.approvedBudgetAmount}).from(cohorts).where(eq(cohorts.tenantId,tenantId));
+    const costRows=await db.select({id:classCosts.id,tenantId:classCosts.tenantId,cohortId:classCosts.cohortId,costCategory:classCosts.costCategory,description:classCosts.description,plannedAmount:classCosts.plannedAmount,actualAmount:classCosts.actualAmount,sourceReference:classCosts.sourceReference}).from(classCosts).where(eq(classCosts.tenantId,tenantId));
+    const costReport=buildClassCostReport(costCohorts,costRows);
+    return {costReport,invoices:invList,payments:payList,refunds:refList,settlements:setList,journals:jrnList,journalLines:lines,outbox:outboxList,classBudgets,periods,revenueReviews};
     };
     const db=getDb();
     const batches=await readAuthorizedTenantScopes(db,session,'finance',readFinance);
@@ -75,6 +80,7 @@ export async function GET(request: Request) {
       payments:batches.flatMap(b=>b.payments).sort((a,b)=>b.paidAt.getTime()-a.paidAt.getTime()),
       refunds:batches.flatMap(b=>b.refunds),settlements:batches.flatMap(b=>b.settlements),
       journals:batches.flatMap(b=>b.journals).sort((a,b)=>b.createdAt.getTime()-a.createdAt.getTime()),
+      classCostDetails:batches.flatMap(b=>b.costReport.details),classBudgetMonitoring:batches.flatMap(b=>b.costReport.budgets),classCostExceptions:batches.reduce((n,b)=>n+b.costReport.unlinked,0),
       receivables:receivables.rows,receivableAging:receivables.aging,receivableAsOf:receivables.asOf,receivableExceptions:receivables.exceptions,
       journalLines:batches.flatMap(b=>b.journalLines),outbox:batches.flatMap(b=>b.outbox),chartOfAccounts:coaList,
       classBudgets:batches.flatMap(b=>b.classBudgets),accountingPeriods:batches.flatMap(b=>b.periods),revenueReviews:batches.flatMap(b=>b.revenueReviews),
