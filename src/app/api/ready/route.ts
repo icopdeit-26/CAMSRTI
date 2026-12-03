@@ -44,6 +44,21 @@ export async function GET(request?: Request) {
         const coverage=await container.db.execute(sql`SELECT count(*)::int AS total, count(*) FILTER (WHERE c.relrowsecurity AND c.relforcerowsecurity AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid))::int AS enforced FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace JOIN pg_attribute a ON a.attrelid=c.oid AND a.attname='tenant_id' AND NOT a.attisdropped WHERE n.nspname='public' AND c.relkind IN ('r','p')`);
         const rows=(Array.isArray(coverage)?coverage:(coverage as {rows?:unknown[]}).rows??[]) as {total:number;enforced:number}[];
         if(!rows[0]||rows[0].total<54||rows[0].total!==rows[0].enforced)throw new Error('Production direct tenant RLS incomplete');
+        phase = 'production_transcript_proof';
+        const proof=await container.db.execute(sql`SELECT COALESCE((
+ SELECT c.relrowsecurity AND c.relforcerowsecurity AND row_security_active(c.oid)
+ AND has_table_privilege(current_user,c.oid,'SELECT')
+ AND has_table_privilege(current_user,c.oid,'INSERT')
+ AND has_table_privilege(current_user,c.oid,'UPDATE')
+ AND NOT has_table_privilege(current_user,c.oid,'DELETE,TRUNCATE,TRIGGER')
+ AND (SELECT count(*) FROM pg_policy p WHERE p.polrelid=c.oid)=2
+ AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid AND p.polname='cams_transcript_proof_tenant' AND p.polcmd='*' AND p.polpermissive AND p.polroles=ARRAY[0::oid] AND p.polqual IS NOT NULL AND p.polwithcheck IS NOT NULL)
+ AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid AND p.polname='cams_transcript_proof_exact_lookup' AND p.polcmd='r' AND p.polpermissive AND p.polroles=ARRAY[0::oid] AND p.polqual IS NOT NULL)
+ AND EXISTS (SELECT 1 FROM pg_trigger t JOIN pg_proc f ON f.oid=t.tgfoid WHERE t.tgrelid=to_regclass('public.lms_transcripts') AND t.tgname='cams_transcript_proof_sync' AND NOT t.tgisinternal AND t.tgenabled IN ('O','A') AND t.tgtype=29 AND f.oid=to_regprocedure('public.cams_sync_transcript_proof()') AND NOT f.prosecdef)
+ FROM pg_class c WHERE c.oid=to_regclass('public.lms_transcript_public_proofs')
+),false) AS safe`);
+        const proofRows=(Array.isArray(proof)?proof:(proof as {rows?:unknown[]}).rows??[]) as {safe:boolean}[];
+        if(proofRows.length!==1||proofRows[0]?.safe!==true)throw new Error('Public transcript proof controls incomplete');
         phase = 'production_child_rls';
         const child=await container.db.execute(sql`SELECT c.relrowsecurity AND c.relforcerowsecurity AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid) AS enforced FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname IN ('journal_lines','learning_releases')`);
         const childRows=(Array.isArray(child)?child:(child as {rows?:unknown[]}).rows??[]) as {enforced:boolean}[];
