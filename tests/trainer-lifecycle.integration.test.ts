@@ -10,6 +10,7 @@ import {
   tenants,
   labTemplates,
   enrollments,
+  invoices,
   assessments,
   assessmentResults,
   assessmentSubmissions,
