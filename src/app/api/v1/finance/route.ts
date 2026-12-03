@@ -1,3 +1,4 @@
+import { buildBillingEvidence } from '@/engines/billing-evidence';
 import { requestRefund, approveRefund, confirmRefundDisbursement, rejectRefund } from '@/engines/refund-request-service';
 import { withAtomicMutation } from '@/db/atomic';
 import { requestRevenueReview, reviewRevenueProposal } from '@/engines/revenue-review-service';
@@ -68,7 +69,9 @@ export async function GET(request: Request) {
     const db=getDb();
     const batches=await readAuthorizedTenantScopes(db,session,'finance',readFinance);
     const coaList=await db.select().from(chartOfAccounts);
+    const evidence=batches.map(b=>buildBillingEvidence(b.invoices,b.payments,b.refunds,b.journals,b.journalLines));
     return apiSuccess({
+      paymentEvidence:evidence.flatMap(e=>e.payments),billingHistory:evidence.flatMap(e=>e.history).sort((a,b)=>b.recordedAt.localeCompare(a.recordedAt)),
       invoices:batches.flatMap(b=>b.invoices).sort((a,b)=>b.issuedAt.getTime()-a.issuedAt.getTime()),
       payments:batches.flatMap(b=>b.payments).sort((a,b)=>b.paidAt.getTime()-a.paidAt.getTime()),
       refunds:batches.flatMap(b=>b.refunds),settlements:batches.flatMap(b=>b.settlements),
