@@ -106,28 +106,31 @@
       "id": "UAT-011",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Initial finance roles independently provisioned",
+      "requirement": "V16.8-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/initial-finance-users-policy.unit.test.ts :: accepts exactly the two distinct finance roles",
+      "evidence": null,
+      "expected": "Distinct staff and manager manifest accepted"
     },
     {
       "id": "UAT-012",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Finance onboarding rejects privilege and identity conflicts",
+      "requirement": "V16.8-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/initial-finance-users-policy.unit.test.ts :: rejects role elevation, repeated role, repeated email, shared passwords and shared MFA seeds",
+      "evidence": null,
+      "expected": "Each conflicting or elevated identity rejected"
     },
     {
       "id": "UAT-013",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Finance onboarding requires governed manifest",
+      "requirement": "V16.8-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/initial-finance-users-policy.unit.test.ts :: rejects missing approval and unknown properties",
+      "evidence": null,
+      "expected": "Missing approval and injected properties rejected"
     },
     {
       "id": "UAT-014",
@@ -3197,28 +3200,31 @@
       "id": "UAT-349",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Private media metadata excludes storage keys and digest",
+      "requirement": "V16.8-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/lms-media-scope.integration.test.ts :: lists own cohort metadata without exposing private storage key or digest",
+      "evidence": null,
+      "expected": "Own cohort metadata returned without internal key or digest"
     },
     {
       "id": "UAT-350",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Private media rejects unauthorized downloads",
+      "requirement": "V16.8-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/lms-media-scope.integration.test.ts :: denies unauthenticated and other-tenant identities before external download",
+      "evidence": null,
+      "expected": "Unauthenticated and foreign tenant request rejected before storage access"
     },
     {
       "id": "UAT-351",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Student cannot upload private media",
+      "requirement": "V16.8-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/lms-media-scope.integration.test.ts :: rejects student upload before parsing or storage",
+      "evidence": null,
+      "expected": "Student upload denied before parsing or storage"
     },
     {
       "id": "UAT-352",
@@ -3765,55 +3771,61 @@
       "id": "UAT-410",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Valid open accounting period permits posting",
+      "requirement": "V16.8-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/accounting-period-policy.unit.test.ts :: allows a single valid open period",
+      "evidence": null,
+      "expected": "Single valid open period accepted"
     },
     {
       "id": "UAT-411",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Missing production accounting period fails closed",
+      "requirement": "V16.8-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/accounting-period-policy.unit.test.ts :: rejects missing production periods while preserving disposable development fixtures",
+      "evidence": null,
+      "expected": "Production rejected; disposable fixture permitted"
     },
     {
       "id": "UAT-412",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Invalid or locked accounting periods rejected",
+      "requirement": "V16.8-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/accounting-period-policy.unit.test.ts :: rejects ambiguous, locked or invalid periods",
+      "evidence": null,
+      "expected": "Duplicate, locked and invalid period rejected"
     },
     {
       "id": "UAT-413",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Governed accounting master and maker checker",
+      "requirement": "V16.8-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/accounting-master-policy.unit.test.ts :: requires independent maker checker and canonical account types",
+      "evidence": null,
+      "expected": "Valid manifest accepted; self approval, missing or duplicate account, wrong account type rejected"
     },
     {
       "id": "UAT-414",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Leap year accounting calendar",
+      "requirement": "V16.8-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/accounting-master-policy.unit.test.ts :: computes correct leap-year month boundaries",
+      "evidence": null,
+      "expected": "February 2028 has correct UTC boundaries; invalid month rejected"
     },
     {
       "id": "UAT-415",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Existing conflicting accounts protected",
+      "requirement": "V16.8-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/accounting-master-policy.unit.test.ts :: never overwrites existing conflicting or inactive accounts",
+      "evidence": null,
+      "expected": "Matching active account accepted; conflicts and inactive account rejected"
     },
     {
       "id": "UAT-416",
