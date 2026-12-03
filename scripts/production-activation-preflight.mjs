@@ -43,7 +43,7 @@ export async function withReadOnly(Client, url, fn) {
   }
 }
 function check(condition, name) { if (!condition) throw new Error(name); console.log('PASS ' + name); }
-const expectedCodes = new Set(['NODE_VERSION','PRODUCTION_PROFILE','PRODUCTION_ORIGIN','EXPECTED_RELEASE_SHA','TLS_DISABLED','DATABASE_URL_INVALID','DATABASE_IDENTITY_OR_TLS','CHANNEL_BINDING','IDENTITY_SEPARATION','RUNTIME_IDENTITY','RUNTIME_LEAST_PRIVILEGE','MIGRATION_MANIFEST','DIRECT_RLS','CHILD_RLS','AUDIT_GATEWAY','AUDIT_READER','PUBLIC_RELEASE','HTTP_READINESS']);
+const expectedCodes = new Set(['NODE_VERSION','PRODUCTION_PROFILE','PRODUCTION_ORIGIN','EXPECTED_RELEASE_SHA','TLS_DISABLED','DATABASE_URL_INVALID','DATABASE_IDENTITY_OR_TLS','CHANNEL_BINDING','IDENTITY_SEPARATION','RUNTIME_IDENTITY','RUNTIME_LEAST_PRIVILEGE','MIGRATION_MANIFEST','DIRECT_RLS','TRANSCRIPT_PROOF','CHILD_RLS','AUDIT_GATEWAY','AUDIT_READER','PUBLIC_RELEASE','HTTP_READINESS']);
 
 export async function run(env = process.env) {
   const { runtime, reader } = validateInputs(env);
@@ -65,6 +65,19 @@ export async function run(env = process.env) {
     check(files.length > 0 && ledger.length === files.length && map.size === files.length && files.every(f => map.get(f) === createHash('sha256').update(readFileSync(resolve('drizzle',f))).digest('hex')), 'MIGRATION_MANIFEST');
     const { rows: [coverage] } = await db.query(`SELECT count(*)::int AS total,count(*) FILTER(WHERE c.relrowsecurity AND c.relforcerowsecurity AND EXISTS(SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid))::int AS enforced FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace JOIN pg_attribute a ON a.attrelid=c.oid AND a.attname='tenant_id' AND NOT a.attisdropped WHERE n.nspname='public' AND c.relkind IN ('r','p')`);
     check(coverage?.total >= 54 && coverage.total === coverage.enforced, 'DIRECT_RLS');
+    const { rows: [proof] } = await db.query(`SELECT COALESCE((
+ SELECT c.relrowsecurity AND c.relforcerowsecurity AND row_security_active(c.oid)
+ AND has_table_privilege(current_user,c.oid,'SELECT')
+ AND has_table_privilege(current_user,c.oid,'INSERT')
+ AND has_table_privilege(current_user,c.oid,'UPDATE')
+ AND NOT has_table_privilege(current_user,c.oid,'DELETE,TRUNCATE,TRIGGER')
+ AND (SELECT count(*) FROM pg_policy p WHERE p.polrelid=c.oid)=2
+ AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid AND p.polname='cams_transcript_proof_tenant' AND p.polcmd='*' AND p.polpermissive AND p.polroles=ARRAY[0::oid] AND p.polqual IS NOT NULL AND p.polwithcheck IS NOT NULL)
+ AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid AND p.polname='cams_transcript_proof_exact_lookup' AND p.polcmd='r' AND p.polpermissive AND p.polroles=ARRAY[0::oid] AND p.polqual IS NOT NULL)
+ AND EXISTS (SELECT 1 FROM pg_trigger t JOIN pg_proc f ON f.oid=t.tgfoid WHERE t.tgrelid=to_regclass('public.lms_transcripts') AND t.tgname='cams_transcript_proof_sync' AND NOT t.tgisinternal AND t.tgenabled IN ('O','A') AND t.tgtype=29 AND f.oid=to_regprocedure('public.cams_sync_transcript_proof()') AND NOT f.prosecdef)
+ FROM pg_class c WHERE c.oid=to_regclass('public.lms_transcript_public_proofs')
+),false) AS safe`);
+    check(proof?.safe === true, 'TRANSCRIPT_PROOF');
     const { rows: child } = await db.query(`SELECT c.relname,c.relrowsecurity AND c.relforcerowsecurity AND EXISTS(SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid) AS enforced FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname IN ('journal_lines','learning_releases')`);
     check(child.length === 2 && child.every(r => r.enforced === true), 'CHILD_RLS');
     const { rows: [gateway] } = await db.query(`SELECT has_schema_privilege(current_user,'cams_audit_private','USAGE') AND has_function_privilege(current_user,'cams_audit_private.chain_head()','EXECUTE') AND has_function_privilege(current_user,'cams_audit_private.append_event(jsonb)','EXECUTE') AS safe`);
