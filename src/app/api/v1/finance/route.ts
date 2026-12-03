@@ -1,3 +1,4 @@
+import { buildReceivableReport } from '@/engines/receivable-report';
 import { requestRefund, approveRefund, confirmRefundDisbursement, rejectRefund } from '@/engines/refund-request-service';
 import { withAtomicMutation } from '@/db/atomic';
 import { requestRevenueReview, reviewRevenueProposal } from '@/engines/revenue-review-service';
@@ -68,11 +69,13 @@ export async function GET(request: Request) {
     const db=getDb();
     const batches=await readAuthorizedTenantScopes(db,session,'finance',readFinance);
     const coaList=await db.select().from(chartOfAccounts);
+    const receivables=buildReceivableReport(batches.flatMap(b=>b.invoices),new Date());
     return apiSuccess({
       invoices:batches.flatMap(b=>b.invoices).sort((a,b)=>b.issuedAt.getTime()-a.issuedAt.getTime()),
       payments:batches.flatMap(b=>b.payments).sort((a,b)=>b.paidAt.getTime()-a.paidAt.getTime()),
       refunds:batches.flatMap(b=>b.refunds),settlements:batches.flatMap(b=>b.settlements),
       journals:batches.flatMap(b=>b.journals).sort((a,b)=>b.createdAt.getTime()-a.createdAt.getTime()),
+      receivables:receivables.rows,receivableAging:receivables.aging,receivableAsOf:receivables.asOf,receivableExceptions:receivables.exceptions,
       journalLines:batches.flatMap(b=>b.journalLines),outbox:batches.flatMap(b=>b.outbox),chartOfAccounts:coaList,
       classBudgets:batches.flatMap(b=>b.classBudgets),accountingPeriods:batches.flatMap(b=>b.periods),revenueReviews:batches.flatMap(b=>b.revenueReviews),
     },200,corrId);

@@ -1401,7 +1401,9 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M25-07",
-        "label": "Outstanding Receivable"
+        "label": "Outstanding Receivable (Read Only)",
+        "anchor": "outstanding-receivables",
+        "permission": "finance:view"
       },
       {
         "id": "M25-08",
@@ -1409,7 +1411,9 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M25-09",
-        "label": "Aging Receivable"
+        "label": "Aging Receivable (Read Only)",
+        "anchor": "receivable-aging",
+        "permission": "finance:view"
       },
       {
         "id": "M25-10",
