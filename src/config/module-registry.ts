@@ -1427,11 +1427,15 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M25-12",
-        "label": "Payment Reconciliation"
+        "label": "Payment Reconciliation (Internal Evidence)",
+        "anchor": "payment-evidence",
+        "permission": "finance:view"
       },
       {
         "id": "M25-13",
-        "label": "Billing History"
+        "label": "Billing History (Read Only)",
+        "anchor": "billing-history",
+        "permission": "finance:view"
       }
     ]
   },

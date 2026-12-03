@@ -1,5 +1,6 @@
 import { buildClassCostReport } from '@/engines/class-cost-report';
 import { buildReceivableReport } from '@/engines/receivable-report';
+import { buildBillingEvidence } from '@/engines/billing-evidence';
 import { requestRefund, approveRefund, confirmRefundDisbursement, rejectRefund } from '@/engines/refund-request-service';
 import { withAtomicMutation } from '@/db/atomic';
 import { requestRevenueReview, reviewRevenueProposal } from '@/engines/revenue-review-service';
@@ -75,13 +76,15 @@ export async function GET(request: Request) {
     const batches=await readAuthorizedTenantScopes(db,session,'finance',readFinance);
     const coaList=await db.select().from(chartOfAccounts);
     const receivables=buildReceivableReport(batches.flatMap(b=>b.invoices),new Date());
+    const evidence=batches.map(b=>buildBillingEvidence(b.invoices,b.payments,b.refunds,b.journals,b.journalLines));
     return apiSuccess({
+      paymentEvidence:evidence.flatMap(e=>e.payments),billingHistory:evidence.flatMap(e=>e.history).sort((a,b)=>b.recordedAt.localeCompare(a.recordedAt)),
       invoices:batches.flatMap(b=>b.invoices).sort((a,b)=>b.issuedAt.getTime()-a.issuedAt.getTime()),
       payments:batches.flatMap(b=>b.payments).sort((a,b)=>b.paidAt.getTime()-a.paidAt.getTime()),
       refunds:batches.flatMap(b=>b.refunds),settlements:batches.flatMap(b=>b.settlements),
       journals:batches.flatMap(b=>b.journals).sort((a,b)=>b.createdAt.getTime()-a.createdAt.getTime()),
-      classCostDetails:batches.flatMap(b=>b.costReport.details),classBudgetMonitoring:batches.flatMap(b=>b.costReport.budgets),classCostExceptions:batches.reduce((n,b)=>n+b.costReport.unlinked,0),
       receivables:receivables.rows,receivableAging:receivables.aging,receivableAsOf:receivables.asOf,receivableExceptions:receivables.exceptions,
+      classCostDetails:batches.flatMap(b=>b.costReport.details),classBudgetMonitoring:batches.flatMap(b=>b.costReport.budgets),classCostExceptions:batches.reduce((n,b)=>n+b.costReport.unlinked,0),
       journalLines:batches.flatMap(b=>b.journalLines),outbox:batches.flatMap(b=>b.outbox),chartOfAccounts:coaList,
       classBudgets:batches.flatMap(b=>b.classBudgets),accountingPeriods:batches.flatMap(b=>b.periods),revenueReviews:batches.flatMap(b=>b.revenueReviews),
     },200,corrId);

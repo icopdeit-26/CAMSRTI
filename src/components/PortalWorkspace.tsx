@@ -590,6 +590,11 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
         <DataTable anchor="receivable-aging" title="M25 · Receivable Aging by Tenant and Currency (Read Only)" columns={['tenantId','currency','bucket','invoiceCount','outstandingAmount']} rows={(data.receivableAging as Array<Record<string,unknown>>)??[]}/>
       </div>}
       {portalKey === 'finance_settlement' && session.permissions.includes('finance:view') && <div className="space-y-2">
+        <p className="text-xs text-slate-600">Internal payment evidence only; a matching journal is not bank reconciliation. Billing history shows recorded events and current record status, not a complete audit trail.</p>
+        <DataTable anchor="payment-evidence" title="M25 · Payment-to-Journal Reconciliation (Read Only)" columns={['tenantId','paymentNumber','invoiceNumber','currency','amount','paymentStatus','journalNumber','evidenceStatus']} rows={(data.paymentEvidence as Array<Record<string,unknown>>)??[]}/>
+        <DataTable anchor="billing-history" title="M25 · Recorded Billing History (Read Only)" columns={['tenantId','invoiceNumber','event','reference','currency','amount','recordedAt','currentStatus']} rows={(data.billingHistory as Array<Record<string,unknown>>)??[]}/>
+      </div>}
+      {portalKey === 'finance_settlement' && session.permissions.includes('finance:view') && <div className="space-y-2">
         <p className="text-xs text-slate-600">Class cost register monitoring (IDR reporting assumption; source has no currency field), not general ledger reconciled expenses. Missing or invalid cost evidence is not treated as zero. Unlinked cost records: {String(data.classCostExceptions??'Unavailable')}.</p>
         <DataTable anchor="class-costing" title="M26-05 · Class Costing (Read Only)" columns={['tenantId','cohortCode','costCategory','description','plannedAmount','actualAmount','evidenceStatus']} rows={((data.classCostDetails as Array<Record<string,unknown>>)??[])}/>
         <DataTable anchor="class-trainer-cost" title="M26-06 · Trainer Cost (Read Only)" columns={['tenantId','cohortCode','costCategory','description','plannedAmount','actualAmount','evidenceStatus']} rows={((data.classCostDetails as Array<Record<string,unknown>>)??[]).filter(x=>x.costCategory==='trainer_cost')}/>
