@@ -1427,11 +1427,15 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M25-12",
-        "label": "Payment Reconciliation"
+        "label": "Payment Reconciliation (Internal Evidence)",
+        "anchor": "payment-evidence",
+        "permission": "finance:view"
       },
       {
         "id": "M25-13",
-        "label": "Billing History"
+        "label": "Billing History (Read Only)",
+        "anchor": "billing-history",
+        "permission": "finance:view"
       }
     ]
   },
@@ -1459,23 +1463,33 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M26-05",
-        "label": "Class Costing"
+        "label": "Class Costing (Read Only)",
+        "anchor": "class-costing",
+        "permission": "finance:view"
       },
       {
         "id": "M26-06",
-        "label": "Trainer Cost"
+        "label": "Trainer Cost (Read Only)",
+        "anchor": "class-trainer-cost",
+        "permission": "finance:view"
       },
       {
         "id": "M26-07",
-        "label": "Lab Cost"
+        "label": "Lab Cost (Read Only)",
+        "anchor": "class-lab-cost",
+        "permission": "finance:view"
       },
       {
         "id": "M26-08",
-        "label": "Facility Cost"
+        "label": "Facility Cost (Read Only)",
+        "anchor": "class-facility-cost",
+        "permission": "finance:view"
       },
       {
         "id": "M26-09",
-        "label": "Marketing Cost"
+        "label": "Marketing Cost (Read Only)",
+        "anchor": "class-marketing-cost",
+        "permission": "finance:view"
       },
       {
         "id": "M26-10",
@@ -1487,11 +1501,15 @@ export const MODULE_REGISTRY:ModuleDefinition[]=[
       },
       {
         "id": "M26-12",
-        "label": "Budget Realization"
+        "label": "Budget Realization (Read Only)",
+        "anchor": "class-budget-realization",
+        "permission": "finance:view"
       },
       {
         "id": "M26-13",
-        "label": "Budget Variance"
+        "label": "Budget Variance (Read Only)",
+        "anchor": "class-budget-variance",
+        "permission": "finance:view"
       },
       {
         "id": "M26-14",
