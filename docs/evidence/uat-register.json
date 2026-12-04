@@ -3831,28 +3831,31 @@
       "id": "UAT-416",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Receivable exact amounts and isolation",
+      "requirement": "V17.6-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/receivable-report.unit.test.ts :: uses exact cents and separates tenant and currency",
+      "evidence": null,
+      "expected": "Exact outstanding amounts grouped separately by tenant and currency"
     },
     {
       "id": "UAT-417",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Receivable aging boundaries",
+      "requirement": "V17.6-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/receivable-report.unit.test.ts :: uses UTC date aging boundaries without mixing current and overdue",
+      "evidence": null,
+      "expected": "Current and overdue buckets follow UTC day boundaries"
     },
     {
       "id": "UAT-418",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Receivable exception handling",
+      "requirement": "V17.6-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/receivable-report.unit.test.ts :: excludes noncollectible and inconsistent records and reports exceptions",
+      "evidence": null,
+      "expected": "Noncollectible records excluded and inconsistent records counted"
     },
     {
       "id": "UAT-419",
@@ -4662,19 +4665,21 @@
       "id": "UAT-507",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Transcript upgrade target restriction",
+      "requirement": "V17.6-ACCEPTANCE-TRACEABILITY",
+      "test": "scripts/production-transcript-upgrade.node-test.mjs :: accepts only approved direct target with explicit change and recovery references",
+      "evidence": null,
+      "expected": "Reject wrong identity, missing approvals or inadequate TLS"
     },
     {
       "id": "UAT-508",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Transcript upgrade ledger integrity",
+      "requirement": "V17.6-ACCEPTANCE-TRACEABILITY",
+      "test": "scripts/production-transcript-upgrade.node-test.mjs :: only exact historic 17 checksums allow 0014",
+      "evidence": null,
+      "expected": "Reject missing, duplicate, already applied or invalid ledger entries"
     },
     {
       "id": "UAT-509",
