@@ -1,14 +1,15 @@
 import { readFile } from 'node:fs/promises';
 import { Pool } from 'pg';
 import { beforeAll, afterAll, describe, expect, it } from 'vitest';
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { createDatabase, runSqlMigrations } from '@/db/client';
 import { withAtomicMutation } from '@/db/atomic';
+import { recordTuitionPaymentAndActivateEnrollment } from '@/engines/operations-service';
 import { requestRefund } from '@/engines/refund-request-service';
 import { seedEnterpriseDatabase } from '@/db/seed-data';
 import { generatePartnerSettlement } from '@/engines/enterprise-workflows';
 import { rejectTrainerTimesheet } from '@/engines/trainer-request-service';
-import { organizations, auditEvents, partnerContracts, users, trainerTimesheets, trainerAssignments, invoices, refunds } from '@/db/schema';
+import { organizations, auditEvents, partnerContracts, users, trainerTimesheets, trainerAssignments, invoices, refunds, enrollments, students, payments, journalEntries, journalLines, integrationOutbox } from '@/db/schema';
 import { recordAuditEvent, verifyAuditChain } from '@/lib/security/audit';
 
 const url=process.env.CAMS_CI_POSTGRES_URL;
@@ -54,6 +55,42 @@ describe.skipIf(!url)('Native PostgreSQL transaction and concurrency acceptance'
      expect(results.filter(r=>r.status==='rejected').map(r=>r.reason.code)).toEqual(['REFUND_EXISTS']);
      expect(await container.db.select().from(refunds).where(eq(refunds.invoiceId,invoice!.id))).toHaveLength(1);
    }finally{await container.db.update(invoices).set({revenueRecognitionStatus:invoice!.revenueRecognitionStatus}).where(eq(invoices.id,invoice!.id));}
+ },60000);
+ it('prevents concurrent alternate-key receipt reuse with one payment, journal and outbox',async()=>{
+   const db=container.db;
+   const [seed]=await db.select().from(enrollments).where(eq(enrollments.enrollmentCode,'ENR-2026-0001'));
+   const [actor]=await db.select().from(users).limit(1);
+   expect(seed).toBeDefined();
+   expect(actor).toBeDefined();
+   const key=crypto.randomUUID();
+   const [student]=await db.insert(students).values({tenantId:seed!.tenantId,studentNumber:'PG-'+key,fullName:'Disposable concurrency fixture',email:key+'@example.invalid'}).returning();
+   const [enrollment]=await db.insert(enrollments).values({tenantId:seed!.tenantId,enrollmentCode:'PG-'+key,studentId:student!.id,cohortId:seed!.cohortId,programId:seed!.programId,contractedTuition:'10.00',netTuition:'10.00'}).returning();
+   const [invoice]=await db.insert(invoices).values({tenantId:seed!.tenantId,invoiceNumber:'PG-'+key,enrollmentId:enrollment!.id,studentId:student!.id,cohortId:seed!.cohortId,billToName:'Disposable concurrency fixture',subtotalAmount:'10.00',totalAmount:'10.00',dueDate:new Date()}).returning();
+   const receipt='PG-RECEIPT-'+key;
+   const input={invoiceId:invoice!.id,amount:1,externalReference:receipt,actorUserId:actor!.id,actorRole:'national_finance_manager'};
+   const requests=[{...input,idempotencyKey:key+'-A'},{...input,idempotencyKey:key+'-B',externalReference:' '+receipt+' '}];
+   const outcomes=await Promise.allSettled(requests.map(p=>recordTuitionPaymentAndActivateEnrollment(db,p)));
+   expect(outcomes.filter(r=>r.status==='fulfilled')).toHaveLength(1);
+   expect(outcomes.filter(r=>r.status==='rejected').map(r=>r.reason.code)).toEqual(['DUPLICATE_PAYMENT_REFERENCE']);
+   const winner=requests[outcomes.findIndex(r=>r.status==='fulfilled')]!;
+   const replay=await recordTuitionPaymentAndActivateEnrollment(db,winner);
+   expect(replay.deduplicated).toBe(true);
+   const persisted=await db.select().from(payments).where(eq(payments.invoiceId,invoice!.id));
+   expect(persisted).toHaveLength(1);
+   expect(persisted[0]?.amount).toBe('1.00');
+   expect(persisted[0]?.externalReference).toBe(receipt);
+   const [partial]=await db.select().from(invoices).where(eq(invoices.id,invoice!.id));
+   expect(partial?.paidAmount).toBe('1.00');
+   expect(partial?.invoiceStatus).toBe('partially_paid');
+   const [updatedEnrollment]=await db.select().from(enrollments).where(eq(enrollments.id,enrollment!.id));
+   expect(updatedEnrollment?.paymentStatus).toBe('partial');
+   expect(updatedEnrollment?.status).toBe('pending_payment');
+   const journals=await db.select().from(journalEntries).where(and(eq(journalEntries.sourceType,'tuition_payment'),eq(journalEntries.sourceId,persisted[0]!.id)));
+   expect(journals).toHaveLength(1);
+   expect(journals[0]?.totalDebit).toBe('1.00');
+   expect(journals[0]?.totalCredit).toBe('1.00');
+   expect(await db.select().from(journalLines).where(eq(journalLines.journalEntryId,journals[0]!.id))).toHaveLength(2);
+   expect(await db.select().from(integrationOutbox).where(eq(integrationOutbox.idempotencyKey,'OUTBOX-JRN-'+journals[0]!.id))).toHaveLength(1);
  },60000);
  it('rolls back business data and audit event together',async()=>{
    const code='ROLLBACK-'+crypto.randomUUID();
