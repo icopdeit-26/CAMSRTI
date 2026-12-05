@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { getDbContainer } from '@/db/client';
-import { assertHostingerEnvironment, assertProductionReadinessProfile, isHostingerBusiness } from '@/config/hosting';
+import { assertHostingerEnvironment, assertProductionReadinessProfile, assertProductionDatabaseBinding, isHostingerBusiness } from '@/config/hosting';
 import { verifyAuditReaderConnection } from '@/lib/security/audit';
 
 export const dynamic = 'force-dynamic';
@@ -14,6 +14,8 @@ export async function GET(request?: Request) {
     assertProductionReadinessProfile(request);
     phase = 'hosting_environment';
     assertHostingerEnvironment();
+    phase = 'production_database_binding';
+    assertProductionDatabaseBinding();
     phase = 'database_connection';
     const container = getDbContainer();
     if (isHostingerBusiness()) {

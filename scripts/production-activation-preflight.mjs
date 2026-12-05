@@ -25,7 +25,7 @@ export function validateInputs(env, version = process.versions.node) {
   }
   const runtime = parse(env.DATABASE_URL);
   const reader = parse(env.CAMS_AUDIT_READER_DATABASE_URL);
-  if (reader.username !== 'cams_audit_reader' || runtime.username === reader.username ||
+  if (reader.username !== 'cams_audit_reader' || runtime.username !== 'cams_runtime' ||
       runtime.hostname !== reader.hostname || runtime.port !== reader.port ||
       ['cams_migrator','cams_audit_gateway'].includes(runtime.username)) throw new Error('IDENTITY_SEPARATION');
   return { runtime, reader };
