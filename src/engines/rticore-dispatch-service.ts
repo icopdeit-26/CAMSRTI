@@ -6,7 +6,7 @@ import { featureFlags,integrationOutbox,journalEntries,journalLines } from '@/db
 import { DomainValidationError } from '@/lib/http/api';
 import { recordAuditEvent } from '@/lib/security/audit';
 import { journalEnvelope,envelopeHash,DockingError } from '@/engines/cams-journal-contract';
-import { MAX_ATTEMPTS,retryDelay,validateReceipt,validateReceiptContinuity,destination } from '@/engines/rticore-dispatch-policy';
+import { MAX_ATTEMPTS,retryDelay,reconciliationRetryAt,validateReceipt,validateReceiptContinuity,destination } from '@/engines/rticore-dispatch-policy';
 
 export type DispatchActor={tenantId:string;userId:string|null;role:string;canReset:boolean};
 export async function executeFinanceDispatch(actor:DispatchActor,{action,outboxId,reason}:{action:'dispatch'|'reconcile'|'reset_retry';outboxId:string;reason?:string}){
@@ -40,7 +40,10 @@ export async function executeFinanceDispatch(actor:DispatchActor,{action,outboxI
    if(row.leaseExpiresAt&&row.leaseExpiresAt>now)throw new DomainValidationError('Dispatch already in progress.','DISPATCH_BUSY',409);
    if(action==='dispatch'){
     if(!['pending','disabled_by_flag','failed','dispatching'].includes(row.status)||row.attemptCount>=MAX_ATTEMPTS||(row.nextAttemptAt&&row.nextAttemptAt>now))throw new DomainValidationError('Outbox is not eligible for retry.','RETRY_NOT_DUE',409);
-   }else if(row.status!=='acknowledged')throw new DomainValidationError('Acknowledgement required before reconciliation.','ACK_REQUIRED',409);
+   }else {
+    if(row.status!=='acknowledged')throw new DomainValidationError('Acknowledgement required before reconciliation.','ACK_REQUIRED',409);
+    if(row.nextAttemptAt&&row.nextAttemptAt>now)throw new DomainValidationError('Reconciliation retry is not yet due.','RECONCILE_NOT_DUE',409);
+   }
    const leaseToken=crypto.randomUUID(),attempt=action==='dispatch'?row.attemptCount+1:row.attemptCount;
    await db.update(integrationOutbox).set({status:action==='dispatch'?'dispatching':row.status,attemptCount:attempt,payloadHash,leaseToken,leaseExpiresAt:new Date(now.getTime()+60000)}).where(scope);
    return {reset:false as const,leaseToken,attempt,envelope,payloadHash,previousReceipt:row.externalReference,previousJournal:row.remoteJournalId};
@@ -62,7 +65,7 @@ export async function executeFinanceDispatch(actor:DispatchActor,{action,outboxI
    if(failure||!ack){
     const dead=action==='dispatch'&&(permanent||context.attempt>=MAX_ATTEMPTS);
     const status=action==='reconcile'?'acknowledged':dead?'dead_letter':'failed';
-    await db.update(integrationOutbox).set({status,lastError:failure??'INVALID_ACK',nextAttemptAt:action==='dispatch'&&!dead?new Date(done.getTime()+retryDelay(context.attempt)):null,leaseToken:null,leaseExpiresAt:null}).where(scope);
+    await db.update(integrationOutbox).set({status,lastError:failure??'INVALID_ACK',nextAttemptAt:action==='reconcile'?reconciliationRetryAt(done):!dead?new Date(done.getTime()+retryDelay(context.attempt)):null,leaseToken:null,leaseExpiresAt:null}).where(scope);
     await recordAuditEvent(db,{tenantId:actor.tenantId,actorUserId:actor.userId,actorRole:actor.role,action:'integration.rticore.failed',entityType:'integration_outbox',entityId:row.id,payload:{action,status,attempt:context.attempt,code:failure}});
     return {data:{status,error:failure,attempt:context.attempt},httpStatus:202};
    }
