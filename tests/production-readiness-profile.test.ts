@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assertProductionReadinessProfile } from '@/config/hosting';
+import { assertProductionReadinessProfile, assertProductionDatabaseBinding } from '@/config/hosting';
 
 describe('canonical production readiness profile', () => {
   const domain = 'cams.rtiinstitute.id';
@@ -32,4 +32,20 @@ describe('canonical production readiness profile', () => {
       NODE_ENV: 'production', CAMS_HOSTING_PROFILE: 'hostinger-business', CAMS_DEPLOYMENT_STAGE: 'staging',
     })).not.toThrow();
   });
+});
+
+describe('canonical production database binding',()=>{
+ const host='ep-shiny-star-bi436oxo.c-5.ap-southeast-1.aws.neon.tech';
+ const fixture={NODE_ENV:'production' as const,CAMS_HOSTING_PROFILE:'hostinger-business',CAMS_DEPLOYMENT_STAGE:'production',DATABASE_URL:'postgresql://cams_runtime:fixture-only@'+host+'/camsrti?sslmode=verify-full',CAMS_AUDIT_READER_DATABASE_URL:'postgresql://cams_audit_reader:fixture-only@'+host+'/camsrti?sslmode=verify-full'};
+ it('accepts the same approved endpoint for runtime and audit reader, direct or pooled',()=>{
+  expect(()=>assertProductionDatabaseBinding(fixture)).not.toThrow();
+  expect(()=>assertProductionDatabaseBinding({...fixture,DATABASE_URL:fixture.DATABASE_URL.replace(host,host.replace('.','-pooler.')),CAMS_AUDIT_READER_DATABASE_URL:fixture.CAMS_AUDIT_READER_DATABASE_URL.replace(host,host.replace('.','-pooler.'))})).not.toThrow();
+ });
+ it('rejects wrong branch, database, role, TLS, missing reader and endpoint mismatch',()=>{
+  for(const patch of [{DATABASE_URL:fixture.DATABASE_URL.replace(host,'rehearsal.example.invalid')},{DATABASE_URL:fixture.DATABASE_URL.replace('/camsrti','/other')},{DATABASE_URL:fixture.DATABASE_URL.replace('cams_runtime','cams_staging_app')},{DATABASE_URL:fixture.DATABASE_URL.replace('verify-full','require')},{CAMS_AUDIT_READER_DATABASE_URL:''},{CAMS_AUDIT_READER_DATABASE_URL:fixture.CAMS_AUDIT_READER_DATABASE_URL.replace(host,host.replace('.','-pooler.'))}])expect(()=>assertProductionDatabaseBinding({...fixture,...patch})).toThrow();
+ });
+ it('does not apply production binding to isolated staging or generic CI',()=>{
+  expect(()=>assertProductionDatabaseBinding({CAMS_HOSTING_PROFILE:'hostinger-business',CAMS_DEPLOYMENT_STAGE:'staging'})).not.toThrow();
+  expect(()=>assertProductionDatabaseBinding({NODE_ENV:'test'})).not.toThrow();
+ });
 });

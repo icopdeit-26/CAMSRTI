@@ -27,3 +27,5 @@ for(const [name,patch,version,code] of [
   ['migrator as runtime',{DATABASE_URL:fixture.DATABASE_URL.replace('cams_runtime','cams_migrator')},'22.12.0','IDENTITY_SEPARATION'],
   ['shared reader identity',{CAMS_AUDIT_READER_DATABASE_URL:fixture.DATABASE_URL},'22.12.0','IDENTITY_SEPARATION']
 ]) test(name,()=>assert.throws(()=>validateInputs({...fixture,...patch},version),new RegExp(code)));
+
+test('production preflight rejects historical staging and arbitrary runtime roles',()=>{for(const role of ['cams_staging_app','other_runtime'])assert.throws(()=>validateInputs({...fixture,DATABASE_URL:fixture.DATABASE_URL.replace('cams_runtime',role)},'22.12.0'),/IDENTITY_SEPARATION/);});
