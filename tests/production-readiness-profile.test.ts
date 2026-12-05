@@ -45,7 +45,7 @@ describe('canonical production database binding',()=>{
   for(const patch of [{DATABASE_URL:fixture.DATABASE_URL.replace(host,'rehearsal.example.invalid')},{DATABASE_URL:fixture.DATABASE_URL.replace('/camsrti','/other')},{DATABASE_URL:fixture.DATABASE_URL.replace('cams_runtime','cams_staging_app')},{DATABASE_URL:fixture.DATABASE_URL.replace('verify-full','require')},{CAMS_AUDIT_READER_DATABASE_URL:''},{CAMS_AUDIT_READER_DATABASE_URL:fixture.CAMS_AUDIT_READER_DATABASE_URL.replace(host,host.replace('.','-pooler.'))}])expect(()=>assertProductionDatabaseBinding({...fixture,...patch})).toThrow();
  });
  it('does not apply production binding to isolated staging or generic CI',()=>{
-  expect(()=>assertProductionDatabaseBinding({CAMS_HOSTING_PROFILE:'hostinger-business',CAMS_DEPLOYMENT_STAGE:'staging'})).not.toThrow();
+  expect(()=>assertProductionDatabaseBinding({NODE_ENV:'production',CAMS_HOSTING_PROFILE:'hostinger-business',CAMS_DEPLOYMENT_STAGE:'staging'})).not.toThrow();
   expect(()=>assertProductionDatabaseBinding({NODE_ENV:'test'})).not.toThrow();
  });
 });
