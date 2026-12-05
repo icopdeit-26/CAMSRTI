@@ -10,6 +10,7 @@ import {
   tenants,
   labTemplates,
   enrollments,
+  invoices,
   assessments,
   assessmentResults,
   assessmentSubmissions,
@@ -350,10 +351,20 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
     for (const amount of [0, -1, 0.001, Infinity, NaN]) {
       await expect(recordTuitionPaymentAndActivateEnrollment(db, {invoiceId: invoice!.id, amount, idempotencyKey: `INVALID-${String(amount)}`, actorUserId: financeMgrId, actorRole: 'national_finance_manager'})).rejects.toThrow(/Payment must be positive/);
     }
+    // Receipt reuse with another idempotency key must not increase a partial invoice balance.
+    const receipt='E2E-RECEIPT-'+invoice!.id;
+    const part={invoiceId:invoice!.id,amount:1,idempotencyKey:'E2E-PART-'+invoice!.id,externalReference:receipt,actorUserId:financeMgrId,actorRole:'national_finance_manager'};
+    const first=await recordTuitionPaymentAndActivateEnrollment(db,part);
+    expect(first.deduplicated).toBe(false);
+    expect((await recordTuitionPaymentAndActivateEnrollment(db,{...part,externalReference:' '+receipt+' '})).deduplicated).toBe(true);
+    await expect(recordTuitionPaymentAndActivateEnrollment(db,{...part,idempotencyKey:'E2E-OTHER-'+invoice!.id})).rejects.toMatchObject({code:'DUPLICATE_PAYMENT_REFERENCE'});
+    const [partial]=await db.select().from(invoices).where(eq(invoices.id,invoice!.id));
+    expect(partial?.paidAmount).toBe('1.00');
+    expect(partial?.invoiceStatus).toBe('partially_paid');
     // Pay invoice -> activates enrollment + creates balanced journal
     const payRes = await recordTuitionPaymentAndActivateEnrollment(db, {
       invoiceId: invoice!.id,
-      amount: Number(invoice!.totalAmount),
+      amount: Number(invoice!.totalAmount)-1,
       idempotencyKey: `E2E-TUITION-${invoice!.id}`,
       actorUserId: financeMgrId,
       actorRole: 'national_finance_manager',

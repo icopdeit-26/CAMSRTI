@@ -3230,10 +3230,11 @@
       "id": "UAT-352",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Public transcript native proof lifecycle",
+      "requirement": "V17.5-ACCEPTANCE-TRACEABILITY",
+      "test": "ops/transcript-proof-certification.ts :: certifyPublicTranscriptProof (native PostgreSQL acceptance)",
+      "evidence": null,
+      "expected": "Restricted runtime exact proof lookup, private transcript denial, tamper rejection, revocation"
     },
     {
       "id": "UAT-353",
@@ -3861,46 +3862,51 @@
       "id": "UAT-419",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Receivable exact monetary aggregation",
+      "requirement": "V17.5-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/receivable-report.unit.test.ts :: uses exact cents and separates tenant and currency",
+      "evidence": null,
+      "expected": "Exact amounts by tenant/currency"
     },
     {
       "id": "UAT-420",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Receivable aging boundaries",
+      "requirement": "V17.5-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/receivable-report.unit.test.ts :: uses UTC date aging boundaries without mixing current and overdue",
+      "evidence": null,
+      "expected": "Current and overdue buckets correct"
     },
     {
       "id": "UAT-421",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Receivable invalid record handling",
+      "requirement": "V17.5-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/receivable-report.unit.test.ts :: excludes noncollectible and inconsistent records and reports exceptions",
+      "evidence": null,
+      "expected": "Invalid or noncollectible excluded; exceptions reported"
     },
     {
       "id": "UAT-422",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Payment replay identity",
+      "requirement": "V17.5-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/payment-replay-policy.unit.test.ts :: accepts the same receipt and amount",
+      "evidence": null,
+      "expected": "Same receipt replay accepted without new posting"
     },
     {
       "id": "UAT-423",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Payment replay mismatch",
+      "requirement": "V17.5-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/payment-replay-policy.unit.test.ts :: rejects different invoice, amount, channel or reference",
+      "evidence": null,
+      "expected": "Changed identity rejected"
     },
     {
       "id": "UAT-424",
@@ -4685,19 +4691,21 @@
       "id": "UAT-509",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Production upgrade direct target gate",
+      "requirement": "V17.5-ACCEPTANCE-TRACEABILITY",
+      "test": "scripts/production-transcript-upgrade.node-test.mjs :: accepts only approved direct target with explicit change and recovery references",
+      "evidence": null,
+      "expected": "Incorrect identity or missing references rejected"
     },
     {
       "id": "UAT-510",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Production upgrade historic checksum gate",
+      "requirement": "V17.5-ACCEPTANCE-TRACEABILITY",
+      "test": "scripts/production-transcript-upgrade.node-test.mjs :: only exact historic 17 checksums allow 0014",
+      "evidence": null,
+      "expected": "Wrong baseline rejected"
     },
     {
       "id": "UAT-511",
