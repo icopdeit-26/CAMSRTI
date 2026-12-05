@@ -36,3 +36,5 @@ jobs:
         run: npm ci
       - name: Run native PostgreSQL rollback and concurrency tests
         run: npx vitest run tests/postgres-atomicity.integration.test.ts
+      - name: Rehearse payment reference uniqueness (rollback only)
+        run: npx vitest run tests/payment-reference-db-candidate.integration.test.ts
