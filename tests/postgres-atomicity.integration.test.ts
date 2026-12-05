@@ -103,11 +103,11 @@ describe.skipIf(!url)('Native PostgreSQL transaction and concurrency acceptance'
    const rollback=new Error('scheduler fixture rollback');
    await expect(container.db.transaction(async tx=>{
      const add=async(label:string,overrides:Partial<typeof integrationOutbox.$inferInsert>={})=>{
-       const [row]=await tx.insert(integrationOutbox).values({tenantId,targetSystem:'rticore_finance',eventType:'journal.test',idempotencyKey:key+'-'+label,payload:{},status:'acknowledged',reconciliationStatus:'pending_review',createdAt:at(-30),processedAt:at(-10),...overrides}).returning({id:integrationOutbox.id});
+       const [row]=await tx.insert(integrationOutbox).values({tenantId,targetSystem:'rticore_finance',eventType:'journal.test',idempotencyKey:key+'-'+label,payload:{},status:'acknowledged',reconciliationStatus:'pending_review',createdAt:at(-30),processedAt:at(-10),...overrides}).returning();
        return row!.id;
      };
      const oldest=await add('oldest',{nextAttemptAt:at(-20)});
-     await add('later',{nextAttemptAt:at(-3)});
+     const later=await add('later',{nextAttemptAt:at(-3)});
      await add('future',{nextAttemptAt:at(1)});
      await add('recent',{processedAt:at(-0.5)});
      await add('leased',{leaseExpiresAt:at(1)});
@@ -124,8 +124,7 @@ describe.skipIf(!url)('Native PostgreSQL transaction and concurrency acceptance'
      expect(selected.dispatch.map(r=>r.id)).toEqual([dispatch1,dispatch2]);
      await tx.update(integrationOutbox).set({nextAttemptAt:at(5)}).where(eq(integrationOutbox.id,oldest));
      const next=await selectDueRticoreWork(tx as unknown as typeof container.db,tenantId,now);
-     expect(next.reconcile).toHaveLength(1);
-     expect(next.reconcile[0]?.id).not.toBe(oldest);
+     expect(next.reconcile.map(r=>r.id)).toEqual([later]);
      throw rollback;
    })).rejects.toThrow(rollback.message);
  },60000);
