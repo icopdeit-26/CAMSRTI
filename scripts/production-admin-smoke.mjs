@@ -9,7 +9,7 @@ import {assertActivationCheckout} from './production-activate.mjs';
 const origin='https://cams.rtiinstitute.id';
 const check=(ok,code)=>{if(!ok)throw new Error(code);};
 export function validateSmokeInput(input){
- check(input&&Object.keys(input).sort().join(',')==='email,password,totpCode'&&typeof input.email==='string'&&/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(input.email)&&input.email.length<=180&&typeof input.password==='string'&&input.password.length>=16&&Buffer.byteLength(input.password,'utf8')<=72&&typeof input.totpCode==='string'&&/^\\d{6}$/.test(input.totpCode),'INVALID_PRIVATE_INPUT');
+ check(input&&Object.keys(input).sort().join(',')==='email,password,totpCode'&&typeof input.email==='string'&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)&&input.email.length<=180&&typeof input.password==='string'&&input.password.length>=16&&Buffer.byteLength(input.password,'utf8')<=72&&typeof input.totpCode==='string'&&/^\d{6}$/.test(input.totpCode),'INVALID_PRIVATE_INPUT');
  return {...input,email:input.email.trim().toLowerCase()};
 }
 export async function smokeAdmin(input,sha,fetcher=fetch){

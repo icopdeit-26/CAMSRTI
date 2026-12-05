@@ -26,3 +26,5 @@ test('successful administrator smoke distinguishes pending master data from logi
 test('rejects wrong deployed SHA before transmitting credentials',async()=>{const {f,calls}=mock({sha:'b'.repeat(40)});await assert.rejects(smokeAdmin(credentials,sha,f),/EXACT_RELEASE/);assert.deepEqual(calls,['/api/ready']);});
 test('revokes session after scope or finance segregation failure',async()=>{for(const patch of [{session:{mfaVerified:false}},{financeStatus:200}]){const {f,calls}=mock(patch);await assert.rejects(smokeAdmin(credentials,sha,f));assert.equal(calls.at(-2),'/api/v1/auth/logout');assert.equal(calls.at(-1),'/api/v1/auth/session');}});
 test('rejects missing OTP, extra fields and oversized password',()=>{for(const value of [{...credentials,totpCode:''},{...credentials,unexpected:true},{...credentials,password:'x'.repeat(73)}])assert.throws(()=>validateSmokeInput(value));});
+
+test('accepts valid email and six-digit OTP before any request',()=>{assert.deepEqual(validateSmokeInput(credentials),credentials);for(const email of ['bad-address','a b@example.invalid','a@example'])assert.throws(()=>validateSmokeInput({...credentials,email}),/INVALID_PRIVATE_INPUT/);});
