@@ -11,6 +11,7 @@ import {assertActivationCheckout} from './production-activate.mjs';
 export const MIGRATION='0014_transcript_public_proof.sql';
 export function validateUpgradeTarget(env,version=process.versions.node){
  const {runtime}=validateInputs(env,version);
+ if(runtime.username!=='cams_runtime')throw new Error('Production transcript grants require cams_runtime');
  const target=new URL(env.CAMS_MIGRATION_DATABASE_URL??'');
  const host=runtime.hostname.replace(/-pooler(?=\.)/,'');
  if(!['postgresql:','postgres:'].includes(target.protocol)||target.username!=='cams_migrator'||!target.password||target.hostname!==host||target.pathname!=='/camsrti'||target.hash||(target.port&&target.port!=='5432')||target.searchParams.getAll('sslmode').length!==1||target.searchParams.get('sslmode')!=='verify-full'||[...target.searchParams.keys()].some(k=>!['sslmode','channel_binding'].includes(k))||target.searchParams.getAll('channel_binding').length>1||target.searchParams.getAll('channel_binding').some(v=>!['require','prefer'].includes(v)))throw new Error('Direct verified migration identity required');
@@ -28,25 +29,46 @@ function readManifest(){
  for(const row of manifest.migrations){const bytes=readFileSync(join('drizzle',row.filename));if(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')!==row.gitBlob)throw new Error('Manifest mismatch');files.set(row.filename,createHash('sha256').update(bytes).digest('hex'));if(row.filename===MIGRATION)migration=bytes.toString('utf8');}
  return {files,migration};
 }
+export function upgradeMode(args){
+ if(args.length===0)return 'apply';
+ if(args.length===1&&args[0]==='--preflight-only')return 'preflight';
+ throw new Error('Unexpected arguments');
+}
+async function verifyOperatorIdentity(c){
+  const {rows:[identity]}=await c.query("SELECT current_user='cams_migrator' AND current_database()='camsrti' AND (SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()) AND rolbypassrls AND NOT rolsuper AS safe FROM pg_roles WHERE rolname=current_user");
+  if(identity?.safe!==true)throw new Error('Operator identity mismatch');
+}
+async function verifyBaseline(c,files){
+  const {rows:ledger}=await c.query('SELECT filename,checksum FROM public._rti_schema_migrations');verifyLedger(ledger,files);
+  const {rows:[baseline]}=await c.query("SELECT NOT EXISTS(SELECT 1 FROM public.lms_transcripts WHERE issued_at IS NOT NULL) AND to_regclass('public.lms_transcript_public_proofs') IS NULL AND to_regprocedure('public.cams_sync_transcript_proof()') IS NULL AND EXISTS(SELECT 1 FROM pg_roles WHERE rolname='cams_runtime' AND rolcanlogin AND NOT(rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb OR rolreplication) AND NOT has_schema_privilege('cams_runtime','public','CREATE')) AS safe");
+  if(baseline?.safe!==true)throw new Error('Unexpected schema or historical issuance');
+}
 async function main(){
- if(!process.stdin.isTTY||!process.stdout.isTTY||process.env.CI||process.argv.length!==2)throw new Error('Trusted interactive terminal required');
+ if(!process.stdin.isTTY||!process.stdout.isTTY||process.env.CI)throw new Error('Trusted interactive terminal required');
+ const mode=upgradeMode(process.argv.slice(2));
  const env=process.env,target=validateUpgradeTarget(env);
  const git=args=>execFileSync('git',args,{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
  assertActivationCheckout(env.CAMS_EXPECTED_RELEASE_SHA,git(['rev-parse','HEAD']),git(['status','--porcelain','--untracked-files=normal']));
  const {files,migration}=readManifest();
- const rl=createInterface({input:process.stdin,output:process.stdout});
- try{if(await rl.question('Confirm verified recovery checkpoint, approved change and paused traffic. Type APPLY CAMSRTI 0014: ')!=='APPLY CAMSRTI 0014')throw new Error('Declined');}finally{rl.close();}
  const {default:pg}=await import('pg');
  const c=new pg.Client({connectionString:target.toString(),connectionTimeoutMillis:10000,statement_timeout:60000});
  try{
-  await c.connect();await c.query('BEGIN');await c.query("SET LOCAL lock_timeout='5s'; SET LOCAL row_security=off");
-  const {rows:[identity]}=await c.query("SELECT current_user='cams_migrator' AND current_database()='camsrti' AND (SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()) AND rolbypassrls AND NOT rolsuper AS safe FROM pg_roles WHERE rolname=current_user");
-  if(identity?.safe!==true)throw new Error('Operator identity mismatch');
+  await c.connect();
+  await c.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+  await c.query("SET LOCAL lock_timeout='5s'; SET LOCAL row_security=off");
+  await verifyOperatorIdentity(c);
+  await verifyBaseline(c,files);
+  await c.query('ROLLBACK');
+  console.log('PASS 0014 read-only baseline; no schema or data changed. External recovery and deployment approvals still required.');
+  if(mode==='preflight')return;
+  const rl=createInterface({input:process.stdin,output:process.stdout});
+  try{if(await rl.question('Confirm verified recovery checkpoint, approved change and paused traffic. Type APPLY CAMSRTI 0014: ')!=='APPLY CAMSRTI 0014')throw new Error('Declined');}finally{rl.close();}
+  await c.query('BEGIN');
+  await c.query("SET LOCAL lock_timeout='5s'; SET LOCAL row_security=off");
+  await verifyOperatorIdentity(c);
   await c.query('SELECT pg_advisory_xact_lock(79132601)');
   await c.query('LOCK TABLE public.lms_transcripts IN ACCESS EXCLUSIVE MODE NOWAIT');
-  const {rows:ledger}=await c.query('SELECT filename,checksum FROM public._rti_schema_migrations');verifyLedger(ledger,files);
-  const {rows:[baseline]}=await c.query("SELECT NOT EXISTS(SELECT 1 FROM public.lms_transcripts WHERE issued_at IS NOT NULL) AND to_regclass('public.lms_transcript_public_proofs') IS NULL AND to_regprocedure('public.cams_sync_transcript_proof()') IS NULL AND EXISTS(SELECT 1 FROM pg_roles WHERE rolname='cams_runtime' AND rolcanlogin AND NOT(rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb OR rolreplication)) AS safe");
-  if(baseline?.safe!==true)throw new Error('Unexpected schema or historical issuance');
+  await verifyBaseline(c,files);
   for(const statement of migration.split('--> statement-breakpoint').map(s=>s.trim()).filter(Boolean))await c.query(statement);
   await c.query('REVOKE ALL ON TABLE public.lms_transcript_public_proofs FROM cams_runtime');
   await c.query('GRANT SELECT,INSERT,UPDATE ON TABLE public.lms_transcript_public_proofs TO cams_runtime');

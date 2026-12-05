@@ -1,0 +1,7 @@
+# Production activation: 0014 preflight and first administrator
+Use the protected local operator checkout and approved exact release. The configured Hostinger runtime must use cams_runtime, not the historical staging role, because 0014 grants target cams_runtime. Never disclose connection strings, password or OTP. Confirm the actual Hostinger runtime connection, recovery checkpoint and change approval externally; the script does not certify backup recovery.
+With the environment in PRODUCTION_BOOTSTRAP.md and explicit CAMS_UPGRADE_CONFIRM=TRANSCRIPT_PROOF_0014, CAMS_CHANGE_APPROVAL_REFERENCE and CAMS_RECOVERY_REFERENCE:
+```sh
+npm run db:production:upgrade-transcript -- --preflight-only
+```
+This verifies the exact 17 migration checksum baseline and absence of historical issued transcripts/proof objects, in a read-only transaction. No schema or data is changed. After independent approval, tested backup and paused traffic, run without the flag and confirm interactively. The script repeats baseline validation under lock before applying. Then deploy the approved release and verify HTTPS readiness and SHA before running production:preflight and production:activate. Do not send a temporary password before account creation; enrollment generates a new password locally and proves the owner controls the authenticator. Master data operators require their own approved identities and manifests.
