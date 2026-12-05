@@ -3,13 +3,14 @@ import { Pool } from 'pg';
 import { beforeAll, afterAll, describe, expect, it } from 'vitest';
 import { and, eq, inArray } from 'drizzle-orm';
 import { createDatabase, runSqlMigrations } from '@/db/client';
+import { selectDueRticoreWork } from '@/engines/rticore-scheduler-selection';
 import { withAtomicMutation } from '@/db/atomic';
 import { recordTuitionPaymentAndActivateEnrollment } from '@/engines/operations-service';
 import { requestRefund } from '@/engines/refund-request-service';
 import { seedEnterpriseDatabase } from '@/db/seed-data';
 import { generatePartnerSettlement } from '@/engines/enterprise-workflows';
 import { rejectTrainerTimesheet } from '@/engines/trainer-request-service';
-import { organizations, auditEvents, partnerContracts, users, trainerTimesheets, trainerAssignments, invoices, refunds, enrollments, students, payments, journalEntries, journalLines, integrationOutbox } from '@/db/schema';
+import { organizations, auditEvents, partnerContracts, users, trainerTimesheets, trainerAssignments, invoices, refunds, enrollments, students, payments, journalEntries, journalLines, integrationOutbox, tenants } from '@/db/schema';
 import { recordAuditEvent, verifyAuditChain } from '@/lib/security/audit';
 
 const url=process.env.CAMS_CI_POSTGRES_URL;
@@ -91,6 +92,42 @@ describe.skipIf(!url)('Native PostgreSQL transaction and concurrency acceptance'
    expect(journals[0]?.totalCredit).toBe('1.00');
    expect(await db.select().from(journalLines).where(eq(journalLines.journalEntryId,journals[0]!.id))).toHaveLength(2);
    expect(await db.select().from(integrationOutbox).where(eq(integrationOutbox.idempotencyKey,'OUTBOX-JRN-'+journals[0]!.id))).toHaveLength(1);
+ },60000);
+ it('selects only eligible RTICORE work, orders due retries, and excludes other tenants',async()=>{
+   const now=new Date('2020-01-01T00:10:00Z');
+   const at=(minutes:number)=>new Date(now.getTime()+minutes*60000);
+   const ids=await container.db.select({id:tenants.id}).from(tenants).limit(2);
+   expect(ids).toHaveLength(2);
+   const tenantId=ids[0]!.id, other=ids[1]!.id;
+   const key=crypto.randomUUID();
+   const rollback=new Error('scheduler fixture rollback');
+   await expect(container.db.transaction(async tx=>{
+     const add=async(label:string,overrides:Partial<typeof integrationOutbox.$inferInsert>={})=>{
+       const [row]=await tx.insert(integrationOutbox).values({tenantId,targetSystem:'rticore_finance',eventType:'journal.test',idempotencyKey:key+'-'+label,payload:{},status:'acknowledged',reconciliationStatus:'pending_review',createdAt:at(-30),processedAt:at(-10),...overrides}).returning({id:integrationOutbox.id});
+       return row!.id;
+     };
+     const oldest=await add('oldest',{nextAttemptAt:at(-20)});
+     await add('later',{nextAttemptAt:at(-3)});
+     await add('future',{nextAttemptAt:at(1)});
+     await add('recent',{processedAt:at(-0.5)});
+     await add('leased',{leaseExpiresAt:at(1)});
+     await add('terminal',{reconciliationStatus:'reconciled'});
+     await add('other-tenant',{tenantId:other,nextAttemptAt:at(-29)});
+     await add('other-system',{targetSystem:'trainlive',nextAttemptAt:at(-29)});
+     const dispatch1=await add('dispatch-old',{status:'failed',nextAttemptAt:at(-25)});
+     const dispatch2=await add('dispatch-new',{status:'pending',createdAt:at(-15)});
+     await add('dispatch-future',{status:'failed',nextAttemptAt:at(1)});
+     await add('dispatch-budget',{status:'failed',attemptCount:5});
+     await add('dispatch-leased',{status:'dispatching',leaseExpiresAt:at(1)});
+     const selected=await selectDueRticoreWork(tx as unknown as typeof container.db,tenantId,now);
+     expect(selected.reconcile.map(r=>r.id)).toEqual([oldest]);
+     expect(selected.dispatch.map(r=>r.id)).toEqual([dispatch1,dispatch2]);
+     await tx.update(integrationOutbox).set({nextAttemptAt:at(5)}).where(eq(integrationOutbox.id,oldest));
+     const next=await selectDueRticoreWork(tx as unknown as typeof container.db,tenantId,now);
+     expect(next.reconcile).toHaveLength(1);
+     expect(next.reconcile[0]?.id).not.toBe(oldest);
+     throw rollback;
+   })).rejects.toThrow(rollback.message);
  },60000);
  it('rolls back business data and audit event together',async()=>{
    const code='ROLLBACK-'+crypto.randomUUID();

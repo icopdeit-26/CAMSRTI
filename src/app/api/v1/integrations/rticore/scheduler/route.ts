@@ -1,12 +1,12 @@
-import {and,eq,inArray,or,isNull,lte,lt,asc,sql} from 'drizzle-orm';
+import {eq} from 'drizzle-orm';
 import {z} from 'zod';
 import {getDb} from '@/db/client';
 import {withTenantTransaction} from '@/db/tenant-context';
-import {featureFlags,integrationOutbox} from '@/db/schema';
+import {featureFlags} from '@/db/schema';
 import {apiError,apiSuccess,getCorrelationId,DomainValidationError} from '@/lib/http/api';
 import {validToken} from '@/engines/cams-journal-contract';
 import {executeFinanceDispatch} from '@/engines/rticore-dispatch-service';
-import {MAX_ATTEMPTS} from '@/engines/rticore-dispatch-policy';
+import {selectDueRticoreWork} from '@/engines/rticore-scheduler-selection';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export async function POST(request:Request){
@@ -19,10 +19,7 @@ export async function POST(request:Request){
  const {dispatch,reconcile}=await withTenantTransaction(getDb(),tenant.data,async db=>{
  const [flag]=await db.select().from(featureFlags).where(eq(featureFlags.flagKey,'FEATURE_RTICORE_FINANCE_SYNC'));
  if(!flag?.isEnabled)throw new DomainValidationError('Integration disabled.','INTEGRATION_DISABLED',503);
- const now=new Date(),scope=and(eq(integrationOutbox.tenantId,tenant.data),eq(integrationOutbox.targetSystem,'rticore_finance'),or(isNull(integrationOutbox.leaseExpiresAt),lte(integrationOutbox.leaseExpiresAt,now)));
- const dispatch=await db.select({id:integrationOutbox.id}).from(integrationOutbox).where(and(scope,inArray(integrationOutbox.status,['pending','failed','disabled_by_flag','dispatching']),lt(integrationOutbox.attemptCount,MAX_ATTEMPTS),or(isNull(integrationOutbox.nextAttemptAt),lte(integrationOutbox.nextAttemptAt,now)))).orderBy(asc(integrationOutbox.createdAt)).limit(2);
- const reconcile=await db.select({id:integrationOutbox.id}).from(integrationOutbox).where(and(scope,eq(integrationOutbox.status,'acknowledged'),inArray(integrationOutbox.reconciliationStatus,['unreconciled','received','pending_review']),or(isNull(integrationOutbox.processedAt),lte(integrationOutbox.processedAt,new Date(now.getTime()-60000))),or(isNull(integrationOutbox.nextAttemptAt),lte(integrationOutbox.nextAttemptAt,now)))).orderBy(asc(sql`coalesce(${integrationOutbox.nextAttemptAt},${integrationOutbox.processedAt},${integrationOutbox.createdAt})`),asc(integrationOutbox.id)).limit(1);
- return {dispatch,reconcile};
+ return selectDueRticoreWork(db,tenant.data,new Date());
  });
  const actor={tenantId:tenant.data,userId:null,role:'rticore_retry_scheduler',canReset:false};
  const results=[];
