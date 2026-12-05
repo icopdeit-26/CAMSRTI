@@ -64,3 +64,19 @@ export function assertProductionReadinessProfile(request?: Request, env: NodeJS.
     throw new Error('Canonical production readiness requires the managed production profile');
   }
 }
+
+/** A matching schema on a rehearsal branch is not proof of production identity. */
+export function assertProductionDatabaseBinding(env: NodeJS.ProcessEnv = process.env) {
+  if (!isHostingerBusiness(env) || (env.CAMS_DEPLOYMENT_STAGE ?? 'production') !== 'production') return;
+  const approvedHost = /^ep-shiny-star-bi436oxo(?:-pooler)?\.c-5\.ap-southeast-1\.aws\.neon\.tech$/;
+  const runtime = new URL(env.DATABASE_URL ?? '');
+  const reader = new URL(env.CAMS_AUDIT_READER_DATABASE_URL ?? '');
+  for (const url of [runtime, reader]) {
+    pgRuntimeOptions(url.toString(), env);
+    if (!approvedHost.test(url.hostname) || url.pathname !== '/camsrti') throw new Error('Production database binding mismatch');
+  }
+  if (runtime.username !== 'cams_runtime' || reader.username !== 'cams_audit_reader' ||
+      runtime.hostname !== reader.hostname || runtime.port !== reader.port) {
+    throw new Error('Production database role or endpoint mismatch');
+  }
+}
