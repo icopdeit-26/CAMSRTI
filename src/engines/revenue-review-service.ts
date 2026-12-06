@@ -1,13 +1,13 @@
-import {and,eq} from 'drizzle-orm';
+import {and,eq,inArray} from 'drizzle-orm';
 import type {AppDatabase} from '@/db/client';
 import {withAtomicDatabaseMutation} from '@/db/atomic';
 import {setTenantContext} from '@/db/tenant-context';
-import {approvalWorkflows,invoices,enrollments,cohorts,graduationRecords,refunds,journalEntries,journalLines} from '@/db/schema';
+import {approvalWorkflows,invoices,enrollments,cohorts,graduationRecords,refunds,payments,journalEntries,journalLines} from '@/db/schema';
 import {D} from '@/lib/money';
 import {DomainValidationError} from '@/lib/http/api';
 import {assertNoSelfApproval} from '@/lib/security/rbac';
 import {recordAuditEvent} from '@/lib/security/audit';
-import {reviewableRevenueAmount,assertDeferredJournal} from './revenue-review-policy';
+import {reviewableRevenueAmount,assertDeferredJournal,assertSettledPaymentEvidence} from './revenue-review-policy';
 const key='tuition_revenue_review';
 async function evidence(db:AppDatabase,tenantId:string,invoiceId:string){
  const [inv]=await db.select().from(invoices).where(and(eq(invoices.tenantId,tenantId),eq(invoices.id,invoiceId)));
@@ -20,11 +20,18 @@ async function evidence(db:AppDatabase,tenantId:string,invoiceId:string){
  const grad=await db.select().from(graduationRecords).where(and(eq(graduationRecords.tenantId,tenantId),eq(graduationRecords.enrollmentId,enr.id),eq(graduationRecords.studentId,enr.studentId),eq(graduationRecords.cohortId,enr.cohortId),eq(graduationRecords.programId,enr.programId)));
  if(grad.length!==1||grad[0]?.eligibilityStatus!=='graduated'||!grad[0].tuitionCleared||!grad[0].approvedBy||!grad[0].graduatedAt||grad[0].graduatedAt>now)throw new DomainValidationError('Verified graduation record required.','REVENUE_COMPLETION_REQUIRED',409);
  const amount=reviewableRevenueAmount(inv,enr.netTuition);
+ const tenantPayments=await db.select().from(payments).where(eq(payments.tenantId,tenantId));
+ const paymentIds=tenantPayments.filter(p=>p.invoiceId===inv.id).map(p=>p.id);
+ const paymentJournals=paymentIds.length?await db.select().from(journalEntries).where(and(eq(journalEntries.tenantId,tenantId),eq(journalEntries.sourceType,'tuition_payment'),inArray(journalEntries.sourceId,paymentIds))):[];
+ const paymentJournalIds=paymentJournals.map(j=>j.id);
+ const paymentReversals=paymentJournalIds.length?await db.select().from(journalEntries).where(and(eq(journalEntries.tenantId,tenantId),inArray(journalEntries.reversesJournalId,paymentJournalIds))):[];
+ const paymentLines=paymentJournalIds.length?await db.select().from(journalLines).where(inArray(journalLines.journalEntryId,paymentJournalIds)):[];
+ assertSettledPaymentEvidence(inv,amount,tenantPayments,[...paymentJournals,...paymentReversals.filter(r=>!paymentJournalIds.includes(r.id))],paymentLines);
  const rs=await db.select().from(refunds).where(and(eq(refunds.tenantId,tenantId),eq(refunds.invoiceId,inv.id)));
  if(rs.some(r=>r.status!=='rejected'))throw new DomainValidationError('Refund conflict requires separate review.','REVENUE_REFUND_CONFLICT',409);
  const js=await db.select().from(journalEntries).where(and(eq(journalEntries.tenantId,tenantId),eq(journalEntries.sourceId,inv.id)));
  const originals=js.filter(j=>j.sourceType==='tuition_invoice');
- if(originals.length!==1||originals[0]?.status!=='posted'||!D(originals[0].totalDebit).eq(D(amount))||!D(originals[0].totalCredit).eq(D(amount))||js.some(j=>j.sourceType==='revenue_recognition'))throw new DomainValidationError('Unique unreconciled deferred tuition journal required.','DEFERRED_JOURNAL_REQUIRED',409);
+ if(originals.length!==1||originals[0]?.status!=='posted'||originals[0]?.reversesJournalId!==null||!D(originals[0].totalDebit).eq(D(amount))||!D(originals[0].totalCredit).eq(D(amount))||js.some(j=>j.sourceType==='revenue_recognition'))throw new DomainValidationError('Unique unreconciled deferred tuition journal required.','DEFERRED_JOURNAL_REQUIRED',409);
  const original=originals[0]!;
  const reversals=await db.select({id:journalEntries.id}).from(journalEntries).where(and(eq(journalEntries.tenantId,tenantId),eq(journalEntries.reversesJournalId,original.id)));
  if(reversals.length)throw new DomainValidationError('Original journal has reversal evidence.','DEFERRED_JOURNAL_REQUIRED',409);
