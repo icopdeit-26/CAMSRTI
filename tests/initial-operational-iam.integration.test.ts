@@ -1,4 +1,6 @@
 import {describe,it,expect} from 'vitest';
+import {eq} from 'drizzle-orm';
+import {readBusinessPrerequisites} from '@/engines/business-readiness-checks';
 import {createDatabase,runSqlMigrations} from '@/db/client';
 import {bootstrapProduction} from '@/db/production-bootstrap';
 import {provisionInitialFinanceUsers} from '@/db/initial-finance-users';
@@ -60,6 +62,20 @@ describe('Initial operational IAM acceptance (isolated PGlite)',()=>{
     expect(member?.tenantId).toBe(tenantId);
     expect(member?.roleId).toBe(catalog.find(r=>r.code===fixture.role)?.id);
    }
+   const ready=()=>readBusinessPrerequisites(db.db,tenantId);
+   expect(await ready()).toMatchObject({admin:true,academic_users:true,finance_users:true,cohort:false});
+   for(const fixture of [finance[0]!,academic[0]!]){
+    const id=all.find(u=>u.email===fixture.email)!.id;
+    await db.db.update(users).set({mfaSecret:null}).where(eq(users.id,id));
+    expect((await ready())[fixture.role==='national_finance_staff'?'finance_users':'academic_users']).toBe(false);
+    await db.db.update(users).set({mfaSecret:fixture.role==='national_finance_staff'?finance[1]!.mfaSecret:academic[1]!.mfaSecret}).where(eq(users.id,id));
+    expect((await ready())[fixture.role==='national_finance_staff'?'finance_users':'academic_users']).toBe(false);
+    await db.db.update(users).set({mfaSecret:fixture.mfaSecret}).where(eq(users.id,id));
+   }
+   await db.db.update(users).set({mfaSecret:null}).where(eq(users.id,userId));
+   expect((await ready()).admin).toBe(false);
+   await db.db.update(users).set({mfaSecret:admin.mfaSecret}).where(eq(users.id,userId));
+   expect(await ready()).toMatchObject({admin:true,academic_users:true,finance_users:true});
    const actor=(fixture:ReturnType<typeof account>)=>({userId:all.find(u=>u.email===fixture.email)!.id,password:fixture.password,code:generateCurrentTotpCode(fixture.mfaSecret)});
    const accounts=[
     {accountCode:'1101-CASH-BANK',accountName:'Fixture Cash Bank',accountType:'asset',normalBalance:'debit'},
