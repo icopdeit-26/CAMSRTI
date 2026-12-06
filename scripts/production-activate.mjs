@@ -9,13 +9,18 @@ import { validateInputs, withReadOnly, run as technicalPreflight } from './produ
 export function assertActivationCheckout(expected, actual, status) {
   if (!/^[a-f0-9]{40}$/.test(expected??'') || actual!==expected || status.trim()!=='') throw new Error('Exact clean approved checkout required');
 }
+export function activationMode(args) {
+  if(args.length===0)return 'apply';
+  if(args.length===1&&args[0]==='--preflight-only')return 'preflight';
+  throw new Error('Unexpected arguments');
+}
 export function assertEmptyOperatorTarget(identity, empty) {
-  if(identity?.role!=='cams_migrator'||identity?.db!=='camsrti'||identity?.tls!==true||empty!==true) throw new Error('Verified empty production operator database required');
+  if(identity?.role!=='cams_migrator'||identity?.db!=='camsrti'||identity?.tls!==true||identity?.bypassrls!==true||identity?.superuser!==false||empty!==true) throw new Error('Verified empty production operator database required');
 }
 async function preflightOperator(env){
   const {default:pg}=await import('pg');
   await withReadOnly(pg.Client,new URL(env.CAMS_MIGRATION_DATABASE_URL),async db=>{
-    const {rows:[identity]}=await db.query("SELECT current_user AS role,current_database() AS db,(SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()) AS tls");
+    const {rows:[identity]}=await db.query("SELECT current_user AS role,current_database() AS db,(SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()) AS tls,rolbypassrls AS bypassrls,rolsuper AS superuser FROM pg_roles WHERE rolname=current_user");
     const {rows:[state]}=await db.query(`SELECT NOT (EXISTS(SELECT 1 FROM public.organizations) OR EXISTS(SELECT 1 FROM public.tenants) OR EXISTS(SELECT 1 FROM public.users) OR EXISTS(SELECT 1 FROM public.roles) OR EXISTS(SELECT 1 FROM public.permissions) OR EXISTS(SELECT 1 FROM public.feature_flags) OR EXISTS(SELECT 1 FROM public.role_permissions) OR EXISTS(SELECT 1 FROM public.tenant_memberships) OR EXISTS(SELECT 1 FROM public.user_sessions)) AS empty`);
     assertEmptyOperatorTarget(identity,state?.empty);
   });
@@ -41,13 +46,17 @@ function child(args, env) {
 }
 async function main() {
   if(!process.stdin.isTTY||!process.stdout.isTTY||process.env.CI) throw new Error('Trusted interactive terminal required');
-  if(process.argv.length!==2) throw new Error('Unexpected arguments');
+  const mode=activationMode(process.argv.slice(2));
   validateActivation(process.env);
   const git=(args)=>execFileSync('git',args,{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
   assertActivationCheckout(process.env.CAMS_EXPECTED_RELEASE_SHA,git(['rev-parse','HEAD']),git(['status','--porcelain','--untracked-files=normal']));
   console.log('PASS APPROVED_CHECKOUT');
   await technicalPreflight(process.env);
   await preflightOperator(process.env);
+  if(mode==='preflight'){
+    console.log('PASS read-only activation preflight; no administrator, secrets or master data created.');
+    return;
+  }
   const rl=createInterface({input:process.stdin,output:process.stdout});
   try {
     if(await rl.question('Type ACTIVATE CAMSRTI PRODUCTION to confirm the first administrator: ')!=='ACTIVATE CAMSRTI PRODUCTION') throw new Error('Operator confirmation declined');
