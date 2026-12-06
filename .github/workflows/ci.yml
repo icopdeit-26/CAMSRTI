@@ -98,7 +98,10 @@ jobs:
           DATABASE_URL: postgresql://ci_build:ci_build@127.0.0.1:5432/ci_build
         run: |
           set -o pipefail
-          { npm run db:migrate && npx --no-install drizzle-kit generate --dialect=postgresql --schema=./src/db/schema/index.ts --out=./ci-evidence/schema-candidate --name=baseline && node scripts/compare-schema-candidate.mjs && npm run build; } 2>&1 | tee ci-evidence/build.log
+          export CAMS_RELEASE_SHA="$(git rev-parse HEAD)"
+          export CAMS_EXPECTED_RELEASE_SHA="$CAMS_RELEASE_SHA"
+          export CAMS_RELEASE_SHA_STRICT=true
+          { npm run db:migrate && npx --no-install drizzle-kit generate --dialect=postgresql --schema=./src/db/schema/index.ts --out=./ci-evidence/schema-candidate --name=baseline && node scripts/compare-schema-candidate.mjs && npm run build && node -e 'const assert=require("node:assert/strict"); assert.equal(require("./.next/required-server-files.json").config.env.NEXT_PUBLIC_CAMS_BUILD_SHA,process.env.CAMS_EXPECTED_RELEASE_SHA); console.log("PASS exact strict build identity")'; } 2>&1 | tee ci-evidence/build.log
 
       - name: Authenticated Chromium MFA and session acceptance
         timeout-minutes: 5
