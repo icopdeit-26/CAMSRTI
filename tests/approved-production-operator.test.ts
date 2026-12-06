@@ -15,7 +15,7 @@ describe('production master operator identity', () => {
   });
   it('requires separate live runtime and audit reader identities on the same endpoint', () => {
     const host='ep-shiny-star-bi436oxo-pooler.c-5.ap-southeast-1.aws.neon.tech';
-    const env={CAMS_HOSTING_PROFILE:'hostinger-business',CAMS_DEPLOYMENT_STAGE:'production',
+    const env: NodeJS.ProcessEnv={NODE_ENV:'production',CAMS_HOSTING_PROFILE:'hostinger-business',CAMS_DEPLOYMENT_STAGE:'production',
       DATABASE_URL:'postgresql://cams_runtime:fixture-only@'+host+'/camsrti?sslmode=verify-full',
       CAMS_AUDIT_READER_DATABASE_URL:'postgresql://cams_audit_reader:fixture-only@'+host+'/camsrti?sslmode=verify-full'};
     expect(() => assertProductionDatabaseBinding(env)).not.toThrow();
