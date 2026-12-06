@@ -1,12 +1,13 @@
 import {describe,it,expect} from 'vitest';
 import {eq} from 'drizzle-orm';
 import {readBusinessPrerequisites} from '@/engines/business-readiness-checks';
+import {convertAdmissionToEnrollment} from '@/engines/enterprise-workflows';
 import {createDatabase,runSqlMigrations} from '@/db/client';
 import {bootstrapProduction} from '@/db/production-bootstrap';
 import {provisionInitialFinanceUsers} from '@/db/initial-finance-users';
 import {provisionInitialAcademicUsers} from '@/db/initial-academic-users';
 import {generateTotpSecret,generateCurrentTotpCode,verifyPassword} from '@/lib/security/auth';
-import {users,roles,tenantMemberships,auditEvents,featureFlags,chartOfAccounts,accountingPeriods,programs,curriculumVersions,specializations,competencyLevels,journalEntries,cohorts} from '@/db/schema';
+import {users,roles,tenantMemberships,auditEvents,featureFlags,chartOfAccounts,accountingPeriods,programs,curriculumVersions,specializations,competencyLevels,journalEntries,cohorts,admissionApplications,students,enrollments,invoices} from '@/db/schema';
 import {provisionAccountingMaster} from '@/db/accounting-master-provision';
 import {provisionAcademicMaster} from '@/db/academic-master-provision';
 
@@ -124,6 +125,18 @@ describe('Initial operational IAM acceptance (isolated PGlite)',()=>{
    expect(await db.db.select().from(competencyLevels)).toHaveLength(1);
    expect(await db.db.select().from(journalEntries)).toHaveLength(0);
    expect(await db.db.select().from(cohorts)).toHaveLength(0);
+   // Isolated legacy/stale open cohort: enrollment must still fail before any writes.
+   const [expired]=await db.db.insert(cohorts).values({tenantId,cohortCode:'FIXTURE-EXPIRED',name:'Expired fixture',programId:approved.programId,curriculumVersion:'1.0.0',startDate:new Date(Date.now()-8*86400000),endDate:new Date(Date.now()-86400000),deliveryMethod:'online',approvedBudgetAmount:'100000.00',approvedBy:actor(academic[1]!).userId,status:'open'}).returning();
+   const [application]=await db.db.insert(admissionApplications).values({tenantId,applicationNumber:'FIXTURE-EXPIRED-ADM',applicantName:'Fixture applicant',applicantEmail:'student@example.invalid',applicantPhone:'0000000000',programCode:'FIXTURE-01',documentsVerified:'verified',status:'approved',reviewedBy:actor(academic[1]!).userId,reviewedAt:new Date()}).returning();
+   const auditBeforeEnrollment=(await db.db.select().from(auditEvents)).length;
+   await expect(convertAdmissionToEnrollment(db.db,{admissionId:application!.id,cohortId:expired!.id,actorUserId:actor(academic[0]!).userId,actorRole:'national_academic_manager'})).rejects.toMatchObject({code:'COHORT_SCHEDULE_INVALID'});
+   expect(await db.db.select().from(students)).toHaveLength(0);
+   expect(await db.db.select().from(enrollments)).toHaveLength(0);
+   expect(await db.db.select().from(invoices)).toHaveLength(0);
+   expect(await db.db.select().from(journalEntries)).toHaveLength(0);
+   expect((await db.db.select().from(admissionApplications).where(eq(admissionApplications.id,application!.id)))[0]?.status).toBe('approved');
+   expect((await db.db.select().from(auditEvents)).length).toBe(auditBeforeEnrollment);
+
    expect((await db.db.select().from(featureFlags)).every(f=>!f.isEnabled)).toBe(true);
   }finally{await db.close();}
  },90000);
