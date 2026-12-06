@@ -36,7 +36,7 @@ describe('V7 campaign and cohort budget governance',()=>{
    const [s]=await c.db.insert(specializations).values({code:'V7',name:'Synthetic',description:'Test'}).returning();
    const [l]=await c.db.insert(competencyLevels).values({code:'V7',name:'Synthetic',rankOrder:1}).returning();
    const [p]=await c.db.insert(programs).values({code:'V7',name:'Synthetic',specializationId:s!.id,competencyLevelId:l!.id,summary:'Test',durationWeeks:1,academicCredits:'1',theoryHours:1,practicalHours:1,assessmentHours:1,tuitionFee:'0',status:'published'}).returning();
-   const [cohort]=await c.db.insert(cohorts).values({tenantId:admin.tenantId,cohortCode:'V7-C',name:'Synthetic',programId:p!.id,curriculumVersion:'1.0.0',startDate:new Date('2027-01-01'),endDate:new Date('2027-01-08'),status:'proposed'}).returning();
+   const [cohort]=await c.db.insert(cohorts).values({tenantId:admin.tenantId,cohortCode:'V7-C',name:'Synthetic',programId:p!.id,curriculumVersion:'1.0.0',startDate:new Date(Date.now()+86400000),endDate:new Date(Date.now()+8*86400000),status:'proposed'}).returning();
    await withTenantTransaction(c.db,maker.tenantId,tx=>registerBusinessProposal(tx,maker,'cohort',cohort!.id,'400.00'));
    await expect(transitionBusinessProposal(c.db,maker,'cohort',cohort!.id,'open')).rejects.toThrow(/transition/);
    await transitionBusinessProposal(c.db,maker,'cohort',cohort!.id,'submit');
@@ -48,6 +48,11 @@ describe('V7 campaign and cohort budget governance',()=>{
    await c.db.update(programs).set({approvedBy:checker.sub,approvedAt:new Date(),tuitionFee:'100.00'}).where(eq(programs.id,p!.id));
    await expect(transitionBusinessProposal(c.db,maker,'cohort',cohort!.id,'open')).rejects.toMatchObject({code:'COHORT_CATALOG_REQUIRED'});
    await c.db.insert(curriculumVersions).values({programId:p!.id,version:'1.0.0',syllabusSummary:'Synthetic approved curriculum',modules:[{code:'TEST-01',title:'Synthetic module',theoryHours:1,practicalHours:1}],status:'approved',approvedBy:checker.sub,approvedAt:new Date()});
+   await c.db.update(cohorts).set({startDate:new Date(Date.now()-2*86400000),endDate:new Date(Date.now()-86400000)}).where(eq(cohorts.id,cohort!.id));
+   await expect(transitionBusinessProposal(c.db,maker,'cohort',cohort!.id,'open')).rejects.toMatchObject({code:'COHORT_SCHEDULE_INVALID'});
+   expect((await c.db.select().from(cohorts).where(eq(cohorts.id,cohort!.id)))[0]?.status).toBe('budget_approved');
+   expect((await readBusinessProposalOwners(c.db,maker,'cohort')).get(cohort!.id)?.approvalStatus).toBe('approved');
+   await c.db.update(cohorts).set({startDate:cohort!.startDate,endDate:cohort!.endDate}).where(eq(cohorts.id,cohort!.id));
    await transitionBusinessProposal(c.db,maker,'cohort',cohort!.id,'open');
    const [final]=await c.db.select().from(cohorts).where(eq(cohorts.id,cohort!.id));
    expect(final?.status).toBe('open');expect(final?.approvedBudgetAmount).toBe('400.00');expect(final?.approvedBy).toBe(checker.sub);

@@ -1,5 +1,5 @@
 import {and,eq} from 'drizzle-orm';
-import {assertApprovedCohortProgram} from './cohort-catalog-policy';
+import {assertApprovedCohortProgram,validateCohortSchedule} from './cohort-catalog-policy';
 import type {AppDatabase} from '@/db/client';
 import {approvalWorkflows,campaigns,cohorts} from '@/db/schema';
 import {D,roundMoney} from '@/lib/money';
@@ -69,6 +69,7 @@ export async function transitionBusinessProposal(db:AppDatabase,actor:SessionPay
    if(actor.sub!==workflow.requestedBy)throw new AuthorizationError('Only the original maker may open an approved cohort');
    if(!('approvedBudgetAmount' in entity)||!D(entity.approvedBudgetAmount).eq(workflow.amount)||!entity.approvedBy)throw new DomainValidationError('Approved budget evidence mismatch','BUDGET_CHANGED',409);
    if(!('programId' in entity))throw new DomainValidationError('Cohort catalog evidence missing','COHORT_CATALOG_REQUIRED',409);
+   validateCohortSchedule(entity);
    await assertApprovedCohortProgram(tx,entity.programId,entity.curriculumVersion,entity.deliveryMethod);
    status='opened';stage='completed';entityStatus='open';
   }else throw new DomainValidationError('Invalid proposal transition','INVALID_TRANSITION',409);

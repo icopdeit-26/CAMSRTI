@@ -1,5 +1,5 @@
 import { withAtomicMutation } from '@/db/atomic';
-import { assertApprovedCohortProgram } from '@/engines/cohort-catalog-policy';
+import { assertApprovedCohortProgram, validateCohortSchedule } from '@/engines/cohort-catalog-policy';
 import { z } from 'zod';
 import { and, eq, isNotNull, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
@@ -101,6 +101,7 @@ export async function POST(request: Request) {
     }
 
     await assertApprovedCohortProgram(db,program.id,program.currentVersion,parsed.data.deliveryMethod);
+    validateCohortSchedule({...parsed.data,startDate:new Date(parsed.data.startDate),endDate:new Date(parsed.data.endDate)});
     const [created] = await db
       .insert(cohorts)
       .values({
