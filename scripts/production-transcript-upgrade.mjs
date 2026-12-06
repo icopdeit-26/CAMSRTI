@@ -21,6 +21,9 @@ export function validateUpgradeTarget(env,version=process.versions.node){
 export function verifyLedger(entries,files){
  if(files.size!==18||!files.has(MIGRATION)||entries.length!==17||new Set(entries.map(x=>x.filename)).size!==17||entries.some(x=>x.filename===MIGRATION||!files.has(x.filename)||!x.checksum||files.get(x.filename)!==x.checksum))throw new Error('Exact 17 migration baseline required');
 }
+export function verifyAppliedLedger(entries,files){
+ if(files.size!==18||!files.has(MIGRATION)||entries.length!==18||new Set(entries.map(x=>x.filename)).size!==18||entries.some(x=>!files.has(x.filename)||!x.checksum||files.get(x.filename)!==x.checksum))throw new Error('Exact 18 migration postflight required');
+}
 function readManifest(){
  const manifest=JSON.parse(readFileSync('drizzle/migration-manifest.json','utf8'));
  const names=readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort();
@@ -32,6 +35,7 @@ function readManifest(){
 export function upgradeMode(args){
  if(args.length===0)return 'apply';
  if(args.length===1&&args[0]==='--preflight-only')return 'preflight';
+ if(args.length===1&&args[0]==='--postflight-only')return 'postflight';
  throw new Error('Unexpected arguments');
 }
 async function verifyOperatorIdentity(c){
@@ -42,6 +46,10 @@ async function verifyBaseline(c,files){
   const {rows:ledger}=await c.query('SELECT filename,checksum FROM public._rti_schema_migrations');verifyLedger(ledger,files);
   const {rows:[baseline]}=await c.query("SELECT NOT EXISTS(SELECT 1 FROM public.lms_transcripts WHERE issued_at IS NOT NULL) AND to_regclass('public.lms_transcript_public_proofs') IS NULL AND to_regprocedure('public.cams_sync_transcript_proof()') IS NULL AND EXISTS(SELECT 1 FROM pg_roles WHERE rolname='cams_runtime' AND rolcanlogin AND NOT(rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb OR rolreplication) AND NOT has_schema_privilege('cams_runtime','public','CREATE')) AS safe");
   if(baseline?.safe!==true)throw new Error('Unexpected schema or historical issuance');
+}
+async function verifyProofControls(c){
+  const {rows:[post]}=await c.query("SELECT c.relrowsecurity AND c.relforcerowsecurity AND NOT pg_has_role('cams_runtime',c.relowner,'MEMBER') AND has_table_privilege('cams_runtime',c.oid,'SELECT') AND has_table_privilege('cams_runtime',c.oid,'INSERT') AND has_table_privilege('cams_runtime',c.oid,'UPDATE') AND NOT has_table_privilege('cams_runtime',c.oid,'DELETE,TRUNCATE,TRIGGER') AND (SELECT count(*) FROM pg_policy p WHERE p.polrelid=c.oid)=2 AND EXISTS(SELECT 1 FROM pg_trigger t WHERE t.tgrelid='public.lms_transcripts'::regclass AND t.tgname='cams_transcript_proof_sync' AND t.tgenabled='O' AND t.tgtype=29) AS safe FROM pg_class c WHERE c.oid='public.lms_transcript_public_proofs'::regclass");
+  if(post?.safe!==true)throw new Error('Proof control mismatch');
 }
 async function main(){
  if(!process.stdin.isTTY||!process.stdout.isTTY||process.env.CI)throw new Error('Trusted interactive terminal required');
@@ -57,6 +65,14 @@ async function main(){
   await c.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
   await c.query("SET LOCAL lock_timeout='5s'; SET LOCAL row_security=off");
   await verifyOperatorIdentity(c);
+  if(mode==='postflight'){
+    const {rows:ledger}=await c.query('SELECT filename,checksum FROM public._rti_schema_migrations');
+    verifyAppliedLedger(ledger,files);
+    await verifyProofControls(c);
+    await c.query('ROLLBACK');
+    console.log('PASS 0014 read-only postflight; exact ledger and proof controls verified. Runtime and business acceptance remain required.');
+    return;
+  }
   await verifyBaseline(c,files);
   await c.query('ROLLBACK');
   console.log('PASS 0014 read-only baseline; no schema or data changed. External recovery and deployment approvals still required.');
@@ -72,8 +88,7 @@ async function main(){
   for(const statement of migration.split('--> statement-breakpoint').map(s=>s.trim()).filter(Boolean))await c.query(statement);
   await c.query('REVOKE ALL ON TABLE public.lms_transcript_public_proofs FROM cams_runtime');
   await c.query('GRANT SELECT,INSERT,UPDATE ON TABLE public.lms_transcript_public_proofs TO cams_runtime');
-  const {rows:[post]}=await c.query("SELECT c.relrowsecurity AND c.relforcerowsecurity AND NOT pg_has_role('cams_runtime',c.relowner,'MEMBER') AND has_table_privilege('cams_runtime',c.oid,'SELECT') AND has_table_privilege('cams_runtime',c.oid,'INSERT') AND has_table_privilege('cams_runtime',c.oid,'UPDATE') AND NOT has_table_privilege('cams_runtime',c.oid,'DELETE,TRUNCATE,TRIGGER') AND (SELECT count(*) FROM pg_policy p WHERE p.polrelid=c.oid)=2 AND EXISTS(SELECT 1 FROM pg_trigger t WHERE t.tgrelid='public.lms_transcripts'::regclass AND t.tgname='cams_transcript_proof_sync' AND t.tgenabled='O' AND t.tgtype=29) AS safe FROM pg_class c WHERE c.oid='public.lms_transcript_public_proofs'::regclass");
-  if(post?.safe!==true)throw new Error('Proof control mismatch');
+  await verifyProofControls(c);
   await c.query('INSERT INTO public._rti_schema_migrations(filename,checksum) VALUES($1,$2)',[MIGRATION,files.get(MIGRATION)]);
   await c.query('COMMIT');console.log('PASS 0014 migration and scoped runtime grants committed; verify runtime acceptance and deployment separately.');
  }catch(e){await c.query('ROLLBACK').catch(()=>undefined);throw e;}finally{await c.end();}
