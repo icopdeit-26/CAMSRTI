@@ -30,6 +30,7 @@ import { DomainValidationError } from '@/lib/http/api';
 import { recordAuditEvent } from '@/lib/security/audit';
 import { calculateClassProfitability, calculatePartnerSettlement, type PartnerSettlementScheme } from './finance-engine';
 import { validateEnrollmentEligibility } from './admission-policy';
+import { validateCohortSchedule } from './cohort-catalog-policy';
 import { requireAttributionCampaign } from './campaign-attribution';
 import { postBalancedJournalEntry } from './operations-service';
 
@@ -287,6 +288,8 @@ export async function convertAdmissionToEnrollment(
   }
 
   validateEnrollmentEligibility(admission, cohort, program.code);
+  // Revalidate at enrollment: an open cohort can expire after its initial approval.
+  validateCohortSchedule(cohort);
   const [prior] = await db.select({ id: enrollments.id }).from(enrollments).where(eq(enrollments.admissionApplicationId, admission.id));
   if (prior) throw new DomainValidationError('Application has already been enrolled.', 'DUPLICATE_ENROLLMENT', 409);
   // Create or reuse student record
