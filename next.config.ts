@@ -12,7 +12,10 @@ function releaseSha() {
   // Managed hosting can retain environment variables across deployments.
   // The actual checkout is authoritative whenever Git metadata is available.
   if (validSha.test(gitSha)) {
-    if (expected && expected !== gitSha) throw new Error('Expected release SHA differs from checkout');
+    if (expected && expected !== gitSha) {
+      if (strict) throw new Error('Expected release SHA differs from checkout');
+      console.warn('[CAMSRTI] Ignoring stale CAMS_EXPECTED_RELEASE_SHA; using Git checkout SHA.');
+    }
     if (declared && declared !== gitSha) {
       if (strict) throw new Error('Release SHA differs from checkout');
       console.warn('[CAMSRTI] Ignoring stale or invalid CAMS_RELEASE_SHA; using Git checkout SHA.');
