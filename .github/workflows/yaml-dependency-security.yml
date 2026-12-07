@@ -1,0 +1,48 @@
+name: YAML dependency security gate
+on:
+  pull_request:
+    paths:
+      - package.json
+      - package-lock.json
+      - .github/workflows/yaml-dependency-security.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  yaml-dependency:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve patched dependency from npm
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Validate every locked js-yaml copy
+        run: |
+          node --input-type=commonjs <<'NODE'
+          const assert = require('node:assert/strict');
+          const lock = require('./package-lock.json');
+          const entries = Object.entries(lock.packages).filter(([path]) => /(^|\/)node_modules\/js-yaml$/.test(path));
+          assert.ok(entries.length > 0, 'Expected js-yaml dependency');
+          for (const [path, entry] of entries) {
+            assert.equal(entry.version, '4.3.3', path);
+            assert.match(entry.integrity || '', /^sha512-/);
+            console.log(JSON.stringify({ path, ...entry }));
+          }
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: patched-package-lock
+          path: package-lock.json
+          retention-days: 3
+      - name: Install and test normal YAML parsing
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ls js-yaml --all
+          node -e "const assert=require('node:assert/strict'); const yaml=require('js-yaml'); assert.deepEqual(yaml.load('name: CAMSRTI\\nenabled: true'), {name:'CAMSRTI',enabled:true});"
+      - name: Require committed regenerated lockfile
+        run: git diff --exit-code -- package-lock.json
