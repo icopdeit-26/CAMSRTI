@@ -42,3 +42,49 @@ describe.skipIf(!url)('Payment reference uniqueness candidate on native PostgreS
   }finally{await client.query('ROLLBACK').catch(()=>undefined);client.release();await pool.end();}
  },60000);
 });
+
+describe.skipIf(!url)('Accounting period uniqueness candidate on native PostgreSQL',()=>{
+ it('rejects duplicate periods and updates within a tenant, preserves distinct tenants and rolls back DDL',async()=>{
+  const target=new URL(url!);
+  if(!['localhost','127.0.0.1'].includes(target.hostname)||target.pathname!=='/cams_ci_test'||target.username!=='cams_ci')throw new Error('Only isolated CI is accepted');
+  const pool=new Pool({connectionString:url});
+  const client=await pool.connect();
+  const index='cams_accounting_period_tenant_code_uq';
+  try{
+   await client.query('BEGIN');
+   await client.query("SET LOCAL lock_timeout='5s'");
+   await client.query("SELECT set_config('cams.accounting_period_rehearsal','isolated-ci',true)");
+   const {rows:tenants}=await client.query('SELECT id FROM public.tenants ORDER BY id LIMIT 2');
+   expect(tenants).toHaveLength(2);
+   const a=tenants[0].id,b=tenants[1].id;
+   const insert=(tenant:string,period:string)=>{
+    const start=new Date(period+'-01T00:00:00.000Z');
+    const end=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,1)-1);
+    return client.query('INSERT INTO public.accounting_periods (tenant_id,period_code,start_date,end_date) VALUES ($1,$2,$3,$4) RETURNING id',[tenant,period,start,end]);
+   };
+   const {rows:[before]}=await client.query("SELECT count(*)::int AS n FROM public.accounting_periods WHERE period_code IN ('2099-11','2099-12')");
+   expect(before.n).toBe(0);
+   await client.query('SAVEPOINT baseline');
+   await insert(a,'2099-11');
+   await insert(a,'2099-11');
+   await expect(client.query(await readFile('ops/accounting-period-unique-candidate.sql','utf8'))).rejects.toMatchObject({code:'23505'});
+   await client.query('ROLLBACK TO SAVEPOINT baseline');
+   await client.query(await readFile('ops/accounting-period-unique-candidate.sql','utf8'));
+   await insert(a,'2099-11');
+   await client.query('SAVEPOINT duplicate_insert');
+   await expect(insert(a,'2099-11')).rejects.toMatchObject({code:'23505',constraint:index});
+   await client.query('ROLLBACK TO SAVEPOINT duplicate_insert');
+   await insert(b,'2099-11');
+   const changed=await insert(a,'2099-12');
+   await client.query('SAVEPOINT duplicate_update');
+   await expect(client.query("UPDATE public.accounting_periods SET period_code='2099-11' WHERE id=$1",[changed.rows[0].id])).rejects.toMatchObject({code:'23505',constraint:index});
+   await client.query('ROLLBACK TO SAVEPOINT duplicate_update');
+   const {rows:[during]}=await client.query("SELECT count(*)::int AS n FROM public.accounting_periods WHERE period_code='2099-11'");
+   expect(during.n).toBe(2);
+   await client.query('ROLLBACK');
+   const {rows:[after]}=await client.query("SELECT to_regclass($1) IS NULL AS absent,(SELECT count(*)::int FROM public.accounting_periods WHERE period_code IN ('2099-11','2099-12')) AS n",['public.'+index]);
+   expect(after.absent).toBe(true);
+   expect(after.n).toBe(0);
+  }finally{await client.query('ROLLBACK').catch(()=>undefined);client.release();await pool.end();}
+ },60000);
+});
