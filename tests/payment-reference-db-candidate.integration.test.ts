@@ -57,7 +57,11 @@ describe.skipIf(!url)('Accounting period uniqueness candidate on native PostgreS
    const {rows:tenants}=await client.query('SELECT id FROM public.tenants ORDER BY id LIMIT 2');
    expect(tenants).toHaveLength(2);
    const a=tenants[0].id,b=tenants[1].id;
-   const insert=(tenant:string,period:string)=>client.query("INSERT INTO public.accounting_periods (tenant_id,period_code,start_date,end_date) VALUES ($1,$2,($2||'-01')::timestamptz,(($2||'-01')::timestamptz+interval '1 month'-interval '1 millisecond')) RETURNING id",[tenant,period]);
+   const insert=(tenant:string,period:string)=>{
+    const start=new Date(period+'-01T00:00:00.000Z');
+    const end=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,1)-1);
+    return client.query('INSERT INTO public.accounting_periods (tenant_id,period_code,start_date,end_date) VALUES ($1,$2,$3,$4) RETURNING id',[tenant,period,start,end]);
+   };
    const {rows:[before]}=await client.query("SELECT count(*)::int AS n FROM public.accounting_periods WHERE period_code IN ('2099-11','2099-12')");
    expect(before.n).toBe(0);
    await client.query('SAVEPOINT baseline');
