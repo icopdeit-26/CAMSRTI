@@ -23,7 +23,7 @@ export function verifyFinanceBaseline(entries,files){
 export function assertFinanceState(state){
  if(state?.duplicate_free!==true||state?.index_absent!==true||state?.proof_enforced!==true||state?.period_rls!==true)throw new Error('Accounting migration baseline controls not satisfied');
 }
-function readManifest(){
+export function readManifest(){
  const manifest=JSON.parse(readFileSync('drizzle/migration-manifest.json','utf8')).migrations;
  const names=readdirSync('drizzle').filter(n=>n.endsWith('.sql')).sort();
  if(names.length!==19||names.at(-2)!==PREVIOUS||names.at(-1)!==MIGRATION||JSON.stringify(names)!==JSON.stringify(manifest.map(r=>r.filename).sort()))throw new Error('Exact 19 migration inventory required');
@@ -34,6 +34,19 @@ function readManifest(){
   files.set(row.filename,createHash('sha256').update(bytes).digest('hex'));
  }
  return files;
+}
+export async function verifyFinanceIdentity(c){
+  const {rows:[identity]}=await c.query("SELECT current_user='cams_migrator' AND current_database()='camsrti' AND (SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()) AND rolbypassrls AND NOT rolsuper AS safe FROM pg_roles WHERE rolname=current_user");
+  if(identity?.safe!==true)throw new Error('Operator identity mismatch');
+}
+export async function verifyFinanceDatabaseBaseline(c,files){
+  const {rows:ledger}=await c.query('SELECT filename,checksum FROM public._rti_schema_migrations');
+  verifyFinanceBaseline(ledger,files);
+  const {rows:[state]}=await c.query(`SELECT NOT EXISTS(SELECT 1 FROM public.accounting_periods GROUP BY tenant_id,period_code HAVING count(*)>1) AS duplicate_free,
+   to_regclass('public.cams_accounting_period_tenant_code_uq') IS NULL AS index_absent,
+   COALESCE((SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid=to_regclass('public.lms_transcript_public_proofs')),false) AS proof_enforced,
+   COALESCE((SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid=to_regclass('public.accounting_periods')),false) AS period_rls`);
+  assertFinanceState(state);
 }
 async function main(){
  if(!process.stdin.isTTY||!process.stdout.isTTY||process.env.CI||process.argv.length!==2)throw new Error('Trusted read-only interactive terminal required');
@@ -47,15 +60,8 @@ async function main(){
   await c.connect();
   await c.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
   await c.query("SET LOCAL lock_timeout='5s'; SET LOCAL row_security=off");
-  const {rows:[identity]}=await c.query("SELECT current_user='cams_migrator' AND current_database()='camsrti' AND (SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()) AND rolbypassrls AND NOT rolsuper AS safe FROM pg_roles WHERE rolname=current_user");
-  if(identity?.safe!==true)throw new Error('Operator identity mismatch');
-  const {rows:ledger}=await c.query('SELECT filename,checksum FROM public._rti_schema_migrations');
-  verifyFinanceBaseline(ledger,files);
-  const {rows:[state]}=await c.query(`SELECT NOT EXISTS(SELECT 1 FROM public.accounting_periods GROUP BY tenant_id,period_code HAVING count(*)>1) AS duplicate_free,
-   to_regclass('public.cams_accounting_period_tenant_code_uq') IS NULL AS index_absent,
-   COALESCE((SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid=to_regclass('public.lms_transcript_public_proofs')),false) AS proof_enforced,
-   COALESCE((SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid=to_regclass('public.accounting_periods')),false) AS period_rls`);
-  assertFinanceState(state);
+  await verifyFinanceIdentity(c);
+  await verifyFinanceDatabaseBaseline(c,files);
   await c.query('ROLLBACK');
   console.log('PASS read-only 0015 baseline: exact 18 migration checksums, no duplicate period groups, no pre-existing index, transcript proof and period RLS enabled. Separate approved apply procedure required.');
  }finally{await c.query('ROLLBACK').catch(()=>undefined);await c.end();}
