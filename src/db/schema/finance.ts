@@ -9,6 +9,7 @@ import {
   jsonb,
   integer,
   index,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { tenants, partners, users, costCenters } from './org-security';
 import { students, cohorts, enrollments } from './academic';
@@ -174,7 +175,10 @@ export const accountingPeriods = pgTable(
     closedBy: uuid('closed_by'),
     closedAt: timestamp('closed_at', { withTimezone: true }),
   },
-  (t) => [index('idx_periods_tenant').on(t.tenantId, t.periodCode)]
+  (t) => [
+    index('idx_periods_tenant').on(t.tenantId, t.periodCode),
+    uniqueIndex('cams_accounting_period_tenant_code_uq').on(t.tenantId, t.periodCode),
+  ]
 );
 
 // Immutable Balanced Subledger Journal Entries (E15)
