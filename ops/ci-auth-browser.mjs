@@ -29,7 +29,7 @@ async function until(fn,label,ms=45000){
 try{
  const manifest=JSON.parse(await readFile('drizzle/migration-manifest.json','utf8')).migrations;
  const ledger=(await pool.query('SELECT filename,checksum FROM public._rti_schema_migrations ORDER BY filename')).rows;
- assert.equal(manifest.length,18);assert.equal(manifest.at(-1).filename,'0014_transcript_public_proof.sql');assert.equal(ledger.length,manifest.length);
+ assert.equal(manifest.length,19);assert.equal(manifest.at(-2).filename,'0014_transcript_public_proof.sql');assert.equal(manifest.at(-1).filename,'0015_accounting_period_uniqueness.sql');assert.equal(ledger.length,manifest.length);assert.equal(new Set(manifest.map(entry=>entry.filename)).size,19);
  const ledgerMap=new Map(ledger.map(row=>[row.filename,row.checksum]));
  for(const entry of manifest){assert.equal(ledgerMap.get(entry.filename),createHash('sha256').update(await readFile('drizzle/'+entry.filename)).digest('hex'));}
  const nativeMigration=await readFile('drizzle/0013_tenant_reference_integrity.sql','utf8');
@@ -37,7 +37,7 @@ try{
  assert.equal(names.length,84);assert.equal(new Set(names).size,84);
  const constraints=(await pool.query('SELECT conname,convalidated FROM pg_constraint WHERE connamespace=\'public\'::regnamespace AND conname=ANY($1::text[])',[names])).rows;
  assert.equal(constraints.length,84);assert.ok(constraints.every(row=>row.convalidated));
- console.log('PASS native runner ledger 18/18 exact checksums and 84 validated migration constraints');
+ console.log('PASS native runner ledger 19/19 exact checksums and 84 validated migration constraints');
  await bootstrapProduction(db.db,{email,fullName:'CI Browser Administrator',legalName:'CI Academy',password,mfaSecret:secret,mfaCode:generateCurrentTotpCode(secret)});
  await pool.query("CREATE ROLE cams_browser_ci LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB PASSWORD '"+runtimePassword+"'");
  const grant=(await readFile('ops/hostinger-runtime-grants.sql','utf8')).replace(":'runtime_role'","'cams_browser_ci'");
