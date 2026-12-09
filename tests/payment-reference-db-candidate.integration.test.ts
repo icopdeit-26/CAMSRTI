@@ -93,3 +93,44 @@ describe.skipIf(!url)('Accounting period uniqueness migration on native PostgreS
   }finally{await client.query('ROLLBACK').catch(()=>undefined);client.release();await pool.end();}
  },60000);
 });
+
+describe.skipIf(!url)('COA least privilege candidate on isolated PostgreSQL',()=>{
+ it('preserves owner provisioning while a dedicated runtime fixture can only read COA',async()=>{
+  const target=new URL(url!);
+  if(!['localhost','127.0.0.1'].includes(target.hostname)||target.pathname!=='/cams_ci_test'||target.username!=='cams_ci')throw new Error('Only isolated CI is accepted');
+  const pool=new Pool({connectionString:url});
+  const client=await pool.connect();
+  try{
+   await client.query('BEGIN');
+   await client.query("SET LOCAL lock_timeout='5s'");
+   const {rows:[identity]}=await client.query("SELECT current_database() AS db,current_user AS role");
+   expect(identity).toEqual({db:'cams_ci_test',role:'cams_ci'});
+   // Synthetic NOLOGIN role only; production runtime privileges are not changed.
+   await client.query('CREATE ROLE cams_coa_readonly_ci NOLOGIN NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB');
+   await client.query('GRANT USAGE ON SCHEMA public TO cams_coa_readonly_ci');
+   await client.query('GRANT SELECT ON public.chart_of_accounts TO cams_coa_readonly_ci');
+   const key='CI-COA-'+crypto.randomUUID().slice(0,8);
+   const {rows:[account]}=await client.query("INSERT INTO public.chart_of_accounts(account_code,account_name,account_type,normal_balance) VALUES ($1,'Synthetic COA','asset','debit') RETURNING id",[key]);
+   await client.query('SET LOCAL ROLE cams_coa_readonly_ci');
+   const {rows:[priv]}=await client.query("SELECT has_table_privilege(current_user,'public.chart_of_accounts','SELECT') AS readable,has_table_privilege(current_user,'public.chart_of_accounts','INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER') AS writable");
+   expect(priv).toEqual({readable:true,writable:false});
+   expect((await client.query('SELECT id FROM public.chart_of_accounts WHERE account_code=$1',[key])).rows).toEqual([{id:account.id}]);
+   const denied=[
+    ['INSERT INTO public.chart_of_accounts(account_code,account_name,account_type,normal_balance) VALUES ($1,\'Denied\',\'asset\',\'debit\')',[key+'-D']],
+    ['UPDATE public.chart_of_accounts SET account_name=\'Denied\' WHERE id=$1',[account.id]],
+    ['DELETE FROM public.chart_of_accounts WHERE id=$1',[account.id]]
+   ] as const;
+   for(const [statement,params] of denied){
+    await client.query('SAVEPOINT denied_coa');
+    await expect(client.query(statement,[...params])).rejects.toMatchObject({code:'42501'});
+    await client.query('ROLLBACK TO SAVEPOINT denied_coa');
+    await client.query('RELEASE SAVEPOINT denied_coa');
+   }
+   await client.query('RESET ROLE');
+   expect((await client.query('SELECT account_name FROM public.chart_of_accounts WHERE id=$1',[account.id])).rows).toEqual([{account_name:'Synthetic COA'}]);
+   await client.query('ROLLBACK');
+   const {rows:[after]}=await client.query("SELECT NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='cams_coa_readonly_ci') AS role_absent,NOT EXISTS(SELECT 1 FROM public.chart_of_accounts WHERE account_code=$1) AS fixture_absent",[key]);
+   expect(after).toEqual({role_absent:true,fixture_absent:true});
+  }finally{await client.query('ROLLBACK').catch(()=>undefined);client.release();await pool.end();}
+ },60000);
+});
