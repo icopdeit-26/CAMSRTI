@@ -25,6 +25,6 @@ test('managed readiness fails closed for unsafe COA and incomplete simulation is
   assert.match(source,/assertDedicatedSimulationBinding\(\)/);
   assert.match(source,/has_any_column_privilege\(current_user,'public.chart_of_accounts','INSERT,UPDATE,REFERENCES'\)/);
   assert.match(source,/coaRows\[0\]\?\.safe!==true/);
-  assert.match(source,/scoped\[0\]\?\.total!==scoped\[0\]\?\.enforced/);
+  assert.match(source,/scoped\[0\]\.total!==scoped\[0\]\.enforced/);
   assert.match(source,/flagRows\[0\]\?\.safe!==true/);
 });
