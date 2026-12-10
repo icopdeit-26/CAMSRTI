@@ -8,6 +8,7 @@ import {externalIntegrationFlags} from '@/lib/security/integration-gates';
 import {generateTotpSecret,hashPassword} from '@/lib/security/auth';
 import {calendarPeriod} from './accounting-master-policy';
 import * as t from './schema';
+import {seedSimulationTransactions} from './simulation-transactions';
 
 // Draft permissions for simulation only. No new finance approval or system
 // administration grant; production catalogue remains unchanged.
@@ -130,8 +131,9 @@ export async function createSimulationMaster(url:string){
    if(flags.some(f=>f.isEnabled))throw new Error('Simulation integrations must stay disabled');
    const coverage=(await db.select().from(t.rolePermissions)).map(x=>x.roleId);
    if(roles.some(r=>!coverage.includes(r.id))||new Set(credentials.map(c=>c.role)).size!==roles.length)throw new Error('Incomplete simulation role coverage');
+   const transactions=await seedSimulationTransactions(db,url);
    const {rows}=await db.execute(sql`SELECT count(*)::int AS n FROM public.chart_of_accounts`) as {rows:{n:number}[]};
-   return {credentials,summary:{roles:roles.length,permissions:perms.length,users:credentials.length,tenants:tenants.length,programs:programs.length,curricula:(await db.select().from(t.curriculumVersions)).length,cohorts:(await db.select().from(t.cohorts)).length,periods:(await db.select().from(t.accountingPeriods)).length,coa:rows[0]?.n,externalFlags:externalIntegrationFlags.length,externalEnabled:0}};
+   return {credentials,summary:{transactions,roles:roles.length,permissions:perms.length,users:credentials.length,tenants:tenants.length,programs:programs.length,curricula:(await db.select().from(t.curriculumVersions)).length,cohorts:(await db.select().from(t.cohorts)).length,periods:(await db.select().from(t.accountingPeriods)).length,coa:rows[0]?.n,externalFlags:externalIntegrationFlags.length,externalEnabled:0}};
   });
   return result;
  }finally{await container.close();}
