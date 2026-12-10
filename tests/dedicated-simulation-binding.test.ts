@@ -19,7 +19,7 @@ describe('managed dedicated simulation binding',()=>{
   for(const patch of patches)expect(()=>assertDedicatedSimulationBinding({...env,...patch})).toThrow();
  });
  it('leaves the separate production binding and generic CI path unchanged',()=>{
-  expect(()=>assertDedicatedSimulationBinding({CAMS_HOSTING_PROFILE:'hostinger-business',CAMS_DEPLOYMENT_STAGE:'production'} as NodeJS.ProcessEnv)).not.toThrow();
-  expect(()=>assertDedicatedSimulationBinding({CAMS_DEPLOYMENT_STAGE:'staging'} as NodeJS.ProcessEnv)).not.toThrow();
+  expect(()=>assertDedicatedSimulationBinding({NODE_ENV:'production',CAMS_HOSTING_PROFILE:'hostinger-business',CAMS_DEPLOYMENT_STAGE:'production'})).not.toThrow();
+  expect(()=>assertDedicatedSimulationBinding({NODE_ENV:'test',CAMS_DEPLOYMENT_STAGE:'staging'})).not.toThrow();
  });
 });
