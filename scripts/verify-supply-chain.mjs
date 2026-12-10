@@ -1,12 +1,12 @@
 // Pre-install dependency policy: never execute dependency lifecycle scripts before this check.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
+import {dirname, join} from 'node:path';
 import {execFileSync, spawnSync} from 'node:child_process';
 const lock = JSON.parse(readFileSync('package-lock.json','utf8'));
 assert.equal(lock.lockfileVersion,3,'review unexpected lockfile format');
 const packages = lock.packages;
 const registry = 'https://registry.npmjs.org';
-const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 // Check every case variant before invoking npm. Conflicting aliases can be
 // interpreted differently by npm and child processes on different platforms.
 for (const [key, value] of Object.entries(process.env)) {
@@ -24,7 +24,20 @@ for (const [key, value] of Object.entries(process.env)) {
   }
 }
 function npmConfig(key) {
-  return execFileSync(npm,['config','get',key],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+  if (process.platform === 'win32') {
+    const bundledNpmCli = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
+    if (existsSync(bundledNpmCli)) {
+      return execFileSync(process.execPath, [bundledNpmCli, 'config', 'get', key], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      }).trim();
+    }
+    return execFileSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', 'npm.cmd', 'config', 'get', key], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }).trim();
+  }
+  return execFileSync('npm',['config','get',key],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
 }
 assert.equal(npmConfig('registry').replace(/\/$/,''),registry,'unapproved npm registry');
 assert.equal(npmConfig('strict-ssl'),'true','npm TLS verification required');

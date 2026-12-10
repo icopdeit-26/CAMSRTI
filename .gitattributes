@@ -1,0 +1,6 @@
+# Preserve LF line endings so immutable SQL migration Git blob hashes and
+# SHA-256 checksums match identically across Windows, macOS, and Linux.
+drizzle/*.sql text eol=lf
+drizzle/migration-manifest.json text eol=lf
+ops/*.sql text eol=lf
+ops/*.sh text eol=lf

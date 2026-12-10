@@ -9,6 +9,16 @@ import {validateInputs} from './production-activation-preflight.mjs';
 import {assertActivationCheckout} from './production-activate.mjs';
 
 export const MIGRATION='0014_transcript_public_proof.sql';
+export const NEXT_MIGRATION='0015_accounting_period_uniqueness.sql';
+function scopedUpgradeFiles(files){
+ if(files.size===18&&files.has(MIGRATION)&&!files.has(NEXT_MIGRATION))return files;
+ if(files.size===19&&files.has(MIGRATION)&&files.has(NEXT_MIGRATION)){
+  const scoped=new Map(files);
+  scoped.delete(NEXT_MIGRATION);
+  return scoped;
+ }
+ throw new Error('Exact 18 or 19 migration inventory required');
+}
 export function validateUpgradeTarget(env,version=process.versions.node){
  const {runtime}=validateInputs(env,version);
  if(runtime.username!=='cams_runtime')throw new Error('Production transcript grants require cams_runtime');
@@ -19,15 +29,18 @@ export function validateUpgradeTarget(env,version=process.versions.node){
  return target;
 }
 export function verifyLedger(entries,files){
- if(files.size!==18||!files.has(MIGRATION)||entries.length!==17||new Set(entries.map(x=>x.filename)).size!==17||entries.some(x=>x.filename===MIGRATION||!files.has(x.filename)||!x.checksum||files.get(x.filename)!==x.checksum))throw new Error('Exact 17 migration baseline required');
+ const scoped=scopedUpgradeFiles(files);
+ if(entries.length!==17||new Set(entries.map(x=>x.filename)).size!==17||entries.some(x=>x.filename===MIGRATION||x.filename===NEXT_MIGRATION||!scoped.has(x.filename)||!x.checksum||scoped.get(x.filename)!==x.checksum))throw new Error('Exact 17 migration baseline required');
 }
 export function verifyAppliedLedger(entries,files){
- if(files.size!==18||!files.has(MIGRATION)||entries.length!==18||new Set(entries.map(x=>x.filename)).size!==18||entries.some(x=>!files.has(x.filename)||!x.checksum||files.get(x.filename)!==x.checksum))throw new Error('Exact 18 migration postflight required');
+ const scoped=scopedUpgradeFiles(files);
+ if(entries.length!==18||new Set(entries.map(x=>x.filename)).size!==18||entries.some(x=>x.filename===NEXT_MIGRATION||!scoped.has(x.filename)||!x.checksum||scoped.get(x.filename)!==x.checksum))throw new Error('Exact 18 migration postflight required');
 }
 function readManifest(){
  const manifest=JSON.parse(readFileSync('drizzle/migration-manifest.json','utf8'));
  const names=readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort();
- if(names.length!==18||JSON.stringify(names)!==JSON.stringify(manifest.migrations.map(r=>r.filename).sort())||names.at(-1)!==MIGRATION)throw new Error('Exact 18 migration inventory required');
+ const validInventory=(names.length===18&&names.at(-1)===MIGRATION)||(names.length===19&&names.at(-2)===MIGRATION&&names.at(-1)===NEXT_MIGRATION);
+ if(!validInventory||JSON.stringify(names)!==JSON.stringify(manifest.migrations.map(r=>r.filename).sort()))throw new Error('Exact 18 or 19 migration inventory required');
  const files=new Map();let migration='';
  for(const row of manifest.migrations){const bytes=readFileSync(join('drizzle',row.filename));if(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')!==row.gitBlob)throw new Error('Manifest mismatch');files.set(row.filename,createHash('sha256').update(bytes).digest('hex'));if(row.filename===MIGRATION)migration=bytes.toString('utf8');}
  return {files,migration};
