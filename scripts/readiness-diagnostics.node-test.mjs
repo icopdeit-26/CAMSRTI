@@ -19,3 +19,12 @@ test('public proof catalog gate is required by both production readiness entry p
   assert.match(source,/proofRows\[0\]\?\.safe!==true/);
   assert.match(preflight,/check\(proof\?\.safe === true, 'TRANSCRIPT_PROOF'\)/);
 });
+
+test('managed readiness fails closed for unsafe COA and incomplete simulation isolation',()=>{
+  for(const p of ['simulation_database_binding','coa_least_privilege','simulation_full_rls','simulation_external_flags'])assert.ok(source.includes("'"+p+"'"),p);
+  assert.match(source,/assertDedicatedSimulationBinding\(\)/);
+  assert.match(source,/has_any_column_privilege\(current_user,'public.chart_of_accounts','INSERT,UPDATE,REFERENCES'\)/);
+  assert.match(source,/coaRows\[0\]\?\.safe!==true/);
+  assert.match(source,/scoped\[0\]\?\.total!==scoped\[0\]\?\.enforced/);
+  assert.match(source,/flagRows\[0\]\?\.safe!==true/);
+});
