@@ -80,3 +80,26 @@ export function assertProductionDatabaseBinding(env: NodeJS.ProcessEnv = process
     throw new Error('Production database role or endpoint mismatch');
   }
 }
+
+
+/** The online simulation has its own approved native endpoint. A different
+ * database with a matching schema is not an acceptable simulation target.
+ * Legacy empty staging bootstrap remains separate and cannot authorize this release.
+ */
+export function assertDedicatedSimulationBinding(env: NodeJS.ProcessEnv = process.env) {
+  if (!isHostingerBusiness(env) || env.CAMS_DEPLOYMENT_STAGE !== 'staging') return;
+  const origin = 'https://cams-staging.rtiinstitute.id';
+  if (env.CAMS_STAGING_ORIGIN !== origin || env.APP_URL !== origin ||
+      env.APP_DOMAIN !== 'cams-staging.rtiinstitute.id') throw new Error('Dedicated simulation origin mismatch');
+  const host = 'ep-royal-grass-bi8wn738.c-5.ap-southeast-1.aws.neon.tech';
+  const runtime = new URL(env.DATABASE_URL ?? '');
+  const reader = new URL(env.CAMS_AUDIT_READER_DATABASE_URL ?? '');
+  for (const url of [runtime, reader]) {
+    pgRuntimeOptions(url.toString(), env);
+    if (url.hostname !== host || url.pathname !== '/camsrti_simulation')
+      throw new Error('Dedicated simulation database mismatch');
+  }
+  if (runtime.username !== 'cams_runtime' || reader.username !== 'cams_audit_reader' ||
+      (runtime.port || '5432') !== (reader.port || '5432'))
+    throw new Error('Dedicated simulation database role mismatch');
+}

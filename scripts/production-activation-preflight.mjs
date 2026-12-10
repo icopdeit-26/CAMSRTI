@@ -43,7 +43,7 @@ export async function withReadOnly(Client, url, fn) {
   }
 }
 function check(condition, name) { if (!condition) throw new Error(name); console.log('PASS ' + name); }
-const expectedCodes = new Set(['NODE_VERSION','PRODUCTION_PROFILE','PRODUCTION_ORIGIN','EXPECTED_RELEASE_SHA','TLS_DISABLED','DATABASE_URL_INVALID','DATABASE_IDENTITY_OR_TLS','CHANNEL_BINDING','IDENTITY_SEPARATION','RUNTIME_IDENTITY','RUNTIME_LEAST_PRIVILEGE','MIGRATION_MANIFEST','DIRECT_RLS','TRANSCRIPT_PROOF','CHILD_RLS','AUDIT_GATEWAY','AUDIT_READER','PUBLIC_RELEASE','HTTP_READINESS']);
+const expectedCodes = new Set(['NODE_VERSION','PRODUCTION_PROFILE','PRODUCTION_ORIGIN','EXPECTED_RELEASE_SHA','TLS_DISABLED','DATABASE_URL_INVALID','DATABASE_IDENTITY_OR_TLS','CHANNEL_BINDING','IDENTITY_SEPARATION','RUNTIME_IDENTITY','RUNTIME_LEAST_PRIVILEGE','COA_LEAST_PRIVILEGE','MIGRATION_MANIFEST','DIRECT_RLS','TRANSCRIPT_PROOF','CHILD_RLS','AUDIT_GATEWAY','AUDIT_READER','PUBLIC_RELEASE','HTTP_READINESS']);
 
 export async function run(env = process.env) {
   const { runtime, reader } = validateInputs(env);
@@ -59,6 +59,8 @@ export async function run(env = process.env) {
       OR has_table_privilege(current_user,'public.feature_flags','INSERT,DELETE,TRUNCATE')
       OR EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p','S') AND pg_has_role(current_user,c.relowner,'MEMBER'))) AS safe FROM pg_roles r WHERE r.rolname=current_user`);
     check(priv?.safe === true, 'RUNTIME_LEAST_PRIVILEGE');
+    const {rows:[coa]}=await db.query("SELECT has_table_privilege(current_user,'public.chart_of_accounts','SELECT') AND NOT has_table_privilege(current_user,'public.chart_of_accounts','INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') AND NOT has_any_column_privilege(current_user,'public.chart_of_accounts','INSERT,UPDATE,REFERENCES') AS safe");
+    check(coa?.safe === true, 'COA_LEAST_PRIVILEGE');
     const files = readdirSync('drizzle').filter(f => f.endsWith('.sql'));
     const { rows: ledger } = await db.query('SELECT filename,checksum FROM public._rti_schema_migrations');
     const map = new Map(ledger.map(r => [r.filename,r.checksum]));
