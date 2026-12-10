@@ -47,6 +47,23 @@ describe('isolated synthetic simulation master',()=>{
     expect(await verifyPassword(first.password,u!.passwordHash)).toBe(true);
     expect(verifyTotpCode(u!.mfaSecret!,generateCurrentTotpCode(first.totpSecret))).toBe(true);
     expect((await db.db.select().from(t.featureFlags)).every(f=>!f.isEnabled)).toBe(true);
+    expect((await db.db.select().from(t.refunds))[0]?.status).toBe('requested');
+    expect((await db.db.select().from(t.partnerSettlements))[0]?.status).toBe('calculated');
+    const journals=await db.db.select().from(t.journalEntries);
+    const lines=await db.db.select().from(t.journalLines);
+    expect(journals).toHaveLength(1);expect(lines).toHaveLength(2);
+    expect(journals[0]?.totalDebit).toBe(journals[0]?.totalCredit);
+    expect(journals[0]?.createdBy).not.toBe(journals[0]?.approvedBy);
+    expect((await db.db.select().from(t.graduationRecords))[0]?.eligibilityStatus).toBe('ineligible');
+    expect((await db.db.select().from(t.lmsTranscripts))[0]?.issuedAt).toBeNull();
+    expect(await db.db.select().from(t.lmsTranscriptPublicProofs)).toHaveLength(0);
+    const outbox=await db.db.select().from(t.integrationOutbox);
+    expect(outbox).toHaveLength(2);expect(outbox.every(x=>x.status==='disabled_by_flag'&&x.attemptCount===0)).toBe(true);
+    expect((await db.db.select().from(t.notifications)).every(x=>x.channel==='in_app')).toBe(true);
+    expect((await db.db.select().from(t.labSessions))[0]?.status).toBe('terminated');
+    // Coverage of all registered personas is not equivalent to route-level UAT.
+    expect(summary.transactions.disabledOutbox).toBe(2);
+
    }finally{await db.close();}
    await expect(createSimulationMaster(url)).rejects.toThrow('Fresh simulation database required');
   }finally{vi.unstubAllEnvs();await rm(dir,{recursive:true,force:true});}
