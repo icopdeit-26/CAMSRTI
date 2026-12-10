@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { getDbContainer } from '@/db/client';
-import { assertHostingerEnvironment, assertProductionReadinessProfile, assertProductionDatabaseBinding, isHostingerBusiness } from '@/config/hosting';
+import { assertHostingerEnvironment, assertProductionReadinessProfile, assertProductionDatabaseBinding, assertDedicatedSimulationBinding, isHostingerBusiness } from '@/config/hosting';
 import { verifyAuditReaderConnection } from '@/lib/security/audit';
 
 export const dynamic = 'force-dynamic';
@@ -16,6 +16,8 @@ export async function GET(request?: Request) {
     assertHostingerEnvironment();
     phase = 'production_database_binding';
     assertProductionDatabaseBinding();
+    phase = 'simulation_database_binding';
+    assertDedicatedSimulationBinding();
     phase = 'database_connection';
     const container = getDbContainer();
     if (isHostingerBusiness()) {
@@ -23,6 +25,10 @@ export async function GET(request?: Request) {
       const privilege = await container.db.execute(sql`SELECT r.rolsuper OR r.rolbypassrls OR r.rolcreaterole OR r.rolcreatedb OR r.rolreplication OR has_schema_privilege(current_user,'public','CREATE') OR has_table_privilege(current_user,'public._rti_schema_migrations','INSERT,UPDATE,DELETE,TRUNCATE') OR has_table_privilege(current_user,'public.audit_events','UPDATE,DELETE,TRUNCATE') OR EXISTS (SELECT 1 FROM unnest(ARRAY['roles','permissions','role_permissions']) AS catalog(name) WHERE has_table_privilege(current_user,'public.'||name,'INSERT,UPDATE,DELETE,TRUNCATE')) OR has_table_privilege(current_user,'public.feature_flags','INSERT,DELETE,TRUNCATE') OR EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p','S') AND pg_has_role(current_user,c.relowner,'MEMBER')) AS unsafe FROM pg_roles r WHERE r.rolname=current_user`);
       const checks = (Array.isArray(privilege) ? privilege : (privilege as {rows?: unknown[]}).rows ?? []) as {unsafe:boolean}[];
       if (checks.length !== 1 || checks[0]?.unsafe !== false) throw new Error('Runtime database privilege separation required');
+      phase = 'coa_least_privilege';
+      const coa = await container.db.execute(sql`SELECT has_table_privilege(current_user,'public.chart_of_accounts','SELECT') AND NOT has_table_privilege(current_user,'public.chart_of_accounts','INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') AND NOT has_any_column_privilege(current_user,'public.chart_of_accounts','INSERT,UPDATE,REFERENCES') AS safe`);
+      const coaRows=(Array.isArray(coa)?coa:(coa as {rows?:unknown[]}).rows??[]) as {safe:boolean}[];
+      if(coaRows.length!==1||coaRows[0]?.safe!==true)throw new Error('COA runtime must be read-only');
       phase = 'release_identity';
       if (!/^[a-f0-9]{40}$/.test(process.env.NEXT_PUBLIC_CAMS_BUILD_SHA ?? '')) throw new Error('Deployment commit unknown');
       // The core business-test staging baseline has narrower coverage than production.
@@ -32,6 +38,14 @@ export async function GET(request?: Request) {
         const core=await container.db.execute(sql`SELECT count(*)::int AS enforced FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname IN ('students','graduation_records','certificates','alumni_profiles','competency_passports','enrollments','tenant_memberships','user_sessions','audit_events','journal_entries','journal_lines') AND c.relrowsecurity AND c.relforcerowsecurity AND EXISTS(SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid)`);
         const coreRows=(Array.isArray(core)?core:(core as {rows?:unknown[]}).rows??[]) as {enforced:number}[];
         if(coreRows[0]?.enforced!==11)throw new Error('Core staging RLS incomplete');
+        phase = 'simulation_full_rls';
+        const coverage=await container.db.execute(sql`SELECT count(*)::int AS total, count(*) FILTER (WHERE c.relrowsecurity AND c.relforcerowsecurity AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid))::int AS enforced FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace JOIN pg_attribute a ON a.attrelid=c.oid AND a.attname='tenant_id' AND NOT a.attisdropped WHERE n.nspname='public' AND c.relkind IN ('r','p')`);
+        const scoped=(Array.isArray(coverage)?coverage:(coverage as {rows?:unknown[]}).rows??[]) as {total:number;enforced:number}[];
+        if(scoped.length!==1||scoped[0]?.total<55||scoped[0]?.total!==scoped[0]?.enforced)throw new Error('Dedicated simulation tenant RLS incomplete');
+        phase = 'simulation_external_flags';
+        const flags=await container.db.execute(sql`SELECT NOT EXISTS(SELECT 1 FROM public.feature_flags WHERE is_enabled) AS safe`);
+        const flagRows=(Array.isArray(flags)?flags:(flags as {rows?:unknown[]}).rows??[]) as {safe:boolean}[];
+        if(flagRows.length!==1||flagRows[0]?.safe!==true)throw new Error('Simulation integrations must remain disabled');
         phase = 'audit_gateway';
         const gateway=await container.db.execute(sql`SELECT to_regprocedure('cams_audit_private.chain_head()') IS NOT NULL AND to_regprocedure('cams_audit_private.append_event(jsonb)') IS NOT NULL AND NOT has_table_privilege(current_user,'public.audit_events','INSERT,UPDATE,DELETE,TRUNCATE') AND has_function_privilege(current_user,'cams_audit_private.chain_head()','EXECUTE') AND has_function_privilege(current_user,'cams_audit_private.append_event(jsonb)','EXECUTE') AS safe`);
         const gatewayRows=(Array.isArray(gateway)?gateway:(gateway as {rows?:unknown[]}).rows??[]) as {safe:boolean}[];
