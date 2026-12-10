@@ -28,3 +28,13 @@ test('managed readiness fails closed for unsafe COA and incomplete simulation is
   assert.match(source,/scoped\[0\]\.total!==scoped\[0\]\.enforced/);
   assert.match(source,/flagRows\[0\]\?\.safe!==true/);
 });
+
+test('production preflight and HTTP readiness agree on effective COA least privilege',()=>{
+ const preflight=readFileSync(new URL('./production-activation-preflight.mjs',import.meta.url),'utf8');
+ for(const code of [source,preflight]){
+  assert.ok(code.includes("has_table_privilege(current_user,'public.chart_of_accounts','SELECT')"));
+  assert.ok(code.includes("has_table_privilege(current_user,'public.chart_of_accounts','INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')"));
+  assert.ok(code.includes("has_any_column_privilege(current_user,'public.chart_of_accounts','INSERT,UPDATE,REFERENCES')"));
+ }
+ assert.ok(preflight.includes("check(coa?.safe === true, 'COA_LEAST_PRIVILEGE')"));
+});
