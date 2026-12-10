@@ -29,7 +29,7 @@ async function until(fn,label,ms=45000){
 try{
  const manifest=JSON.parse(await readFile('drizzle/migration-manifest.json','utf8')).migrations;
  const ledger=(await pool.query('SELECT filename,checksum FROM public._rti_schema_migrations ORDER BY filename')).rows;
- assert.equal(manifest.length,18);assert.equal(manifest.at(-1).filename,'0014_transcript_public_proof.sql');assert.equal(ledger.length,manifest.length);
+ assert.equal(manifest.length,19);assert.equal(manifest.at(-2).filename,'0014_transcript_public_proof.sql');assert.equal(manifest.at(-1).filename,'0015_accounting_period_uniqueness.sql');assert.equal(ledger.length,manifest.length);assert.equal(new Set(manifest.map(entry=>entry.filename)).size,19);
  const ledgerMap=new Map(ledger.map(row=>[row.filename,row.checksum]));
  for(const entry of manifest){assert.equal(ledgerMap.get(entry.filename),createHash('sha256').update(await readFile('drizzle/'+entry.filename)).digest('hex'));}
  const nativeMigration=await readFile('drizzle/0013_tenant_reference_integrity.sql','utf8');
@@ -37,11 +37,39 @@ try{
  assert.equal(names.length,84);assert.equal(new Set(names).size,84);
  const constraints=(await pool.query('SELECT conname,convalidated FROM pg_constraint WHERE connamespace=\'public\'::regnamespace AND conname=ANY($1::text[])',[names])).rows;
  assert.equal(constraints.length,84);assert.ok(constraints.every(row=>row.convalidated));
- console.log('PASS native runner ledger 18/18 exact checksums and 84 validated migration constraints');
+ console.log('PASS native runner ledger 19/19 exact checksums and 84 validated migration constraints');
  await bootstrapProduction(db.db,{email,fullName:'CI Browser Administrator',legalName:'CI Academy',password,mfaSecret:secret,mfaCode:generateCurrentTotpCode(secret)});
  await pool.query("CREATE ROLE cams_browser_ci LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB PASSWORD '"+runtimePassword+"'");
  const grant=(await readFile('ops/hostinger-runtime-grants.sql','utf8')).replace(":'runtime_role'","'cams_browser_ci'");
  await pool.query(grant);
+
+ // Rehearse the actual browser runtime role's COA grants, not a stand-alone test role.
+ const coaClient=await pool.connect();
+ try{
+  await coaClient.query('BEGIN');
+  const code='CI-COA-BROWSER-'+randomBytes(4).toString('hex');
+  const {rows:[account]}=await coaClient.query("INSERT INTO public.chart_of_accounts(account_code,account_name,account_type,normal_balance) VALUES ($1,'Synthetic browser COA','asset','debit') RETURNING id",[code]);
+  await coaClient.query('SET LOCAL ROLE cams_browser_ci');
+  const {rows:[priv]}=await coaClient.query("SELECT has_table_privilege(current_user,'public.chart_of_accounts','SELECT') AS readable,has_table_privilege(current_user,'public.chart_of_accounts','INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_any_column_privilege(current_user,'public.chart_of_accounts','INSERT,UPDATE,REFERENCES') AS writable");
+  assert.deepEqual(priv,{readable:true,writable:false});
+  assert.deepEqual((await coaClient.query('SELECT id FROM public.chart_of_accounts WHERE account_code=$1',[code])).rows,[{id:account.id}]);
+  for(const [statement,params] of [
+   ["INSERT INTO public.chart_of_accounts(account_code,account_name,account_type,normal_balance) VALUES ($1,'Denied','asset','debit')",[code+'-D']],
+   ["UPDATE public.chart_of_accounts SET account_name='Denied' WHERE id=$1",[account.id]],
+   ['DELETE FROM public.chart_of_accounts WHERE id=$1',[account.id]]
+  ]){
+   await coaClient.query('SAVEPOINT denied_coa');
+   await assert.rejects(coaClient.query(statement,params),{code:'42501'});
+   await coaClient.query('ROLLBACK TO SAVEPOINT denied_coa');
+   await coaClient.query('RELEASE SAVEPOINT denied_coa');
+  }
+  await coaClient.query('RESET ROLE');
+  assert.deepEqual((await coaClient.query('SELECT account_name FROM public.chart_of_accounts WHERE id=$1',[account.id])).rows,[{account_name:'Synthetic browser COA'}]);
+  await coaClient.query('ROLLBACK');
+  assert.equal((await coaClient.query('SELECT count(*)::int AS n FROM public.chart_of_accounts WHERE account_code=$1',[code])).rows[0].n,0);
+ }finally{await coaClient.query('ROLLBACK').catch(()=>{});coaClient.release();}
+ console.log('PASS actual browser runtime COA SELECT-only grants; owner provisioning preserved, runtime writes denied, fixture rolled back');
+
  // Two tenants, one MFA-authorized HQ reviewer and one MFA-authenticated local reviewer.
  const hq=(await pool.query("SELECT id,organization_id FROM tenants WHERE slug='rti-hq'")).rows[0];
  const regional=(await pool.query("INSERT INTO tenants(organization_id,slug,name) VALUES ($1,'ci-region','CI region') RETURNING id",[hq.organization_id])).rows[0];
