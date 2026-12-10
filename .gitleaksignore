@@ -1,2 +1,5 @@
 # Verified non-secret: SHA-256 of drizzle/0009_api_rate_limit.sql, independently recomputed against the production migration ledger. Scope only the historical finding, not the file or rule.
 b64ed78b2200f5c9b9687050653a1663b87a1c5c:ops/production-initial-cutover.sql:generic-api-key:44
+
+# Verified historical false positive: fixed synthetic outbox idempotency identifiers, not authentication credentials; both rows disabled_by_flag. Current literals replaced. Scope only the exact historical fingerprint; retain full-history scan.
+0141e17a13cc8d7bd4aa193636a8a543f8fe36eb:src/db/simulation-transactions.ts:generic-api-key:42
