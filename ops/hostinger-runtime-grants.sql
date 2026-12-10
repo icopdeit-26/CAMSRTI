@@ -17,6 +17,7 @@ BEGIN
    EXECUTE format('REVOKE ALL ON TABLE public.%I FROM %I',r.tablename,target);
    IF r.tablename='_rti_schema_migrations' THEN EXECUTE format('GRANT SELECT ON TABLE public.%I TO %I',r.tablename,target);
    ELSIF r.tablename IN ('roles','permissions','role_permissions') THEN EXECUTE format('GRANT SELECT ON TABLE public.%I TO %I',r.tablename,target);
+   ELSIF r.tablename='chart_of_accounts' THEN EXECUTE format('GRANT SELECT ON TABLE public.%I TO %I',r.tablename,target);
    ELSIF r.tablename='lms_transcript_public_proofs' THEN EXECUTE format('GRANT SELECT, INSERT, UPDATE ON TABLE public.%I TO %I',r.tablename,target);
    ELSIF r.tablename='feature_flags' THEN EXECUTE format('GRANT SELECT, UPDATE ON TABLE public.%I TO %I',r.tablename,target);
    ELSIF r.tablename='audit_events' THEN
@@ -33,6 +34,7 @@ BEGIN
  IF has_table_privilege(target,'public._rti_schema_migrations','INSERT,UPDATE,DELETE,TRUNCATE') OR has_table_privilege(target,'public.audit_events','UPDATE,DELETE,TRUNCATE') THEN RAISE EXCEPTION 'Inherited protected table write privilege'; END IF;
  IF EXISTS (SELECT 1 FROM unnest(ARRAY['roles','permissions','role_permissions']) AS catalog(name) WHERE has_table_privilege(target,'public.'||name,'INSERT,UPDATE,DELETE,TRUNCATE')) THEN RAISE EXCEPTION 'Inherited RBAC catalog write privilege'; END IF;
  IF has_table_privilege(target,'public.feature_flags','INSERT,DELETE,TRUNCATE') THEN RAISE EXCEPTION 'Inherited feature flag lifecycle privilege'; END IF;
+ IF NOT has_table_privilege(target,'public.chart_of_accounts','SELECT') OR has_table_privilege(target,'public.chart_of_accounts','INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_any_column_privilege(target,'public.chart_of_accounts','INSERT,UPDATE,REFERENCES') THEN RAISE EXCEPTION 'COA runtime must remain read-only; reconcile inherited or column grants through authorized DBA'; END IF;
 END
 $grant$;
 COMMIT;
