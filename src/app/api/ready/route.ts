@@ -41,7 +41,7 @@ export async function GET(request?: Request) {
         phase = 'simulation_full_rls';
         const coverage=await container.db.execute(sql`SELECT count(*)::int AS total, count(*) FILTER (WHERE c.relrowsecurity AND c.relforcerowsecurity AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid))::int AS enforced FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace JOIN pg_attribute a ON a.attrelid=c.oid AND a.attname='tenant_id' AND NOT a.attisdropped WHERE n.nspname='public' AND c.relkind IN ('r','p')`);
         const scoped=(Array.isArray(coverage)?coverage:(coverage as {rows?:unknown[]}).rows??[]) as {total:number;enforced:number}[];
-        if(scoped.length!==1||scoped[0]?.total<55||scoped[0]?.total!==scoped[0]?.enforced)throw new Error('Dedicated simulation tenant RLS incomplete');
+        if(scoped.length!==1||!scoped[0]||scoped[0].total<55||scoped[0].total!==scoped[0].enforced)throw new Error('Dedicated simulation tenant RLS incomplete');
         phase = 'simulation_external_flags';
         const flags=await container.db.execute(sql`SELECT NOT EXISTS(SELECT 1 FROM public.feature_flags WHERE is_enabled) AS safe`);
         const flagRows=(Array.isArray(flags)?flags:(flags as {rows?:unknown[]}).rows??[]) as {safe:boolean}[];
