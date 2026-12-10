@@ -42,6 +42,34 @@ try{
  await pool.query("CREATE ROLE cams_browser_ci LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB PASSWORD '"+runtimePassword+"'");
  const grant=(await readFile('ops/hostinger-runtime-grants.sql','utf8')).replace(":'runtime_role'","'cams_browser_ci'");
  await pool.query(grant);
+
+ // Rehearse the actual browser runtime role's COA grants, not a stand-alone test role.
+ const coaClient=await pool.connect();
+ try{
+  await coaClient.query('BEGIN');
+  const code='CI-COA-BROWSER-'+randomBytes(4).toString('hex');
+  const {rows:[account]}=await coaClient.query("INSERT INTO public.chart_of_accounts(account_code,account_name,account_type,normal_balance) VALUES ($1,'Synthetic browser COA','asset','debit') RETURNING id",[code]);
+  await coaClient.query('SET LOCAL ROLE cams_browser_ci');
+  const {rows:[priv]}=await coaClient.query("SELECT has_table_privilege(current_user,'public.chart_of_accounts','SELECT') AS readable,has_table_privilege(current_user,'public.chart_of_accounts','INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_any_column_privilege(current_user,'public.chart_of_accounts','INSERT,UPDATE,REFERENCES') AS writable");
+  assert.deepEqual(priv,{readable:true,writable:false});
+  assert.deepEqual((await coaClient.query('SELECT id FROM public.chart_of_accounts WHERE account_code=$1',[code])).rows,[{id:account.id}]);
+  for(const [statement,params] of [
+   ["INSERT INTO public.chart_of_accounts(account_code,account_name,account_type,normal_balance) VALUES ($1,'Denied','asset','debit')",[code+'-D']],
+   ["UPDATE public.chart_of_accounts SET account_name='Denied' WHERE id=$1",[account.id]],
+   ['DELETE FROM public.chart_of_accounts WHERE id=$1',[account.id]]
+  ]){
+   await coaClient.query('SAVEPOINT denied_coa');
+   await assert.rejects(coaClient.query(statement,params),{code:'42501'});
+   await coaClient.query('ROLLBACK TO SAVEPOINT denied_coa');
+   await coaClient.query('RELEASE SAVEPOINT denied_coa');
+  }
+  await coaClient.query('RESET ROLE');
+  assert.deepEqual((await coaClient.query('SELECT account_name FROM public.chart_of_accounts WHERE id=$1',[account.id])).rows,[{account_name:'Synthetic browser COA'}]);
+  await coaClient.query('ROLLBACK');
+  assert.equal((await coaClient.query('SELECT count(*)::int AS n FROM public.chart_of_accounts WHERE account_code=$1',[code])).rows[0].n,0);
+ }finally{await coaClient.query('ROLLBACK').catch(()=>{});coaClient.release();}
+ console.log('PASS actual browser runtime COA SELECT-only grants; owner provisioning preserved, runtime writes denied, fixture rolled back');
+
  // Two tenants, one MFA-authorized HQ reviewer and one MFA-authenticated local reviewer.
  const hq=(await pool.query("SELECT id,organization_id FROM tenants WHERE slug='rti-hq'")).rows[0];
  const regional=(await pool.query("INSERT INTO tenants(organization_id,slug,name) VALUES ($1,'ci-region','CI region') RETURNING id",[hq.organization_id])).rows[0];
