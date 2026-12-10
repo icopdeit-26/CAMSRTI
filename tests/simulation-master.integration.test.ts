@@ -14,7 +14,7 @@ describe('isolated synthetic simulation master',()=>{
  it('rejects production, external databases and absent explicit local consent',()=>{
   const env={NODE_ENV:'test',CAMS_SIMULATION_CONFIRM:'LOCAL_SYNTHETIC_ONLY'} as NodeJS.ProcessEnv;
   expect(()=>assertLocalSimulation(env,'pglite://memory')).not.toThrow();
-  for(const patch of [{NODE_ENV:'production'},{CAMS_DEPLOYMENT_STAGE:'production'},{CAMS_HOSTING_PROFILE:'hostinger-business'},{DATABASE_URL:'postgresql://localhost/other'},{CAMS_SIMULATION_CONFIRM:''}])expect(()=>assertLocalSimulation({...env,...patch},'pglite://memory')).toThrow();
+  for(const patch of ([{NODE_ENV:'production'},{CAMS_DEPLOYMENT_STAGE:'production'},{CAMS_HOSTING_PROFILE:'hostinger-business'},{DATABASE_URL:'postgresql://localhost/other'},{CAMS_SIMULATION_CONFIRM:''}] satisfies Partial<NodeJS.ProcessEnv>[]))expect(()=>assertLocalSimulation({...env,...patch},'pglite://memory')).toThrow();
   expect(()=>assertLocalSimulation(env,'postgresql://localhost/other')).toThrow();
  });
  it('creates all roles, independent credentials and coherent masters without external integrations',async()=>{
