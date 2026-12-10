@@ -32,7 +32,8 @@
     "db:production:upgrade-transcript": "node scripts/production-transcript-upgrade.mjs",
     "production:admin-smoke": "node scripts/production-admin-smoke.mjs",
     "db:production:accounting-period-preflight": "node scripts/production-accounting-period-preflight.mjs",
-    "db:production:upgrade-accounting-period": "node scripts/production-accounting-period-upgrade.mjs"
+    "db:production:upgrade-accounting-period": "node scripts/production-accounting-period-upgrade.mjs",
+    "db:simulation:seed": "tsx src/db/simulation-seed.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.0",
