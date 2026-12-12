@@ -1,0 +1,74 @@
+name: CAMSRTI Production Reconciliation
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+  actions: read
+
+concurrency:
+  group: cams-production-reconciliation
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    if: github.ref == 'refs/heads/main' && vars.CAMS_PRODUCTION_RECONCILIATION_STOP != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Report exact-head evidence and reconciliation holds
+        shell: bash
+        run: |
+          set -euo pipefail
+          main_sha="$(gh api "repos/$GH_REPO/branches/main" --jq '.commit.sha')"
+          {
+            echo '## CAMSRTI production reconciliation'
+            echo "- Main: $main_sha"
+            echo '- Read-only triage; never approves, merges, deploys or mutates databases.'
+            echo '- Independent review, current-head CI, resolved threads, up-to-date branch and release acceptance must still be verified before merge.'
+            echo
+            echo '| PR | Head | Draft | Merge state | Review | Exact-head CI evidence |'
+            echo '|---|---|---|---|---|---|'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          prs="$(gh api --paginate --slurp "repos/$GH_REPO/pulls?state=open&base=main&per_page=100" | jq -c 'add // []')"
+          while IFS= read -r pr; do
+            number="$(jq -r '.number' <<< "$pr")"
+            head="$(jq -r '.head.sha' <<< "$pr")"
+            [[ "$number" =~ ^[0-9]+$ && "$head" =~ ^[a-f0-9]{40}$ ]] || exit 1
+            snapshot="$(gh pr view "$number" --repo "$GH_REPO" --json headRefOid,isDraft,mergeStateStatus,reviewDecision)"
+            if [[ "$(jq -r '.headRefOid' <<< "$snapshot")" != "$head" ]]; then
+              echo "| #$number | \`$head\` | — | HEAD changed | — | HOLD: recheck |" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            draft="$(jq -r '.isDraft' <<< "$snapshot")"
+            merge_state="$(jq -r '.mergeStateStatus // "UNKNOWN"' <<< "$snapshot")"
+            review="$(jq -r 'if .reviewDecision == "" then "UNKNOWN" else .reviewDecision end' <<< "$snapshot")"
+            checks="$(gh api --paginate --slurp "repos/$GH_REPO/commits/$head/check-runs?filter=latest&per_page=100" | jq -c '[.[].check_runs[]]')"
+            evidence="$(jq -r '
+              [
+                "Lint, Typecheck, Tests, DB Migration & Production Build",
+                "Docker clean runtime acceptance",
+                "PostgreSQL 16 & RLS candidate certification",
+                "postgres-transaction-tests",
+                "Hostinger clean production-only dependency build"
+              ] as $required
+              | . as $checks
+              | [$required[] as $name | [$checks[] | select(.name == $name and .app.id == 15368)] | if length == 1 and .[0].status == "completed" and .[0].conclusion == "success" then 1 else 0 end] | add
+            ' <<< "$checks")"
+            signal="HOLD: $evidence/5 exact-head signals"
+            if [[ "$draft" == false && "$merge_state" == CLEAN && "$review" == APPROVED && "$evidence" == 5 ]]; then
+              signal="Candidate only: 5/5; revalidate gates"
+            fi
+            echo "| #$number | \`$head\` | $draft | $merge_state | $review | $signal |" >> "$GITHUB_STEP_SUMMARY"
+          done < <(jq -c '.[]' <<< "$prs")
+          echo >> "$GITHUB_STEP_SUMMARY"
+          echo 'An empty PR list or green CI does not establish production readiness. Scheduled execution is best-effort.' >> "$GITHUB_STEP_SUMMARY"
