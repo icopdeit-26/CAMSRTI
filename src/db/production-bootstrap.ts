@@ -1,6 +1,6 @@
 import { count, sql } from 'drizzle-orm';
 import type { AppDatabase } from './client';
-import { organizations, tenants, users, roles, permissions, rolePermissions, tenantMemberships, featureFlags } from './schema';
+import { organizations, tenants, users, roles, permissions, rolePermissions, tenantMemberships, featureFlags, userSessions } from './schema';
 import { ROLE_DEFINITIONS, PERMISSION_DEFINITIONS, rolePermMap } from './rbac-catalog';
 import { hashPassword, verifyTotpCode } from '../lib/security/auth';
 import { externalIntegrationFlags } from '../lib/security/integration-gates';
@@ -14,10 +14,13 @@ export async function bootstrapProduction(db:AppDatabase,input:BootstrapInput){
  return db.transaction(async transaction=>{
   await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132601)`);
   const tx=transaction as unknown as AppDatabase;
-  for(const table of [organizations,tenants,users,roles,permissions,featureFlags]){
+  // Fail closed if RLS would hide existing records from the bootstrap operator.
+  await transaction.execute(sql`SET LOCAL row_security = off`);
+  for(const table of [organizations,tenants,users,roles,permissions,featureFlags,rolePermissions,tenantMemberships,userSessions]){
    const [row]=await tx.select({n:count()}).from(table);
    if(Number(row?.n)!==0)throw new Error('Bootstrap requires a clean migrated database; existing records will not be modified');
   }
+  await transaction.execute(sql`SET LOCAL row_security = on`);
   const [org]=await tx.insert(organizations).values({code:'RTI-HQ',name:'RTI Institute Headquarters',legalName:input.legalName,orgType:'headquarters'}).returning();
   const [tenant]=await tx.insert(tenants).values({organizationId:org!.id,slug:'rti-hq',name:'RTI Institute National HQ',isHeadquarters:true}).returning();
   await setTenantContext(tx,tenant!.id);
