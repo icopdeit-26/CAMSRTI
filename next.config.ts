@@ -1,5 +1,20 @@
 import type { NextConfig } from 'next';
 import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+
+function assertSafeDistDir(distDir: string) {
+  const buildRoot = path.resolve(process.cwd(), distDir);
+  const publicRoot = path.resolve(process.cwd(), 'public');
+  const overlaps = (a: string, b: string) => {
+    const relative = path.relative(a, b);
+    return relative === '' || (!relative.startsWith('..' + path.sep) && relative !== '..' && !path.isAbsolute(relative));
+  };
+
+  // A build output directory must never overlap the statically served public root.
+  if (overlaps(buildRoot, publicRoot) || overlaps(publicRoot, buildRoot)) {
+    throw new Error('Unsafe Next.js distDir: build output must not overlap the public directory.');
+  }
+}
 
 function releaseSha() {
   let gitSha = '';
@@ -29,6 +44,9 @@ function releaseSha() {
   return declared || 'unknown';
 }
 
+const distDir = '.next';
+assertSafeDistDir(distDir);
+
 const securityHeaders = [
   { key: 'X-DNS-Prefetch-Control', value: 'on' },
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
@@ -56,6 +74,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  distDir,
   experimental: { cpus: 2, workerThreads: false },
   env: { NEXT_PUBLIC_CAMS_BUILD_SHA: releaseSha() },
   outputFileTracingIncludes: { '/api/ready': ['./drizzle/*.sql'] },
