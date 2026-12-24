@@ -88,7 +88,7 @@ export default async function HomePage() {
               <span className="hidden sm:inline">Portal&nbsp;</span>Sign In
             </Link>
             <Link href="/register" className={'inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg bg-[#FFBD43] px-2 text-xs font-bold hover:bg-[#FFD078] sm:px-4 sm:text-sm ' + focus}>
-              Apply<span className="hidden sm:inline">&nbsp;Now</span>
+              {programList.length > 0 ? <>Apply<span className="hidden sm:inline">&nbsp;Now</span></> : 'Consult'}
             </Link>
             <details className="relative xl:hidden">
               <summary aria-label="Open navigation menu" className={'flex h-11 w-9 cursor-pointer list-none items-center justify-center rounded-lg text-[#101D33] hover:bg-slate-100 [&::-webkit-details-marker]:hidden ' + focus}>
@@ -118,7 +118,7 @@ export default async function HomePage() {
                 </p>
                 <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                   <Link href="/programs" className={goldButton}>
-                    Explore {programList.length > 0 ? programList.length + ' ' : ''}Academic Programs <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+                    {programList.length > 0 ? `Explore ${programList.length} Academic Programs` : 'Explore Academic Pathways'} <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
                   </Link>
                   <Link href="/register" className={'inline-flex min-h-12 items-center justify-center rounded-xl border border-white/40 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10 ' + focus}>Request Consultation</Link>
                 </div>
@@ -162,7 +162,7 @@ export default async function HomePage() {
             })}
           </div>
           <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
-            {data && <span><strong className="text-[#101D33]">{programList.length}</strong> published programs</span>}
+            {data && (programList.length > 0 ? <span><strong className="text-[#101D33]">{programList.length}</strong> published programs</span> : <span>No approved programs are currently published. <Link href="/register" className={'rounded font-semibold text-amber-900 underline ' + focus}>Request consultation</Link></span>)}
             <span>12 role-based portals</span><span>35 enterprise modules</span><span>Isolated Cyber Ranges</span>
           </div>
         </section>

@@ -7,8 +7,10 @@ import { formatIDR } from '@/lib/money';
 export const dynamic = 'force-dynamic';
 
 export default async function ProgramsPage() {
-  const db = getDb();
-  const [progList, specList, levelList] = await Promise.all([
+  const catalog = await (async () => {
+    try {
+      const db = getDb();
+      const [progList, specList, levelList] = await Promise.all([
     db.select({ id: programs.id, code: programs.code, name: programs.name, summary: programs.summary,
       specializationId: programs.specializationId, competencyLevelId: programs.competencyLevelId,
       durationWeeks: programs.durationWeeks, theoryHours: programs.theoryHours, practicalHours: programs.practicalHours,
@@ -17,7 +19,15 @@ export default async function ProgramsPage() {
       .from(programs).where(and(eq(programs.status, 'published'), isNotNull(programs.approvedAt), isNotNull(programs.approvedBy))),
     db.select({ id: specializations.id, name: specializations.name }).from(specializations),
     db.select({ id: competencyLevels.id, name: competencyLevels.name }).from(competencyLevels),
-  ]);
+      ]);
+      return { progList, specList, levelList };
+    } catch {
+      // Do not leak database errors or present an unavailable catalog as empty.
+      console.error('[programs] Public catalog unavailable; check database configuration and migrations.');
+      return null;
+    }
+  })();
+  const { progList, specList, levelList } = catalog ?? { progList: [], specList: [], levelList: [] };
 
   const specById = new Map(specList.map((s) => [s.id, s]));
   const levelById = new Map(levelList.map((l) => [l.id, l]));
@@ -109,7 +119,11 @@ export default async function ProgramsPage() {
           })}
         </div>
 
-        {progList.length === 0 && <p role="status" className="text-sm text-slate-600">No approved programs are currently published. Contact RTI Institute for upcoming offerings.</p>}
+        {catalog === null ? (
+          <p role="status" className="text-sm text-slate-600">Live catalog information is temporarily unavailable. Please try again later or contact RTI Institute.</p>
+        ) : progList.length === 0 ? (
+          <p role="status" className="text-sm text-slate-600">No approved programs are currently published. Contact RTI Institute for upcoming offerings.</p>
+        ) : null}
         <section className="rounded-xl bg-white border border-slate-200 p-6">
           <h2 className="text-lg font-bold text-[#111827]">Class Cohort Availability</h2>
           <p className="mt-2 text-sm text-slate-600">Contact RTI Institute for confirmed dates and enrollment availability.</p>
