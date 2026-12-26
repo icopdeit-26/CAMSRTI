@@ -166,6 +166,7 @@ try{
  const runtime=new URL(dbUrl);runtime.username='cams_browser_ci';runtime.password=runtimePassword;
  await mkdir('.next/standalone/.next',{recursive:true});
  await cp('.next/static','.next/standalone/.next/static',{recursive:true});
+ await cp('public','.next/standalone/public',{recursive:true});
  await cp('drizzle','.next/standalone/drizzle',{recursive:true});
  app=spawn(process.execPath,['.next/standalone/server.js'],{env:{...process.env,NODE_ENV:'production',DATABASE_URL:runtime.toString(),CAMS_AUDIT_READER_DATABASE_URL:readerUrl.toString(),SESSION_SECRET:sessionSecret,SESSION_TTL_HOURS:'1',HOSTNAME:'127.0.0.1',PORT:'3100'},stdio:'ignore'});
  await until(async()=>{const r=await fetch(base+'/api/ready');return r.ok;},'Standalone readiness failed');
@@ -180,7 +181,21 @@ try{
  const evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw new Error('Browser evaluation failed');return r.result.value;};
  const fill=async(selector,value)=>{await evaluate('document.querySelector('+JSON.stringify(selector)+').focus()');await call('Input.insertText',{text:value});};
  const submit=()=>evaluate("document.querySelector('button[type=submit]').click()");
- await call('Page.enable');await call('Network.enable');await call('Page.navigate',{url:base+'/login'});
+ await call('Page.enable');await call('Network.enable');
+ // Read-only responsive public UI acceptance against the disposable CI app.
+ for(const width of [375,768,1440]){
+  await call('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});
+  await call('Page.navigate',{url:base+'/'});
+  await until(()=>evaluate("location.pathname==='/' && !!document.querySelector('img[src*=\"academy-learning.webp\"]') && document.querySelector('img[src*=\"academy-learning.webp\"]').naturalWidth>0"),'Editorial hero image did not load');
+  assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),true,'Homepage horizontal overflow at '+width);
+  assert.equal(await evaluate("!!document.querySelector('a[href=\"/next-academy/register\"]')"),true,'NeXT CTA missing');
+  await call('Page.navigate',{url:base+'/next-academy/register'});
+  await until(()=>evaluate("location.pathname==='/next-academy/register' && !!document.querySelector('form input[name=pdpConsent]')"),'NeXT form unavailable');
+  assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),true,'NeXT page horizontal overflow at '+width);
+  assert.equal(await evaluate("document.querySelector('input[name=adult]').required && document.querySelector('input[name=pdpConsent]').required"),true,'Required consent not present');
+ }
+ await call('Emulation.clearDeviceMetricsOverride');
+ await call('Page.navigate',{url:base+'/login'});
  await until(()=>evaluate("!!document.querySelector('input[type=email]')"),'Login form unavailable');
  // Wait for hydration before interacting with controlled inputs.
  await sleep(1000);

@@ -22,33 +22,33 @@ export default async function PortalHomePage() {
 
   return (
     <PortalShell session={session} activePortalKey="">
-      <div className="max-w-6xl space-y-6">
+      <div className="max-w-6xl space-y-8">
         <div>
-          <h1 className="text-2xl font-bold text-[#2B124C]">
+          <h1 className="academy-editorial text-4xl sm:text-5xl">
             Enterprise Portal Workspace
           </h1>
           <p className="text-sm text-slate-600 mt-1">
-            Select an authorized business portal below. Menu visibility and backend endpoints are strictly enforced by RBAC and Tenant Isolation.
+            Choose the workspace you need. The list is limited to the portals authorized for your role.
           </p>
         </div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {allowedPortals.map((portal) => (
             <Link
               key={portal.key}
               href={portal.href}
-              className="rounded-xl bg-white border border-slate-200 p-5 shadow-sm hover:border-[#7047EB] transition-colors flex flex-col justify-between"
+              className="academy-panel flex min-h-48 flex-col justify-between p-6 hover:border-[#8b9ba2]"
             >
               <div>
-                <div className="text-[11px] font-bold uppercase text-[#7047EB]">
+                <div className="text-xs font-semibold text-[#865d26]">
                   {portal.domainGroup}
                 </div>
-                <h2 className="text-base font-bold text-[#111827] mt-1">{portal.name}</h2>
-                <p className="text-xs text-slate-600 mt-2">{portal.description}</p>
+                <h2 className="mt-2 text-lg font-semibold text-[#17334c]">{portal.name}</h2>
+                <p className="mt-3 text-sm leading-relaxed text-[#52616c]">{portal.description}</p>
               </div>
-              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#dedfd9] pt-3 text-xs">
                 <span className="font-mono text-slate-500">{portal.modules.join(' · ')}</span>
-                <span className="font-semibold text-[#2B124C]">Open Portal →</span>
+                <span className="font-semibold text-[#17334c]">Open Portal →</span>
               </div>
             </Link>
           ))}

@@ -3,8 +3,8 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { NEXT_ACADEMY_PROFILES, NEXT_ACADEMY_CONSENT } from '@/lib/next-academy';
 
-const field = 'mt-1 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 focus:border-slate-700 focus:outline-2 focus:outline-offset-2 focus:outline-slate-700';
-const label = 'block text-sm font-semibold text-slate-800';
+const field = 'academy-field mt-1';
+const label = 'block text-sm font-semibold text-[#253e50]';
 
 export default function RegistrationForm() {
   const [status, setStatus] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
@@ -53,7 +53,7 @@ export default function RegistrationForm() {
       <label className="flex items-start gap-3 text-sm"><input name="pdpConsent" type="checkbox" required className="mt-1 size-5 shrink-0 accent-[#122744]" /><span>{NEXT_ACADEMY_CONSENT} *</span></label>
       <p className="text-xs leading-relaxed text-slate-600">Baca <a className="font-semibold underline" href="https://rtiinstitute.id/privasi">Kebijakan Privasi RTI Institute</a>. Jangan cantumkan NIK, kata sandi, atau data sensitif dalam formulir.</p>
       {status === 'error' && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">Pra-pendaftaran belum berhasil. Periksa data Anda dan coba lagi.</p>}
-      <button disabled={status === 'pending'} type="submit" className="min-h-12 w-full rounded-full bg-[#122744] px-5 py-3 font-bold text-white hover:bg-[#203d64] focus:outline-2 focus:outline-offset-2 focus:outline-[#122744] disabled:opacity-60">{status === 'pending' ? 'Mengirim…' : 'Kirim minat pendaftaran'}</button>
+      <button disabled={status === 'pending'} type="submit" className="academy-button academy-button-primary w-full disabled:opacity-60">{status === 'pending' ? 'Mengirim…' : 'Kirim minat pendaftaran'}</button>
     </form>
   );
 }
