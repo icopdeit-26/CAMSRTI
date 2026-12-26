@@ -2,13 +2,16 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import Link from 'next/link';
-import { Lock, AlertCircle, KeyRound } from 'lucide-react';
+import { AcademyBrand } from '@/components/AcademyHeader';
+import { Lock, AlertCircle, KeyRound, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [totpCode, setTotpCode] = useState('');
   const [needsMfa, setNeedsMfa] = useState(false);
   const [memberships,setMemberships]=useState<Array<{tenantId:string;roleId:string;tenantName:string;roleName:string}>>([]);
@@ -54,79 +57,44 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#111827] flex flex-col justify-center items-center px-6 py-12">
-      <div className="w-full max-w-md space-y-6">
-        <div className="text-center">
-          <Link href="/" className="inline-flex items-center gap-3 text-white">
-            <div className="h-10 w-10 rounded-xl bg-[#2B124C] border border-[#7047EB] flex items-center justify-center text-[#F2A640] font-bold">
-              RTI
-            </div>
-            <span className="font-bold text-xl">RTI CyberAcademy</span>
-          </Link>
-          <p className="text-xs text-slate-400 mt-2">
-            Centralized Multi-Tenant & Role-Based Enterprise Portal Sign In
-          </p>
+    <main className="min-h-screen bg-[#f7f6f2] px-5 py-6 text-[#17334c] sm:px-8 lg:grid lg:grid-cols-[1fr_1fr] lg:gap-8 lg:p-8">
+      <div className="flex min-w-0 flex-col">
+        <div className="mx-auto flex w-full max-w-lg items-center justify-between gap-3">
+          <AcademyBrand />
+          <Link href="/" className="academy-link inline-flex min-h-11 items-center gap-1 text-sm"><ArrowLeft aria-hidden="true" className="h-4 w-4"/> Back to site</Link>
         </div>
-
-        <div className="rounded-2xl bg-white p-8 shadow-xl space-y-5">
-          {error && (
-            <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-xs text-red-800 flex gap-2 items-start">
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Enterprise Email</label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => {setEmail(e.target.value);setMemberships([]);setMembership('');setTotpCode('');setNeedsMfa(false);}}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-[#111827]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Password</label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-[#111827]"
-              />
-            </div>
-
-            {needsMfa && (
+        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-12 sm:py-16">
+          <h1 className="academy-editorial text-[clamp(2.75rem,5vw,4rem)]">Welcome back.</h1>
+          <p className="mt-4 leading-relaxed text-[#52616c]">Sign in to your RTI CAMS account to manage your learning and academy workspace.</p>
+          <div className="mt-8 space-y-5">
+            {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true"/><span>{error}</span></div>}
+            <form onSubmit={handleSubmit} className="space-y-5">
               <div>
-                <label className="block text-xs font-semibold text-[#2B124C] mb-1 flex items-center gap-1">
-                  <KeyRound className="h-3.5 w-3.5" /> TOTP MFA Code
-                </label>
-                <input
-                  type="text"
-                  value={totpCode}
-                  onChange={(e) => setTotpCode(e.target.value)}
-                  placeholder="6-digit authenticator code"
-                  className="w-full rounded-lg border border-[#7047EB] px-3 py-2 text-sm text-[#111827]"
-                />
+                <label htmlFor="enterprise-email" className="academy-label">Enterprise Email</label>
+                <input id="enterprise-email" type="email" required autoComplete="username" value={email} onChange={e=>{setEmail(e.target.value);setMemberships([]);setMembership('');setTotpCode('');setNeedsMfa(false);}} className="academy-field" />
               </div>
-            )}
-
-            {memberships.length>0&&<label className="block text-xs font-semibold">Tenant and role<select required value={membership} onChange={e=>setMembership(e.target.value)} className="block w-full rounded-lg border p-2"><option value="">Select membership</option>{memberships.map(m=><option key={m.tenantId+':'+m.roleId} value={m.tenantId+':'+m.roleId}>{m.tenantName} — {m.roleName}</option>)}</select></label>}
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#2B124C] py-2.5 text-sm font-semibold text-white hover:bg-[#3d1b6b] disabled:opacity-50"
-            >
-              <Lock className="h-4 w-4 text-[#F2A640]" />
-              {loading ? 'Authenticating...' : 'Sign In to RTI CAMS'}
-            </button>
-          </form>
-
+              <div>
+                <label htmlFor="enterprise-password" className="academy-label">Password</label>
+                <div className="relative">
+                  <input id="enterprise-password" type={showPassword ? 'text' : 'password'} required autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} className="academy-field !pr-14" />
+                  <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={()=>setShowPassword(v=>!v)} className="absolute right-1 top-1 flex h-10 w-11 items-center justify-center rounded-full text-[#52616c] hover:bg-[#eef1ef]">{showPassword?<EyeOff aria-hidden="true" className="h-5 w-5"/>:<Eye aria-hidden="true" className="h-5 w-5"/>}</button>
+                </div>
+              </div>
+              {needsMfa && <div>
+                <label htmlFor="enterprise-totp" className="academy-label flex items-center gap-1"><KeyRound aria-hidden="true" className="h-4 w-4"/> TOTP MFA Code</label>
+                <input id="enterprise-totp" type="text" inputMode="numeric" autoComplete="one-time-code" value={totpCode} onChange={e=>setTotpCode(e.target.value)} placeholder="6-digit authenticator code" className="academy-field" />
+              </div>}
+              {memberships.length>0 && <label className="academy-label">Tenant and role<select required value={membership} onChange={e=>setMembership(e.target.value)} className="academy-field mt-2"><option value="">Select membership</option>{memberships.map(m=><option key={m.tenantId+':'+m.roleId} value={m.tenantId+':'+m.roleId}>{m.tenantName} — {m.roleName}</option>)}</select></label>}
+              <button type="submit" disabled={loading} className="academy-button academy-button-primary w-full disabled:opacity-50"><Lock aria-hidden="true" className="h-4 w-4 text-[#e7bc77]"/>{loading ? 'Authenticating...' : 'Sign In to RTI CAMS'}</button>
+            </form>
+          </div>
         </div>
       </div>
-    </div>
+      <aside className="relative hidden min-h-[calc(100svh-4rem)] overflow-hidden rounded-[3rem] bg-[#17334c] lg:block" aria-label="Academy learning illustration">
+        <Image src="/images/academy-learning.webp" alt="Illustrative cybersecurity training session" fill unoptimized sizes="50vw" className="object-cover object-[66%_center]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#10283c] via-[#10283c]/15 to-transparent"/>
+        <div className="absolute inset-x-0 bottom-0 p-10 text-white"><p className="academy-editorial max-w-sm text-4xl">Learn. Practice. Progress.</p><p className="mt-3 text-sm text-white/90">RTI Institute CyberAcademy · Illustrative learning environment</p></div>
+      </aside>
+    </main>
   );
 }
