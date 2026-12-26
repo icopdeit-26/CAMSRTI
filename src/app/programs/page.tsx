@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { AcademyHeader } from '@/components/AcademyHeader';
 import { getDb } from '@/db/client';
 import { programs, specializations, competencyLevels } from '@/db/schema';
 import { and, eq, isNotNull } from 'drizzle-orm';
@@ -23,35 +24,21 @@ export default async function ProgramsPage() {
   const levelById = new Map(levelList.map((l) => [l.id, l]));
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#111827]">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-7xl px-6 h-16 flex items-center justify-between">
-          <Link href="/" className="font-bold text-[#2B124C]">
-            ← RTI CyberAcademy
-          </Link>
-          <div className="flex gap-4 text-sm font-medium">
-            <Link href="/register" className="text-[#7047EB] font-semibold">
-              Register / Consult
-            </Link>
-            <Link href="/login" className="text-slate-700">
-              Portal Sign In
-            </Link>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen bg-[#f7f6f2] text-[#17334c]">
+      <AcademyHeader />
 
-      <main className="mx-auto max-w-7xl px-6 py-12 space-y-10">
+      <main id="main-content" className="academy-wrap academy-section space-y-10">
         <div>
-          <h1 className="text-3xl font-bold text-[#2B124C]">
+          <h1 className="academy-editorial max-w-3xl text-4xl sm:text-5xl">
             Academic Programs & Learning Pathways
           </h1>
-          <p className="text-sm text-slate-600 mt-2 max-w-3xl">
+          <p className="mt-4 max-w-3xl text-base leading-relaxed text-[#52616c]">
             Configurable, version-controlled cybersecurity curriculum across Common Foundation,
             Offensive Security, Defensive Security, and IT Governance tracks.
           </p>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className="grid gap-5 sm:grid-cols-2">
           {progList.map((p) => {
             const spec = specById.get(p.specializationId);
             const lvl = levelById.get(p.competencyLevelId);
@@ -59,20 +46,20 @@ export default async function ProgramsPage() {
             return (
               <div
                 key={p.id}
-                className="rounded-xl bg-white border border-slate-200 p-6 shadow-sm flex flex-col justify-between"
+                className="academy-panel flex min-w-0 flex-col justify-between p-6 sm:p-8"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center rounded-md bg-[#2B124C] px-2.5 py-1 text-xs font-bold text-[#F2A640]">
+                    <span className="text-sm font-bold text-[#865d26]">
                       {p.code}
                     </span>
-                    <span className="text-xs font-semibold text-[#7047EB] uppercase">
+                    <span className="text-xs font-semibold text-[#52616c]">
                       {spec?.name} · {lvl?.name}
                     </span>
                   </div>
                   <h2 className="text-lg font-bold mt-3 text-[#111827]">{p.name}</h2>
                   <p className="text-sm text-slate-600 mt-2">{p.summary}</p>
-                  <div className="mt-4 grid grid-cols-3 gap-2 text-xs bg-slate-50 rounded-lg p-3 border border-slate-100">
+                  <div className="mt-5 grid grid-cols-2 gap-4 border-y border-[#dedfd9] py-4 text-xs sm:grid-cols-3">
                     <div>
                       <div className="text-slate-500">Duration</div>
                       <div className="font-semibold">{p.durationWeeks} Weeks</div>
@@ -92,14 +79,14 @@ export default async function ProgramsPage() {
                   </div>
                 </div>
 
-                <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <div className="text-[11px] text-slate-500">Standard Tuition</div>
-                    <div className="text-base font-bold text-[#2B124C]">{formatIDR(p.tuitionFee)}</div>
+                    <div className="text-lg font-bold text-[#17334c]">{formatIDR(p.tuitionFee)}</div>
                   </div>
                   <Link
                     href={`/register?program=${p.code}`}
-                    className="px-4 py-2 rounded-lg bg-[#7047EB] text-white text-xs font-semibold hover:bg-[#5b35d5]"
+                    className="academy-button academy-button-primary"
                   >
                     Apply for {p.code}
                   </Link>
@@ -110,10 +97,10 @@ export default async function ProgramsPage() {
         </div>
 
         {progList.length === 0 && <p role="status" className="text-sm text-slate-600">No approved programs are currently published. Contact RTI Institute for upcoming offerings.</p>}
-        <section className="rounded-xl bg-white border border-slate-200 p-6">
+        <section className="rounded-[2rem] bg-[#e9e3d4] p-7 sm:p-10">
           <h2 className="text-lg font-bold text-[#111827]">Class Cohort Availability</h2>
           <p className="mt-2 text-sm text-slate-600">Contact RTI Institute for confirmed dates and enrollment availability.</p>
-          <Link href="/register" className="mt-3 inline-block text-sm font-semibold text-[#7047EB]">Register / Consult →</Link>
+          <Link href="/register" className="academy-button academy-button-primary mt-5">Register / Consult →</Link>
         </section>
       </main>
     </div>
