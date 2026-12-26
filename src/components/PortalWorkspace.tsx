@@ -15,6 +15,7 @@ import { TrainerTransactions } from '@/components/TrainerTransactions';
 import { AdmissionOperations } from '@/components/AdmissionOperations';
 import { CohortProposalWorkspace } from '@/components/CohortProposalWorkspace';
 import { CampaignOperations, LearnerOperations } from '@/components/ModuleOperations';
+import { NEXT_ACADEMY_CODE, NEXT_ACADEMY_SOURCE } from '@/lib/next-academy';
 import { formatIDR } from '@/lib/money';
 import type { SessionPayload } from '@/lib/security/auth';
 import { AlertCircle, CheckCircle2, ShieldAlert, RefreshCw } from 'lucide-react';
@@ -42,6 +43,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
   const [leadName, setLeadName] = useState('');
   const [leadEmail, setLeadEmail] = useState('');
   const [leadPhone, setLeadPhone] = useState('');
+  const [leadProgramFilter, setLeadProgramFilter] = useState<'all' | 'next'>('all');
 
   const [partnerCode, setPartnerCode] = useState('');
   const [partnerBrand, setPartnerBrand] = useState('');
@@ -287,10 +289,16 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             </button>
           </form>
 
+          <label className="block text-xs font-semibold">Filter program
+            <select className="mt-1 block w-full max-w-sm rounded-lg border border-slate-300 p-2" value={leadProgramFilter} onChange={event => setLeadProgramFilter(event.target.value === 'next' ? 'next' : 'all')}>
+              <option value="all">All CRM leads</option>
+              <option value="next">NeXT Academy Basic 1 · Jogja 2027</option>
+            </select>
+          </label>
           <DataTable
-            anchor="lead-pipeline" title="CRM Leads Pipeline"
-            columns={['leadCode', 'fullName', 'email', 'interestedProgramCode', 'score', 'stage']}
-            rows={(data.leads as Array<Record<string, unknown>>) ?? []}
+            anchor="lead-pipeline" title={leadProgramFilter === 'next' ? 'NeXT Academy · Prospective Participants' : 'CRM Leads Pipeline'}
+            columns={leadProgramFilter === 'next' ? ['leadCode', 'fullName', 'email', 'phone', 'organizationName', 'interestedProgramCode', 'stage'] : ['leadCode', 'fullName', 'email', 'interestedProgramCode', 'score', 'stage']}
+            rows={((data.leads as Array<Record<string, unknown>>) ?? []).filter(lead => leadProgramFilter === 'all' || (lead.interestedProgramCode === NEXT_ACADEMY_CODE && lead.source === NEXT_ACADEMY_SOURCE))}
           />
           {session.permissions.includes('crm:view') && <DataTable anchor="sales-pipeline-summary" title="M07 · Sales Pipeline Summary (lead counts; not booked revenue or commission)" columns={['stage','count']} rows={(data.pipelineSummary as Array<Record<string,unknown>>) ?? []}/>}
           <CampaignOperations canCreate={session.permissions.includes('crm:create')} canReview={session.isHeadquarters&&session.mfaVerified&&session.roleCode==='academy_director'&&session.canApproveFinance&&session.permissions.includes('finance:approve')} />

@@ -138,6 +138,17 @@ export default async function HomePage() {
 
         {!data && <p role="status" className="mx-auto max-w-7xl px-5 py-4 text-sm text-slate-700">Live catalog information is temporarily unavailable. Please try again later.</p>}
 
+        <section aria-labelledby="next-academy-heading" className="mx-auto w-full max-w-7xl px-5 pt-10 sm:px-8 sm:pt-14">
+          <div className="flex flex-col gap-5 rounded-3xl bg-[#122744] p-6 text-white sm:p-9 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#FFD078]">RTI Institute × UAD TC · Yogyakarta</p>
+              <h2 id="next-academy-heading" className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">NeXT Cybersecurity Academy – Basic 1</h2>
+              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-200 sm:text-base">Discover the planned foundational cybersecurity class in Yogyakarta. Formal registration is planned for February 2027; the class is planned for 3–25 April 2027, subject to organizer confirmation. Submit your interest directly in CAMSRTI.</p>
+            </div>
+            <div className="flex shrink-0 flex-col items-start gap-3"><Link href="/next-academy/register" className={goldButton}>Daftar minat NeXT <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" /></Link><a href="https://rtiinstitute.id/next-academy" className="text-sm font-semibold text-[#FFD078] underline">Informasi program RTI Institute</a></div>
+          </div>
+        </section>
+
         <section aria-labelledby="programs-heading" className="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 sm:py-16">
           <div className="mb-6 flex flex-col justify-between gap-3 md:flex-row md:items-end">
             <div>
