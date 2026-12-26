@@ -2,7 +2,7 @@
 
 - RTI Institute promotional page: https://rtiinstitute.id/next-academy
 - CAMSRTI registration: https://cams.rtiinstitute.id/next-academy/register
-- Planned official registration February 2027, Basic 1 planned 3–25 April 2027, Yogyakarta hybrid, 40 hours, pending organizer confirmation.
+- Early registration is open now (limited capacity); Basic 1 is planned to start in February 2027, Yogyakarta hybrid, 40 hours. Exact dates, fees and confirmed admission remain subject to organizer confirmation.
 - The public endpoint records interest in the active HQ CRM, program `NEXT-BASIC-1-2027`, source `next_academy_jogja_2027`, stage `new`. No academic cohort, invoice, or confirmed admission is created. The existing CRM API and RLS remain unchanged.
 - Repeated submissions for the same normalized email and campaign receive the same generic acknowledgement without overwriting existing data. A distinct existing generic CRM lead does not suppress NeXT interest. Consent version, timestamp, and adult confirmation are retained; the audit payload avoids contact details.
 - The dedicated form uses same-origin JSON requests, capped body, existing rate limiting, input validation, an atomic transaction and audit event. No new production migration or secrets.
