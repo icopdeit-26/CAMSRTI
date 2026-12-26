@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function NextAcademyRegistrationPage() {
   return (
-    <main className="min-h-screen bg-[#f4f6f9] text-[#122744]">
+    <main lang="id" className="min-h-screen bg-[#f4f6f9] text-[#122744]">
       <header className="bg-[#122744] text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-5 sm:px-8">
           <Link href="/" className="font-bold tracking-wide">CAMSRTI</Link>

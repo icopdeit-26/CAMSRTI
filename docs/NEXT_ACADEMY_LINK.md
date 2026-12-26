@@ -8,3 +8,5 @@
 - The dedicated form uses same-origin JSON requests, capped body, existing rate limiting, input validation, an atomic transaction and audit event. No new production migration or secrets.
 - Deploy CAMSRTI first and verify the route and CRM acceptance using an approved disposable fixture environment. Only then deploy RTI CTA changes; keep historical RTI inquiries unchanged and review any reconciliation separately. No historical data transfer or partner sharing is automatic.
 - Before formal admission/fees go live, the academy administrator must approve the canonical academic program and cohort, pricing, privacy notice and operational acceptance.
+
+- Sales & Marketing portal: use the **Filter program → NeXT Academy Basic 1 · Jogja 2027** option to view the dedicated pipeline under existing CRM permissions and tenant scopes.

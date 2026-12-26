@@ -27,7 +27,7 @@ export async function registerNextAcademyInterest(db: AppDatabase, data: NextAca
     stage: 'new', score: data.organization ? 55 : 40,
     notes: JSON.stringify({ profile: data.profile, city: data.city, message: data.message || '',
       adultConfirmed: true, consent: { granted: true, version: NEXT_ACADEMY_CONSENT_VERSION, at: consentAt } }),
-  }).returning({ id: leads.id });
+  }).returning();
   if (!lead) throw new Error('Lead creation failed');
   await recordAuditEvent(db, { tenantId, actorRole: 'public', action: 'crm.lead.registered', entityType: 'lead',
     entityId: lead.id, correlationId, payload: { leadCode, programCode: NEXT_ACADEMY_CODE,

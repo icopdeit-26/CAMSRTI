@@ -7,7 +7,7 @@ import { registerNextAcademyInterest } from '@/engines/next-academy-intake';
 
 const MAX_BYTES = 8192;
 async function readBody(request: Request): Promise<unknown> {
-  if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json' || !request.body)
+  if (request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'application/json' || !request.body)
     throw new DomainValidationError('Format formulir tidak valid.', 'INVALID_BODY');
   const reader = request.body.getReader();
   let size = 0;
