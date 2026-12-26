@@ -43,7 +43,7 @@ export async function withReadOnly(Client, url, fn) {
   }
 }
 function check(condition, name) { if (!condition) throw new Error(name); console.log('PASS ' + name); }
-const expectedCodes = new Set(['NODE_VERSION','PRODUCTION_PROFILE','PRODUCTION_ORIGIN','EXPECTED_RELEASE_SHA','TLS_DISABLED','DATABASE_URL_INVALID','DATABASE_IDENTITY_OR_TLS','CHANNEL_BINDING','IDENTITY_SEPARATION','RUNTIME_IDENTITY','RUNTIME_LEAST_PRIVILEGE','COA_LEAST_PRIVILEGE','MIGRATION_MANIFEST','DIRECT_RLS','TRANSCRIPT_PROOF','CHILD_RLS','AUDIT_GATEWAY','AUDIT_READER','PUBLIC_RELEASE','HTTP_READINESS']);
+const expectedCodes = new Set(['NODE_VERSION','PRODUCTION_PROFILE','PRODUCTION_ORIGIN','EXPECTED_RELEASE_SHA','TLS_DISABLED','DATABASE_URL_INVALID','DATABASE_IDENTITY_OR_TLS','CHANNEL_BINDING','IDENTITY_SEPARATION','RUNTIME_IDENTITY','RUNTIME_LEAST_PRIVILEGE','COA_LEAST_PRIVILEGE','MIGRATION_MANIFEST','DIRECT_RLS','TRANSCRIPT_PROOF','ACCOUNTING_PERIOD_UNIQUENESS','CHILD_RLS','AUDIT_GATEWAY','AUDIT_READER','PUBLIC_RELEASE','HTTP_READINESS']);
 
 export async function run(env = process.env) {
   const { runtime, reader } = validateInputs(env);
@@ -80,6 +80,14 @@ export async function run(env = process.env) {
  FROM pg_class c WHERE c.oid=to_regclass('public.lms_transcript_public_proofs')
 ),false) AS safe`);
     check(proof?.safe === true, 'TRANSCRIPT_PROOF');
+    const { rows: [periodIndex] } = await db.query(`SELECT COALESCE((
+ SELECT i.indisunique AND i.indisvalid AND i.indisready AND i.indislive
+ AND i.indrelid=to_regclass('public.accounting_periods')
+ AND i.indnkeyatts=2 AND i.indnatts=2 AND i.indpred IS NULL AND i.indexprs IS NULL
+ AND pg_get_indexdef(i.indexrelid,1,true)='tenant_id'
+ AND pg_get_indexdef(i.indexrelid,2,true)='period_code'
+ FROM pg_index i WHERE i.indexrelid=to_regclass('public.cams_accounting_period_tenant_code_uq')),false) AS safe`);
+    check(periodIndex?.safe === true, 'ACCOUNTING_PERIOD_UNIQUENESS');
     const { rows: child } = await db.query(`SELECT c.relname,c.relrowsecurity AND c.relforcerowsecurity AND EXISTS(SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid) AS enforced FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname IN ('journal_lines','learning_releases')`);
     check(child.length === 2 && child.every(r => r.enforced === true), 'CHILD_RLS');
     const { rows: [gateway] } = await db.query(`SELECT has_schema_privilege(current_user,'cams_audit_private','USAGE') AND has_function_privilege(current_user,'cams_audit_private.chain_head()','EXECUTE') AND has_function_privilege(current_user,'cams_audit_private.append_event(jsonb)','EXECUTE') AS safe`);

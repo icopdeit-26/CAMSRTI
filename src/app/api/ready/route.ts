@@ -75,6 +75,16 @@ export async function GET(request?: Request) {
 ),false) AS safe`);
         const proofRows=(Array.isArray(proof)?proof:(proof as {rows?:unknown[]}).rows??[]) as {safe:boolean}[];
         if(proofRows.length!==1||proofRows[0]?.safe!==true)throw new Error('Public transcript proof controls incomplete');
+        phase = 'production_accounting_period_uniqueness';
+        const periodIndex=await container.db.execute(sql`SELECT COALESCE((
+ SELECT i.indisunique AND i.indisvalid AND i.indisready AND i.indislive
+ AND i.indrelid=to_regclass('public.accounting_periods')
+ AND i.indnkeyatts=2 AND i.indnatts=2 AND i.indpred IS NULL AND i.indexprs IS NULL
+ AND pg_get_indexdef(i.indexrelid,1,true)='tenant_id'
+ AND pg_get_indexdef(i.indexrelid,2,true)='period_code'
+ FROM pg_index i WHERE i.indexrelid=to_regclass('public.cams_accounting_period_tenant_code_uq')),false) AS safe`);
+        const periodIndexRows=(Array.isArray(periodIndex)?periodIndex:(periodIndex as {rows?:unknown[]}).rows??[]) as {safe:boolean}[];
+        if(periodIndexRows.length!==1||periodIndexRows[0]?.safe!==true)throw new Error('Accounting period uniqueness control incomplete');
         phase = 'production_child_rls';
         const child=await container.db.execute(sql`SELECT c.relrowsecurity AND c.relforcerowsecurity AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid) AS enforced FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname IN ('journal_lines','learning_releases')`);
         const childRows=(Array.isArray(child)?child:(child as {rows?:unknown[]}).rows??[]) as {enforced:boolean}[];
