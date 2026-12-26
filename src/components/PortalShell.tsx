@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { LogOut, Shield, Building2, Menu, X, ChevronRight } from 'lucide-react';
 import { modulesForPortal } from '@/config/module-registry';
 import { ENTERPRISE_PORTALS } from '@/config/portals';
+import { portalAccess } from '@/config/portal-access';
 import type { SessionPayload } from '@/lib/security/auth';
 
 // Only expose anchors mounted by the consolidated workspace. Other registry entries remain inactive.
@@ -24,9 +25,7 @@ export function PortalShell({ session, activePortalKey, children }: PortalShellP
   const [mobileOpen,setMobileOpen]=useState(false);
   const [logoutError,setLogoutError]=useState('');
 
-  const allowedPortals = ENTERPRISE_PORTALS.filter((p) =>
-    p.allowedRoles.includes(session.roleCode)
-  );
+  const allowedPortals = ENTERPRISE_PORTALS.filter((p) => portalAccess(p, session) === 'available');
 
   async function handleLogout() {
     try { const response=await fetch('/api/v1/auth/logout', { method: 'POST' }); if(!response.ok)throw new Error(); } catch {setLogoutError('Sign out failed. Retry.');return;}

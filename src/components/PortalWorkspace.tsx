@@ -17,6 +17,7 @@ import { CohortProposalWorkspace } from '@/components/CohortProposalWorkspace';
 import { CampaignOperations, LearnerOperations } from '@/components/ModuleOperations';
 import { NEXT_ACADEMY_CODE, NEXT_ACADEMY_SOURCE } from '@/lib/next-academy';
 import { formatIDR } from '@/lib/money';
+import { portalReadResult } from '@/lib/http/portal-read';
 import type { SessionPayload } from '@/lib/security/auth';
 import { AlertCircle, CheckCircle2, ShieldAlert, RefreshCw } from 'lucide-react';
 
@@ -29,6 +30,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
   const pendingAction = useRef(false);
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<Record<string, unknown>>({});
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
 
   // Interactive form states
@@ -68,47 +70,37 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
 
   const loadPortalData = useCallback(async () => {
     setLoading(true);
-    setFeedback(null);
+    setLoadError(null);
     try {
-      const res = await fetch(getEndpoint(portalKey));
-      const json = await res.json();
-      if (!res.ok || !json.ok) {
-        setData({});
-        setFeedback({ type: 'err', msg: json.error?.message ?? 'Failed to load portal data.' });
-      } else {
-        setData(json.data ?? {});
-      }
+      const res = await fetch(getEndpoint(portalKey), { cache: 'no-store' });
+      const json: unknown = await res.json().catch(() => null);
+      const result = portalReadResult(res.status, json);
+      if (result.ok) setData(result.data);
+      else { setData({}); setLoadError(result.message); }
     } catch {
       setData({});
-      setFeedback({ type: 'err', msg: 'Network error fetching portal data.' });
+      setLoadError('Live workspace data could not be loaded. Please retry.');
     } finally {
       setLoading(false);
     }
   }, [getEndpoint, portalKey]);
 
   useEffect(() => {
-    let active = true;
-    fetch(getEndpoint(portalKey))
-      .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
-      .then(({ ok, json }) => {
-        if (!active) return;
-        if (!ok || !json.ok) {
-          setData({});
-          setFeedback({ type: 'err', msg: json.error?.message ?? 'Failed to load portal data.' });
-        } else {
-          setData(json.data ?? {});
-        }
-        setLoading(false);
+    const controller = new AbortController();
+    fetch(getEndpoint(portalKey), { signal: controller.signal, cache: 'no-store' })
+      .then(async (res) => portalReadResult(res.status, await res.json().catch(() => null)))
+      .then(result => {
+        if (controller.signal.aborted) return;
+        if (result.ok) { setData(result.data); setLoadError(null); }
+        else { setData({}); setLoadError(result.message); }
       })
       .catch(() => {
-        if (!active) return;
+        if (controller.signal.aborted) return;
         setData({});
-        setFeedback({ type: 'err', msg: 'Network error fetching portal data.' });
-        setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
+        setLoadError('Live workspace data could not be loaded. Please retry.');
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
   }, [getEndpoint, portalKey]);
 
   async function postAction(url: string, body: Record<string, unknown>, onSuccess?: (d: unknown) => void) {
@@ -141,6 +133,17 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       <div className="p-8 text-sm text-slate-500 flex items-center gap-2">
         <RefreshCw className="h-4 w-4 animate-spin" /> Loading live enterprise data...
       </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <section className="academy-panel max-w-xl space-y-4 p-6" role="alert">
+        <h2 className="text-lg font-semibold">Workspace data unavailable</h2>
+        {feedback?.type === 'ok' && <p className="text-sm text-emerald-800">{feedback.msg} The updated data has not yet been reloaded.</p>}
+        <p className="text-sm text-slate-600">{loadError}</p>
+        <button type="button" onClick={() => void loadPortalData()} className="flex min-h-11 items-center gap-2 rounded-full bg-[#17334c] px-5 py-2 text-sm font-semibold text-white"><RefreshCw aria-hidden="true" className="h-4 w-4"/> Retry loading</button>
+      </section>
     );
   }
 
@@ -225,7 +228,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             </div>
           </div>
 
-          {session.isHeadquarters && (
+          {session.isHeadquarters && session.mfaVerified && session.permissions.includes('partner:create') && (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -263,7 +266,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       {/* 3. Sales & Marketing Portal */}
       {portalKey === 'sales_marketing' && (
         <div className="space-y-6">
-          <form
+          {session.permissions.includes('crm:create') && <form
             onSubmit={(e) => {
               e.preventDefault();
               void postAction('/api/v1/leads', {
@@ -287,7 +290,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             <button type="submit" className="px-4 py-2 rounded-lg bg-[#28546f] text-white text-xs font-semibold">
               Register & Score Lead
             </button>
-          </form>
+          </form>}
 
           <label className="block text-xs font-semibold">Filter program
             <select className="mt-1 block w-full max-w-sm rounded-lg border border-slate-300 p-2" value={leadProgramFilter} onChange={event => setLeadProgramFilter(event.target.value === 'next' ? 'next' : 'all')}>
@@ -559,7 +562,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       )}
 
       {/* 10. Student & Career / Alumni Portals */}
-      {portalKey === 'student_learning' && <><LearnerOperations /><AssessmentOperations student canConfigure={false} userId={session.sub} /></>}
+      {portalKey === 'student_learning' && session.roleCode === 'student' && session.permissions.includes('learning:view') && <><LearnerOperations /><AssessmentOperations student canConfigure={false} userId={session.sub} /></>}
       {portalKey === 'academic_management' && session.isHeadquarters && session.mfaVerified && ['academy_director','national_academic_manager','super_admin'].includes(session.roleCode) && session.permissions.includes('academic:configure') && <ContentDraftStudio programs={(data.programs as Array<{id:string;name:string}>) ?? []}/>}
       {((portalKey === 'academic_management' && session.isHeadquarters && session.mfaVerified && session.permissions.includes('academic:configure')) || (portalKey === 'trainer_faculty' && session.permissions.includes('assessment:grade')) || (portalKey === 'student_learning' && session.permissions.includes('learning:view'))) && <><LearningActivityWorkspace/><LearningResourcesWorkspace/><LearningAnalyticsWorkspace/></>}
       {(portalKey === 'trainer_faculty' || portalKey === 'trainer_manager') && session.permissions.includes('assessment:grade') && <AssessmentOperations student={false} canConfigure={false} userId={session.sub} />}
@@ -625,12 +628,12 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             <div>
               <div className="text-xs font-bold uppercase text-[#28546f]">Tamper-Evident Audit Chain</div>
               <div className="text-lg font-bold mt-1">
-                {(data.auditChainIntegrity as { valid?: boolean })?.valid
+                {(data.auditChainIntegrity as { valid?: boolean })?.valid === true
                   ? 'SHA-256 Hash Chain Verified Intact'
-                  : 'Integrity Mismatch Detected'}
+                  : (data.auditChainIntegrity as { valid?: boolean })?.valid === false ? 'Integrity Mismatch Detected' : 'Audit integrity not verified'}
               </div>
               <div className="text-xs text-slate-500">
-                Total events verified: {(data.auditChainIntegrity as { totalChecked?: number })?.totalChecked ?? 0}
+                Total events verified: {(data.auditChainIntegrity as { totalChecked?: number })?.totalChecked ?? 'Unavailable'}
               </div>
             </div>
             <ShieldAlert className="h-8 w-8 text-[#17334c]" />
