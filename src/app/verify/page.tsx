@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
+import { AcademyHeader } from '@/components/AcademyHeader';
 import { ShieldCheck, Search, AlertCircle } from 'lucide-react';
 
 interface VerifiedCert {
@@ -44,45 +44,37 @@ export default function VerifyCertificatePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#111827]">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-5xl px-6 h-16 flex items-center justify-between">
-          <Link href="/" className="font-bold text-[#2B124C]">
-            ← RTI CyberAcademy
-          </Link>
-          <Link href="/login" className="text-sm font-semibold text-[#7047EB]">
-            Portal Sign In
-          </Link>
-        </div>
-      </header>
+    <div className="min-h-screen bg-[#f7f6f2] text-[#17334c]">
+      <AcademyHeader />
 
-      <main className="mx-auto max-w-2xl px-6 py-16 space-y-6">
+      <main id="main-content" className="mx-auto max-w-2xl px-5 py-12 space-y-7 sm:py-20">
         <div className="text-center space-y-2">
-          <div className="mx-auto h-12 w-12 rounded-xl bg-[#2B124C] text-[#F2A640] flex items-center justify-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#e8e2d5] text-[#865d26]">
             <ShieldCheck className="h-6 w-6" />
           </div>
-          <h1 className="text-2xl font-bold text-[#111827]">Public Certificate Verification</h1>
+          <h1 className="academy-editorial mt-4 text-4xl sm:text-5xl">Public Certificate Verification</h1>
           <p className="text-sm text-slate-600">
             Verify authentic RTI Institute internal academy graduation certificates by verification code.
           </p>
         </div>
 
-        <form onSubmit={handleVerify} className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
-          <label className="block text-xs font-semibold uppercase text-slate-600">
+        <form onSubmit={handleVerify} className="academy-panel space-y-4 p-6 sm:p-8">
+          <label htmlFor="verification-code" className="academy-label">
             Verification Code
           </label>
-          <div className="flex gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row">
             <input
               type="text"
+              id="verification-code"
               value={code}
               onChange={(e) => setCode(e.target.value)}
               placeholder="e.g. VER-A1B2C3D4E5F6"
-              className="flex-1 rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#7047EB]"
+              className="academy-field min-w-0 flex-1"
             />
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#7047EB] text-white text-sm font-semibold hover:bg-[#5b35d5] disabled:opacity-50"
+              className="academy-button academy-button-primary disabled:opacity-50"
             >
               <Search className="h-4 w-4" />
               {loading ? 'Checking...' : 'Verify'}
@@ -91,7 +83,7 @@ export default function VerifyCertificatePage() {
         </form>
 
         {error && (
-          <div className="rounded-xl bg-red-50 border border-red-200 p-4 flex items-center gap-3 text-sm text-red-800">
+          <div role="alert" className="rounded-xl bg-red-50 border border-red-200 p-4 flex items-center gap-3 text-sm text-red-800">
             <AlertCircle className="h-5 w-5 shrink-0" />
             <span>{error}</span>
           </div>

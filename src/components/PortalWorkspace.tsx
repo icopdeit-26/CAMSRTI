@@ -15,7 +15,9 @@ import { TrainerTransactions } from '@/components/TrainerTransactions';
 import { AdmissionOperations } from '@/components/AdmissionOperations';
 import { CohortProposalWorkspace } from '@/components/CohortProposalWorkspace';
 import { CampaignOperations, LearnerOperations } from '@/components/ModuleOperations';
+import { NEXT_ACADEMY_CODE, NEXT_ACADEMY_SOURCE } from '@/lib/next-academy';
 import { formatIDR } from '@/lib/money';
+import { portalReadResult } from '@/lib/http/portal-read';
 import type { SessionPayload } from '@/lib/security/auth';
 import { AlertCircle, CheckCircle2, ShieldAlert, RefreshCw } from 'lucide-react';
 
@@ -28,6 +30,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
   const pendingAction = useRef(false);
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<Record<string, unknown>>({});
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
 
   // Interactive form states
@@ -42,6 +45,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
   const [leadName, setLeadName] = useState('');
   const [leadEmail, setLeadEmail] = useState('');
   const [leadPhone, setLeadPhone] = useState('');
+  const [leadProgramFilter, setLeadProgramFilter] = useState<'all' | 'next'>('all');
 
   const [partnerCode, setPartnerCode] = useState('');
   const [partnerBrand, setPartnerBrand] = useState('');
@@ -66,47 +70,37 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
 
   const loadPortalData = useCallback(async () => {
     setLoading(true);
-    setFeedback(null);
+    setLoadError(null);
     try {
-      const res = await fetch(getEndpoint(portalKey));
-      const json = await res.json();
-      if (!res.ok || !json.ok) {
-        setData({});
-        setFeedback({ type: 'err', msg: json.error?.message ?? 'Failed to load portal data.' });
-      } else {
-        setData(json.data ?? {});
-      }
+      const res = await fetch(getEndpoint(portalKey), { cache: 'no-store' });
+      const json: unknown = await res.json().catch(() => null);
+      const result = portalReadResult(res.status, json);
+      if (result.ok) setData(result.data);
+      else { setData({}); setLoadError(result.message); }
     } catch {
       setData({});
-      setFeedback({ type: 'err', msg: 'Network error fetching portal data.' });
+      setLoadError('Live workspace data could not be loaded. Please retry.');
     } finally {
       setLoading(false);
     }
   }, [getEndpoint, portalKey]);
 
   useEffect(() => {
-    let active = true;
-    fetch(getEndpoint(portalKey))
-      .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
-      .then(({ ok, json }) => {
-        if (!active) return;
-        if (!ok || !json.ok) {
-          setData({});
-          setFeedback({ type: 'err', msg: json.error?.message ?? 'Failed to load portal data.' });
-        } else {
-          setData(json.data ?? {});
-        }
-        setLoading(false);
+    const controller = new AbortController();
+    fetch(getEndpoint(portalKey), { signal: controller.signal, cache: 'no-store' })
+      .then(async (res) => portalReadResult(res.status, await res.json().catch(() => null)))
+      .then(result => {
+        if (controller.signal.aborted) return;
+        if (result.ok) { setData(result.data); setLoadError(null); }
+        else { setData({}); setLoadError(result.message); }
       })
       .catch(() => {
-        if (!active) return;
+        if (controller.signal.aborted) return;
         setData({});
-        setFeedback({ type: 'err', msg: 'Network error fetching portal data.' });
-        setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
+        setLoadError('Live workspace data could not be loaded. Please retry.');
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
   }, [getEndpoint, portalKey]);
 
   async function postAction(url: string, body: Record<string, unknown>, onSuccess?: (d: unknown) => void) {
@@ -139,6 +133,17 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       <div className="p-8 text-sm text-slate-500 flex items-center gap-2">
         <RefreshCw className="h-4 w-4 animate-spin" /> Loading live enterprise data...
       </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <section className="academy-panel max-w-xl space-y-4 p-6" role="alert">
+        <h2 className="text-lg font-semibold">Workspace data unavailable</h2>
+        {feedback?.type === 'ok' && <p className="text-sm text-emerald-800">{feedback.msg} The updated data has not yet been reloaded.</p>}
+        <p className="text-sm text-slate-600">{loadError}</p>
+        <button type="button" onClick={() => void loadPortalData()} className="flex min-h-11 items-center gap-2 rounded-full bg-[#17334c] px-5 py-2 text-sm font-semibold text-white"><RefreshCw aria-hidden="true" className="h-4 w-4"/> Retry loading</button>
+      </section>
     );
   }
 
@@ -177,7 +182,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
           </div>
           <div className="grid md:grid-cols-2 gap-6">
             <div className="bg-white rounded-xl border border-slate-200 p-6">
-              <h3 className="font-bold text-sm text-[#2B124C]">Academic & Lab Operations</h3>
+              <h3 className="font-bold text-sm text-[#17334c]">Academic & Lab Operations</h3>
               <dl className="mt-4 space-y-2 text-sm">
                 <Row label="Active Students" value={String(academicKpis.activeStudents ?? 0)} />
                 <Row label="Active Cohorts" value={String(businessKpis.activeCohorts ?? 0)} />
@@ -196,7 +201,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       {portalKey === 'regional_partner' && (
         <div className="space-y-6">
           <div className="bg-white rounded-xl border border-slate-200 p-6">
-            <h3 className="font-bold text-base text-[#2B124C]">Regional Partners & Contracts</h3>
+            <h3 className="font-bold text-base text-[#17334c]">Regional Partners & Contracts</h3>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-xs text-left">
                 <thead className="border-b border-slate-200 text-slate-500 uppercase">
@@ -223,7 +228,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             </div>
           </div>
 
-          {session.isHeadquarters && (
+          {session.isHeadquarters && session.mfaVerified && session.permissions.includes('partner:create') && (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -244,13 +249,13 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
               }}
               className="bg-white rounded-xl border border-slate-200 p-6 space-y-4"
             >
-              <h3 id="partner-registration" className="font-bold text-sm text-[#2B124C]">Onboard New Regional Partner (HQ Only)</h3>
+              <h3 id="partner-registration" className="font-bold text-sm text-[#17334c]">Onboard New Regional Partner (HQ Only)</h3>
               <div className="grid md:grid-cols-3 gap-3">
                 <input required value={partnerCode} onChange={(e) => setPartnerCode(e.target.value)} placeholder="Partner Code (e.g. PRT-BDG-01)" className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
                 <input required value={partnerBrand} onChange={(e) => setPartnerBrand(e.target.value)} placeholder="Brand Name" className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
                 <input required value={partnerCity} onChange={(e) => setPartnerCity(e.target.value)} placeholder="City" className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
               </div>
-              <button type="submit" className="px-4 py-2 rounded-lg bg-[#7047EB] text-white text-xs font-semibold">
+              <button type="submit" className="px-4 py-2 rounded-lg bg-[#28546f] text-white text-xs font-semibold">
                 Activate Partner & Provision Tenant
               </button>
             </form>
@@ -261,7 +266,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       {/* 3. Sales & Marketing Portal */}
       {portalKey === 'sales_marketing' && (
         <div className="space-y-6">
-          <form
+          {session.permissions.includes('crm:create') && <form
             onSubmit={(e) => {
               e.preventDefault();
               void postAction('/api/v1/leads', {
@@ -275,22 +280,28 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             }}
             className="bg-white rounded-xl border border-slate-200 p-6 space-y-3"
           >
-            <h3 id="lead-registration" className="font-bold text-sm text-[#2B124C]">Register Lead (Duplicate Detection & Scoring)</h3>
+            <h3 id="lead-registration" className="font-bold text-sm text-[#17334c]">Register Lead (Duplicate Detection & Scoring)</h3>
             <div className="grid md:grid-cols-3 gap-3">
               <input required value={leadName} onChange={(e) => setLeadName(e.target.value)} placeholder="Prospect Full Name" className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
               <input required type="email" value={leadEmail} onChange={(e) => setLeadEmail(e.target.value)} placeholder="Email" className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
               <input required value={leadPhone} onChange={(e) => setLeadPhone(e.target.value)} placeholder="Phone" className="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
             </div>
             <label className="block text-xs font-semibold">Attribution campaign<select name="campaignId" className="block w-full rounded-lg border p-2 mt-1"><option value="">No campaign</option>{((data.campaigns as Array<{id:string;tenantId:string;status:string;name:string;code:string}>)??[]).filter(c=>c.tenantId===session.tenantId&&c.status==='active').map(c=><option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></label>
-            <button type="submit" className="px-4 py-2 rounded-lg bg-[#7047EB] text-white text-xs font-semibold">
+            <button type="submit" className="px-4 py-2 rounded-lg bg-[#28546f] text-white text-xs font-semibold">
               Register & Score Lead
             </button>
-          </form>
+          </form>}
 
+          <label className="block text-xs font-semibold">Filter program
+            <select className="mt-1 block w-full max-w-sm rounded-lg border border-slate-300 p-2" value={leadProgramFilter} onChange={event => setLeadProgramFilter(event.target.value === 'next' ? 'next' : 'all')}>
+              <option value="all">All CRM leads</option>
+              <option value="next">NeXT Academy Basic 1 · Jogja 2027</option>
+            </select>
+          </label>
           <DataTable
-            anchor="lead-pipeline" title="CRM Leads Pipeline"
-            columns={['leadCode', 'fullName', 'email', 'interestedProgramCode', 'score', 'stage']}
-            rows={(data.leads as Array<Record<string, unknown>>) ?? []}
+            anchor="lead-pipeline" title={leadProgramFilter === 'next' ? 'NeXT Academy · Prospective Participants' : 'CRM Leads Pipeline'}
+            columns={leadProgramFilter === 'next' ? ['leadCode', 'fullName', 'email', 'phone', 'organizationName', 'interestedProgramCode', 'stage'] : ['leadCode', 'fullName', 'email', 'interestedProgramCode', 'score', 'stage']}
+            rows={((data.leads as Array<Record<string, unknown>>) ?? []).filter(lead => leadProgramFilter === 'all' || (lead.interestedProgramCode === NEXT_ACADEMY_CODE && lead.source === NEXT_ACADEMY_SOURCE))}
           />
           {session.permissions.includes('crm:view') && <DataTable anchor="sales-pipeline-summary" title="M07 · Sales Pipeline Summary (lead counts; not booked revenue or commission)" columns={['stage','count']} rows={(data.pipelineSummary as Array<Record<string,unknown>>) ?? []}/>}
           <CampaignOperations canCreate={session.permissions.includes('crm:create')} canReview={session.isHeadquarters&&session.mfaVerified&&session.roleCode==='academy_director'&&session.canApproveFinance&&session.permissions.includes('finance:approve')} />
@@ -356,7 +367,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
           <TrainerTransactions data={data} userId={session.sub} tenantId={session.tenantId} permissions={session.permissions} refresh={loadPortalData} />
 
           <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-3">
-            <h3 id="team-pool" className="font-bold text-sm text-[#2B124C]">Team Fee Pool Allocation Simulator (Zero Rounding Drift)</h3>
+            <h3 id="team-pool" className="font-bold text-sm text-[#17334c]">Team Fee Pool Allocation Simulator (Zero Rounding Drift)</h3>
             <div className="flex items-center gap-3">
               <input
                 type="number"
@@ -381,7 +392,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
                     (res) => setPoolResult((res as { allocation: Array<{ trainerId: string; weight: string; allocatedAmount: string }> }).allocation)
                   )
                 }
-                className="px-4 py-2 rounded-lg bg-[#7047EB] text-white text-xs font-semibold"
+                className="px-4 py-2 rounded-lg bg-[#28546f] text-white text-xs font-semibold"
               >
                 Simulate Pool Split
               </button>
@@ -391,7 +402,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
                 {poolResult.map((r) => (
                   <div key={r.trainerId} className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs">
                     <div className="font-semibold">{r.trainerId}</div>
-                    <div className="text-[#2B124C] font-bold mt-1">{formatIDR(r.allocatedAmount)}</div>
+                    <div className="text-[#17334c] font-bold mt-1">{formatIDR(r.allocatedAmount)}</div>
                   </div>
                 ))}
               </div>
@@ -404,14 +415,14 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       {portalKey === 'cyber_lab_ops' && (
         <div className="space-y-6">
           {labProvisionedToken && (
-            <div className="rounded-xl bg-[#2B124C] text-white p-4 text-xs space-y-1">
-              <div className="font-bold text-[#F2A640]">Local reservation token (remote infrastructure unverified)</div>
+            <div className="rounded-xl bg-[#17334c] text-white p-4 text-xs space-y-1">
+              <div className="font-bold text-[#e7bc77]">Local reservation token (remote infrastructure unverified)</div>
               <div className="font-mono break-all">{labProvisionedToken}</div>
             </div>
           )}
 
           <div className="bg-white rounded-xl border border-slate-200 p-6">
-            <h3 id="lab-templates" className="font-bold text-sm text-[#2B124C]">Isolated Cyber Range Templates</h3>
+            <h3 id="lab-templates" className="font-bold text-sm text-[#17334c]">Isolated Cyber Range Templates</h3>
             <label className="block text-sm mt-3">Student
               <select value={labStudentId && labCohortId ? labStudentId+'|'+labCohortId : ''} onChange={e => { const [student,cohort] = e.target.value.split('|'); setLabStudentId(student ?? ''); setLabCohortId(cohort ?? ''); }} className="block w-full border rounded p-2">
                 <option value="">Select student in your tenant</option>
@@ -422,7 +433,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
             <div className="mt-4 grid md:grid-cols-3 gap-4">
               {((data.templates as Array<Record<string, unknown>>) ?? []).map((tpl) => (
                 <div key={String(tpl.id)} className="rounded-lg border border-slate-200 p-4 space-y-2">
-                  <div className="font-mono text-xs font-bold text-[#7047EB]">{String(tpl.templateCode)}</div>
+                  <div className="font-mono text-xs font-bold text-[#28546f]">{String(tpl.templateCode)}</div>
                   <div className="font-bold text-sm">{String(tpl.name)}</div>
                   <div className="text-xs text-slate-500">Isolation: {String(tpl.isolationProfile)}</div>
                   <button
@@ -435,7 +446,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
                         (res) => setLabProvisionedToken((res as { ephemeralAccessToken: string }).ephemeralAccessToken)
                       )
                     }
-                    className="w-full py-2 rounded-lg bg-[#2B124C] text-white text-xs font-semibold hover:bg-[#3d1b6b]"
+                    className="w-full py-2 rounded-lg bg-[#17334c] text-white text-xs font-semibold hover:bg-[#3d1b6b]"
                   >
                     Create local reservation
                   </button>
@@ -445,7 +456,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
           </div>
 
           <div className="bg-white rounded-xl border border-slate-200 p-6">
-            <h3 id="lab-sessions" className="font-bold text-sm text-[#2B124C] mb-3">Active & Historical Lab Sessions</h3>
+            <h3 id="lab-sessions" className="font-bold text-sm text-[#17334c] mb-3">Active & Historical Lab Sessions</h3>
             <button type="button" onClick={()=>void postAction("/api/v1/cyberlab/sessions",{action:"expire_local_sessions"})} className="mb-3 rounded border px-3 py-2 text-xs">Reconcile expired local reservations</button>
             <div className="space-y-2">
               {((data.sessions as Array<Record<string, unknown>>) ?? []).map((s) => (
@@ -480,7 +491,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       {portalKey === 'finance_settlement' && (
         <div className="space-y-6">
           <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
-            <h3 id="pricing-simulation" className="font-bold text-sm text-[#2B124C]">Program Pricing & Break-Even Simulator (E11)</h3>
+            <h3 id="pricing-simulation" className="font-bold text-sm text-[#17334c]">Program Pricing & Break-Even Simulator (E11)</h3>
             <div className="grid md:grid-cols-3 gap-3 text-xs">
               <div>
                 <label className="block font-semibold mb-1">Expected Students</label>
@@ -513,7 +524,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
                   (res) => setSimResult(res as Record<string, unknown>)
                 )
               }
-              className="px-4 py-2 rounded-lg bg-[#7047EB] text-white text-xs font-semibold"
+              className="px-4 py-2 rounded-lg bg-[#28546f] text-white text-xs font-semibold"
             >
               Simulate Class Margin & Break-Even
             </button>
@@ -551,7 +562,7 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
       )}
 
       {/* 10. Student & Career / Alumni Portals */}
-      {portalKey === 'student_learning' && <><LearnerOperations /><AssessmentOperations student canConfigure={false} userId={session.sub} /></>}
+      {portalKey === 'student_learning' && session.roleCode === 'student' && session.permissions.includes('learning:view') && <><LearnerOperations /><AssessmentOperations student canConfigure={false} userId={session.sub} /></>}
       {portalKey === 'academic_management' && session.isHeadquarters && session.mfaVerified && ['academy_director','national_academic_manager','super_admin'].includes(session.roleCode) && session.permissions.includes('academic:configure') && <ContentDraftStudio programs={(data.programs as Array<{id:string;name:string}>) ?? []}/>}
       {((portalKey === 'academic_management' && session.isHeadquarters && session.mfaVerified && session.permissions.includes('academic:configure')) || (portalKey === 'trainer_faculty' && session.permissions.includes('assessment:grade')) || (portalKey === 'student_learning' && session.permissions.includes('learning:view'))) && <><LearningActivityWorkspace/><LearningResourcesWorkspace/><LearningAnalyticsWorkspace/></>}
       {(portalKey === 'trainer_faculty' || portalKey === 'trainer_manager') && session.permissions.includes('assessment:grade') && <AssessmentOperations student={false} canConfigure={false} userId={session.sub} />}
@@ -615,17 +626,17 @@ export function PortalWorkspace({ portalKey, session }: PortalWorkspaceProps) {
         <div className="space-y-6">
           <div className="bg-white rounded-xl border border-slate-200 p-6 flex items-center justify-between">
             <div>
-              <div className="text-xs font-bold uppercase text-[#7047EB]">Tamper-Evident Audit Chain</div>
+              <div className="text-xs font-bold uppercase text-[#28546f]">Tamper-Evident Audit Chain</div>
               <div className="text-lg font-bold mt-1">
-                {(data.auditChainIntegrity as { valid?: boolean })?.valid
+                {(data.auditChainIntegrity as { valid?: boolean })?.valid === true
                   ? 'SHA-256 Hash Chain Verified Intact'
-                  : 'Integrity Mismatch Detected'}
+                  : (data.auditChainIntegrity as { valid?: boolean })?.valid === false ? 'Integrity Mismatch Detected' : 'Audit integrity not verified'}
               </div>
               <div className="text-xs text-slate-500">
-                Total events verified: {(data.auditChainIntegrity as { totalChecked?: number })?.totalChecked ?? 0}
+                Total events verified: {(data.auditChainIntegrity as { totalChecked?: number })?.totalChecked ?? 'Unavailable'}
               </div>
             </div>
-            <ShieldAlert className="h-8 w-8 text-[#2B124C]" />
+            <ShieldAlert className="h-8 w-8 text-[#17334c]" />
           </div>
 
           <DataTable
@@ -652,7 +663,7 @@ function KpiCard({ label, value, sub }: { label: string; value: string; sub?: st
   return (
     <div className="rounded-xl bg-white border border-slate-200 p-5 shadow-sm">
       <div className="text-xs font-medium text-slate-500">{label}</div>
-      <div className="text-xl font-bold text-[#2B124C] mt-1">{value}</div>
+      <div className="text-xl font-bold text-[#17334c] mt-1">{value}</div>
       {sub && <div className="text-[11px] text-slate-500 mt-1">{sub}</div>}
     </div>
   );
@@ -669,15 +680,16 @@ function Row({ label, value }: { label: string; value: string }) {
 
 function DataTable({title,columns,rows,anchor}:{title:string;columns:string[];rows:Array<Record<string,unknown>>;anchor?:string}) {
   const [query,setQuery]=useState(''),[page,setPage]=useState(0),[sort,setSort]=useState<{column:string;descending:boolean}|null>(null);
+  const heading=(value:string)=>value.replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/_/g,' ').replace(/^./, letter=>letter.toUpperCase());
   const display=(value:unknown)=>value==null?'[REDACTED/NONE]':String(value);
   const filtered=rows.filter(row=>columns.some(c=>display(row[c]).toLowerCase().includes(query.toLowerCase())));
   if(sort)filtered.sort((a,b)=>display(a[sort.column]).localeCompare(display(b[sort.column]),undefined,{numeric:true})*(sort.descending?-1:1));
   const pages=Math.max(1,Math.ceil(filtered.length/20)),current=Math.min(page,pages-1);
-  return <section id={anchor} className="bg-white rounded-xl border border-slate-200 p-4 md:p-6 shadow-sm scroll-mt-4">
-    <h3 className="font-bold text-sm text-[#2B124C]">{title}</h3>
-    <label className="block text-xs mt-3">Search loaded records<input value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}} className="block border rounded px-3 py-2 mt-1 w-full max-w-sm"/></label>
+  return <section id={anchor} className="academy-panel scroll-mt-4 p-4 md:p-6">
+    <h3 className="text-lg font-semibold text-[#17334c]">{title}</h3>
+    <label className="block text-xs mt-3">Search loaded records<input value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}} className="academy-field mt-1 max-w-sm"/></label>
     <p className="text-xs text-slate-500 mt-2" role="status">{filtered.length} of {rows.length} loaded records. Client-side view; not server pagination.</p>
-    <div className="mt-4 overflow-x-auto">{filtered.length===0?<p className="text-xs py-4">No matching records in current scope.</p>:<table className="w-full text-xs text-left"><caption className="sr-only">{title}</caption><thead><tr>{columns.map(c=><th key={c} scope="col" aria-sort={sort?.column===c?(sort.descending?'descending':'ascending'):'none'}><button type="button" className="py-2 pr-4 font-semibold" onClick={()=>{setSort({column:c,descending:sort?.column===c?!sort.descending:false});setPage(0);}}>{c}</button></th>)}</tr></thead><tbody>{filtered.slice(current*20,current*20+20).map((row,idx)=><tr key={String(row.id??current*20+idx)} className="border-b border-slate-100">{columns.map(c=><td key={c} className="py-2.5 pr-4 break-words">{display(row[c])}</td>)}</tr>)}</tbody></table>}</div>
+    <div className="mt-4 overflow-x-auto">{filtered.length===0?<p className="text-xs py-4">No matching records in current scope.</p>:<table className="academy-data-table w-full text-left text-sm"><caption className="sr-only">{title}</caption><thead className="border-b border-[#dedfd9] bg-[#f0f2ef] text-[#344e60]"><tr>{columns.map(c=><th key={c} scope="col" aria-sort={sort?.column===c?(sort.descending?'descending':'ascending'):'none'}><button type="button" className="min-h-11 whitespace-nowrap px-3 py-2 text-xs font-semibold" onClick={()=>{setSort({column:c,descending:sort?.column===c?!sort.descending:false});setPage(0);}}>{heading(c)}</button></th>)}</tr></thead><tbody>{filtered.slice(current*20,current*20+20).map((row,idx)=><tr key={String(row.id??current*20+idx)} className="border-b border-slate-100">{columns.map(c=><td key={c} className="max-w-72 break-words px-3 py-3 text-xs">{display(row[c])}</td>)}</tr>)}</tbody></table>}</div>
     <div className="flex gap-3 items-center mt-4 text-xs"><button type="button" disabled={current===0} onClick={()=>setPage(current-1)} className="border rounded px-3 py-2 disabled:opacity-40">Previous</button><span>Page {current+1} / {pages}</span><button type="button" disabled={current+1>=pages} onClick={()=>setPage(current+1)} className="border rounded px-3 py-2 disabled:opacity-40">Next</button></div>
   </section>;
 }

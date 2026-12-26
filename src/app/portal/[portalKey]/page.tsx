@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getServerSession } from '@/lib/http/api';
 import { ENTERPRISE_PORTALS } from '@/config/portals';
+import { portalAccess } from '@/config/portal-access';
 import { PortalShell } from '@/components/PortalShell';
 import { PortalWorkspace } from '@/components/PortalWorkspace';
 
@@ -26,14 +27,13 @@ export default async function DynamicPortalPage({
     redirect('/portal');
   }
 
-  if (!portal.allowedRoles.includes(session.roleCode)) {
+  if (portalAccess(portal, session) !== 'available') {
     return (
       <PortalShell session={session} activePortalKey={portal.key}>
         <div className="max-w-lg rounded-xl bg-red-50 border border-red-200 p-6 space-y-3">
-          <h1 className="text-lg font-bold text-red-900">Access Denied (RBAC Enforcement)</h1>
+          <h1 className="text-lg font-bold text-red-900">Workspace not available</h1>
           <p className="text-sm text-red-800">
-            Your role (<span className="font-mono font-bold">{session.roleCode}</span>) is not authorized to access{' '}
-            <strong>{portal.name}</strong>.
+            Your current account cannot open <strong>{portal.name}</strong>. Please contact your CAMS administrator to confirm role access and verification.
           </p>
           <Link href="/portal" className="inline-block text-xs font-semibold text-[#2B124C] underline">
             Return to Authorized Portals →
@@ -45,7 +45,7 @@ export default async function DynamicPortalPage({
 
   return (
     <PortalShell session={session} activePortalKey={portal.key}>
-      <PortalWorkspace portalKey={portal.key} session={session} />
+      <PortalWorkspace key={portal.key} portalKey={portal.key} session={session} />
     </PortalShell>
   );
 }
