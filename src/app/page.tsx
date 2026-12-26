@@ -143,9 +143,9 @@ export default async function HomePage() {
             <div className="min-w-0">
               <p className="text-xs font-bold uppercase tracking-wider text-[#FFD078]">RTI Institute × UAD TC · Yogyakarta</p>
               <h2 id="next-academy-heading" className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">NeXT Cybersecurity Academy – Basic 1</h2>
-              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-200 sm:text-base">Discover the planned foundational cybersecurity class in Yogyakarta. Formal registration is planned for February 2027; the class is planned for 3–25 April 2027, subject to organizer confirmation. Record your interest on the dedicated RTI Institute page.</p>
+              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-200 sm:text-base">Discover the planned foundational cybersecurity class in Yogyakarta. Formal registration is planned for February 2027; the class is planned for 3–25 April 2027, subject to organizer confirmation. Submit your interest directly in CAMSRTI.</p>
             </div>
-            <a href="https://rtiinstitute.id/next-academy" className={goldButton + ' shrink-0'}>NeXT Academy info &amp; pre-registration <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" /></a>
+            <div className="flex shrink-0 flex-col items-start gap-3"><Link href="/next-academy/register" className={goldButton}>Daftar minat NeXT <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" /></Link><a href="https://rtiinstitute.id/next-academy" className="text-sm font-semibold text-[#FFD078] underline">Informasi program RTI Institute</a></div>
           </div>
         </section>
 

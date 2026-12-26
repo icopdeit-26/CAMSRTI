@@ -1,5 +1,10 @@
-# NeXT Academy Yogyakarta navigation bridge
+# NeXT Academy – single intake in CAMSRTI
 
-- CAMSRTI's homepage links to the dedicated NeXT Academy landing page at `https://rtiinstitute.id/next-academy`, and the landing page links back to CAMSRTI.
-- This is a navigation-only link. Keep the existing RTI Institute pre-registration as the source for NeXT Basic 1 interest until an approved intake integration is implemented. Do not ask candidates to fill a second general inquiry form.
-- No data sharing, feature-flag activation, database migration, cohort creation, program mapping, or payment activation is performed. NeXT Basic 1 has different planned hours and dates from the CAMS foundation program and needs its own approved program mapping.
+- RTI Institute promotional page: https://rtiinstitute.id/next-academy
+- CAMSRTI registration: https://cams.rtiinstitute.id/next-academy/register
+- Planned official registration February 2027, Basic 1 planned 3–25 April 2027, Yogyakarta hybrid, 40 hours, pending organizer confirmation.
+- The public endpoint records interest in the active HQ CRM, program `NEXT-BASIC-1-2027`, source `next_academy_jogja_2027`, stage `new`. No academic cohort, invoice, or confirmed admission is created. The existing CRM API and RLS remain unchanged.
+- Repeated submissions for the same normalized email and campaign receive the same generic acknowledgement without overwriting existing data. A distinct existing generic CRM lead does not suppress NeXT interest. Consent version, timestamp, and adult confirmation are retained; the audit payload avoids contact details.
+- The dedicated form uses same-origin JSON requests, capped body, existing rate limiting, input validation, an atomic transaction and audit event. No new production migration or secrets.
+- Deploy CAMSRTI first and verify the route and CRM acceptance using an approved disposable fixture environment. Only then deploy RTI CTA changes; keep historical RTI inquiries unchanged and review any reconciliation separately. No historical data transfer or partner sharing is automatic.
+- Before formal admission/fees go live, the academy administrator must approve the canonical academic program and cohort, pricing, privacy notice and operational acceptance.
