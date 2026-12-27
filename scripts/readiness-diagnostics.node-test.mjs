@@ -38,3 +38,19 @@ test('production preflight and HTTP readiness agree on effective COA least privi
  }
  assert.ok(preflight.includes("check(coa?.safe === true, 'COA_LEAST_PRIVILEGE')"));
 });
+
+test('production readiness and operator preflight require the exact valid 0015 unique index',()=>{
+  const preflight=readFileSync(new URL('./production-activation-preflight.mjs',import.meta.url),'utf8');
+  const upgrade=readFileSync(new URL('./production-accounting-period-upgrade.mjs',import.meta.url),'utf8');
+  const names=['i.indisunique','i.indisvalid','i.indisready','i.indislive',
+    "i.indrelid=to_regclass('public.accounting_periods')",
+    'i.indnkeyatts=2','i.indnatts=2','i.indpred IS NULL','i.indexprs IS NULL',
+    "pg_get_indexdef(i.indexrelid,1,true)='tenant_id'",
+    "pg_get_indexdef(i.indexrelid,2,true)='period_code'",
+    "i.indexrelid=to_regclass('public.cams_accounting_period_tenant_code_uq')"];
+  for(const code of [source,preflight,upgrade])for(const name of names)assert.ok(code.includes(name),name);
+  assert.match(source,/phase = 'production_accounting_period_uniqueness'/);
+  assert.match(source,/periodIndexRows\.length!==1\|\|periodIndexRows\[0\]\?\.safe!==true/);
+  assert.match(preflight,/check\(periodIndex\?\.safe === true, 'ACCOUNTING_PERIOD_UNIQUENESS'\)/);
+  assert.match(preflight,/expectedCodes = new Set\(\[[^\n]*'ACCOUNTING_PERIOD_UNIQUENESS'/);
+});
