@@ -40,7 +40,7 @@ export default async function HomePage() {
             <h1 className="academy-editorial mt-5 text-[clamp(2.65rem,5vw,4.85rem)]">Build real skills.<br className="hidden sm:block" /> <span className="text-[#865d26]">Secure the future.</span></h1>
             <p className="mt-6 max-w-lg text-base leading-[1.8] text-[#52616c] sm:text-lg">Grow your cybersecurity competency through structured academic pathways, guided practice in isolated Cyber Range labs, and practitioner-led learning.</p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/programs" className="academy-button academy-button-primary">Explore Academic Programs <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" /></Link>
+              <Link href="/programs" className="academy-button academy-button-primary">{programList.length > 0 ? `Explore ${programList.length} Academic Programs` : 'Explore Academic Pathways'} <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" /></Link>
               <Link href="/register" className="academy-button academy-button-outline">Request Consultation</Link>
             </div>
             <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-[#dedfd9] pt-5 text-xs font-medium text-[#52616c] sm:text-sm">
