@@ -1,0 +1,61 @@
+name: Hostinger Security Patch Candidate
+on:
+  pull_request:
+    branches: ['feature/enterprise-module-activation-01']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  registry-patch:
+    if: github.head_ref == 'fix/hostinger-security-batch-v1' || github.ref == 'refs/heads/fix/hostinger-security-batch-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+      - name: Verify committed patch versions and registry integrity
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm view flatted@3.5.0 version dist.integrity --json
+          npm view esbuild@0.28.2 version dist.integrity --json
+          node --input-type=module -e "import fs from 'node:fs';import assert from 'node:assert/strict';const m=JSON.parse(fs.readFileSync('package.json','utf8'));assert.equal(m.overrides.flatted,'3.5.0');assert.equal(m.overrides['@esbuild-kit/core-utils'].esbuild,'0.28.2');const p=JSON.parse(fs.readFileSync('package-lock.json','utf8')).packages;const entries=Object.entries(p);assert.ok(entries.some(([k,v])=>k.endsWith('/flatted')&&v.version==='3.5.0'));for(const [k,v] of entries){if(k.endsWith('/flatted'))assert.equal(v.version,'3.5.0');if(k.endsWith('/esbuild'))assert.ok(['0.25.12','0.28.2'].includes(v.version),k);if(k.endsWith('/flatted')||k.endsWith('/esbuild'))assert.ok(v.integrity?.startsWith('sha512-'),k)}"
+      - name: Preserve committed candidate
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cams-security-patch-candidate
+          path: |
+            package.json
+            package-lock.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Install and audit candidate
+        run: |
+          npm ci
+          npm ls flatted esbuild
+          npm audit --audit-level=moderate
+      - name: Typecheck and regression
+        run: |
+          npm run typecheck
+          npm run lint
+          npm test
+      - name: Schema tooling regression
+        run: |
+          npm run db:manifest:verify
+          npx --no-install drizzle-kit generate --dialect=postgresql --schema=./src/db/schema/index.ts --out=./ci-evidence/schema-candidate --name=baseline
+      - name: Hostinger production-only build
+        env:
+          NODE_ENV: production
+          DATABASE_URL: postgresql://build:build@127.0.0.1:5432/build
+          SESSION_SECRET: ci-build-placeholder-secret-not-for-production-use-only
+        run: |
+          npm ci --omit=dev
+          npm audit --omit=dev --audit-level=moderate
+          npm run build
+          test -f .next/standalone/server.js
+          git diff --exit-code -- package.json package-lock.json

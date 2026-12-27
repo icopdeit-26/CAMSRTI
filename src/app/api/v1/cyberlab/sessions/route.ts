@@ -1,6 +1,9 @@
+import { withAtomicMutation } from '@/db/atomic';
+import { recordAuditEvent } from '@/lib/security/audit';
 import { z } from 'zod';
 import { eq, desc, and, inArray, lte } from 'drizzle-orm';
 import { getDb } from '@/db/client';
+import { withTenantTransaction,setTenantContext } from '@/db/tenant-context';
 import { labTemplates, labSessions, students, enrollments } from '@/db/schema';
 import {
   apiError,
@@ -29,10 +32,10 @@ export async function GET(request: Request) {
     assertMfaIfPrivileged(session);
     assertPermission(session, 'cyberlab:view');
 
-    const db = getDb();
+    return await withTenantTransaction(getDb(),session.tenantId,async db=>{
     const templates = await db.select().from(labTemplates).where(eq(labTemplates.isActive, true));
     const operator = ['super_admin','lab_administrator','lab_instructor','lead_trainer','security_administrator'].includes(session.roleCode);
-    const eligibleStudents = operator ? await db.select({ id: students.id, fullName: students.fullName, cohortId: enrollments.cohortId }).from(students).innerJoin(enrollments,eq(enrollments.studentId,students.id)).where(and(eq(students.tenantId, session.tenantId),eq(enrollments.tenantId,session.tenantId),eq(enrollments.status,'active'))) : [];
+    const eligibleStudents = operator ? await db.select({ id: students.id, fullName: students.fullName, cohortId: enrollments.cohortId }).from(students).innerJoin(enrollments,eq(enrollments.studentId,students.id)).where(and(eq(students.tenantId, session.tenantId),eq(enrollments.tenantId,session.tenantId),eq(enrollments.status,'active'),eq(enrollments.paymentStatus,'paid'))) : [];
     const [ownStudent] = operator ? [] : await db.select({ id: students.id }).from(students).where(and(eq(students.tenantId, session.tenantId), eq(students.userId, session.sub)));
     const sessions = operator || ownStudent ? await db.select().from(labSessions).where(and(eq(labSessions.tenantId, session.tenantId), operator ? undefined : eq(labSessions.studentId, ownStudent!.id))).orderBy(desc(labSessions.startedAt)).limit(200) : [];
 
@@ -40,6 +43,7 @@ export async function GET(request: Request) {
     const safeSessions = sessions.map(({ ephemeralTokenHash: _h, ...rest }) => rest);
 
     return apiSuccess({ templates, sessions: safeSessions, eligibleStudents }, 200, corrId);
+    });
   } catch (err) {
     return apiError(err, corrId);
   }
@@ -75,10 +79,12 @@ export async function POST(request: Request) {
       throw new DomainValidationError('Invalid cyber lab action payload.', 'INVALID_LAB_ACTION');
     }
 
-    const db = getDb();
+    return await withAtomicMutation(async db => {
+    await setTenantContext(db,session.tenantId);
     if (parsed.data.action === 'expire_local_sessions') {
       assertPermission(session, 'cyberlab:shutdown');
       const expired = await db.update(labSessions).set({ status: 'expired', terminatedAt: new Date(), terminationReason: 'Local control-plane expiry' }).where(and(eq(labSessions.tenantId, session.tenantId), inArray(labSessions.status, ['reserved','active','provisioned']), lte(labSessions.expiresAt, new Date()))).returning();
+      await recordAuditEvent(db,{tenantId:session.tenantId,actorUserId:session.sub,actorRole:session.roleCode,action:'cyberlab.local_expiry',entityType:'lab_session',payload:{expired:expired.length,remoteShutdownVerified:false}});
       return apiSuccess({ expired: expired.length, remoteShutdownVerified: false }, 200, corrId);
     }
     if (parsed.data.action === 'provision') {
@@ -87,7 +93,7 @@ export async function POST(request: Request) {
       const [student] = await db.select().from(students).where(and(eq(students.id, studentId), eq(students.tenantId, session.tenantId)));
       if (!student) throw new DomainValidationError('Student not found in tenant.', 'STUDENT_REQUIRED', 404);
       {
-        const [enrollment] = await db.select().from(enrollments).where(and(eq(enrollments.studentId, studentId), eq(enrollments.cohortId, parsed.data.cohortId), eq(enrollments.tenantId, session.tenantId), eq(enrollments.status, 'active')));
+        const [enrollment] = await db.select().from(enrollments).where(and(eq(enrollments.studentId, studentId), eq(enrollments.cohortId, parsed.data.cohortId), eq(enrollments.tenantId, session.tenantId), eq(enrollments.status, 'active'),eq(enrollments.paymentStatus,'paid')));
         if (!enrollment) throw new DomainValidationError('Active cohort enrollment required.', 'ENROLLMENT_REQUIRED', 403);
       }
       const result = await provisionLabSession(db, {
@@ -102,7 +108,7 @@ export async function POST(request: Request) {
 
       const { ephemeralTokenHash: _h, ...safeSession } = result.session!;
       return apiSuccess(
-        { session: safeSession, ephemeralAccessToken: result.ephemeralAccessToken },
+        { session: safeSession, ephemeralAccessToken: result.ephemeralAccessToken, remoteProvisioningVerified:false },
         201,
         corrId
       );
@@ -118,7 +124,8 @@ export async function POST(request: Request) {
       actorRole: session.roleCode,
     });
     const { ephemeralTokenHash: _h, ...safe } = updated!;
-    return apiSuccess(safe, 200, corrId);
+    return apiSuccess({...safe,remoteShutdownVerified:false}, 200, corrId);
+    });
   } catch (err) {
     return apiError(err, corrId);
   }

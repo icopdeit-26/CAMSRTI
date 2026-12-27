@@ -15,7 +15,7 @@ export const ENTERPRISE_PORTALS: PortalDefinition[] = [
     domainGroup: 'Corporate & Partner',
     description: 'National executive KPIs, organization structure, and strategic governance.',
     href: '/portal/executive',
-    modules: ['M01', 'M02'],
+    modules: ['M01', 'M02', 'M34'],
     allowedRoles: ['super_admin', 'academy_director', 'national_academic_manager', 'national_finance_manager', 'national_sales_manager', 'partner_manager'],
   },
   {

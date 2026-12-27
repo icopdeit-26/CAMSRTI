@@ -1,0 +1,1135 @@
+{
+  "sourceCommit": "9ffd7b87a511d7a9ea9ef4fb90a076e9b1ec9d28",
+  "reviewedTargetParent": "950dabeabf0119eac06304f20000033d518673a4",
+  "notes": "File-level source/target refresh at reviewed parent plus strict typing fix in this commit. Technical inventory and review notes are not independent approval, behavioral equivalence or production release authorization. Historical files inspected as archives. Where functional policy differs, explicit independent review remains required.",
+  "counts": {
+    "DIVERGENT_TECHNICAL_REVIEW": 39,
+    "CURRENT_BYTE_PARITY": 50,
+    "HISTORICAL_ARCHIVE_CONTENT_REVIEWED": 26,
+    "SUPERSEDED_TECHNICAL_REVIEW": 1
+  },
+  "rows": [
+    {
+      "path": ".env.example",
+      "sourceBlob": "c7729477af5958c9695932a5cd5df40a26646e7c",
+      "targetBlob": "4ae1a8fab7ef96272a9fb5f3b6a1757aade62d74",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Confirmed canonical production origin and verify-full TLS, bounded pool; actual hPanel env not installed.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "sourceBlob": "6a46da88e08228bd5485c5da0198b2e91a9fb7fa",
+      "targetBlob": "3e0c2bc567e4dd54619c7714e4664e8c90a8e2e3",
+      "previousDisposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Retains strict gates, full Git history redacted secret scan, semantic FK and direct tenant policy certification; baseline CI run 46221118973 PASS.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "Dockerfile",
+      "sourceBlob": "3e857a33a73ac586620bf5a52588aa8ee2aec63b",
+      "targetBlob": "26fcdd34d59b0f4992b8e967b80a39435e690041",
+      "previousDisposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Retains original isolated Docker runtime, build-only dummy settings, manifest tool; managed Hostinger is independent.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docker-compose.yml",
+      "sourceBlob": "debe6693c890bdb735007f5f5173b07aa1c95205",
+      "targetBlob": "debe6693c890bdb735007f5f5173b07aa1c95205",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/APPROVAL_UI_ACCEPTANCE.md",
+      "sourceBlob": "c2e64c1d345778bff528ee6bd05e7cbe0ce34e75",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/APPROVAL_UI_ACCEPTANCE.md",
+      "archiveBlob": "c2e64c1d345778bff528ee6bd05e7cbe0ce34e75",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/HOSTINGER_DEPLOYMENT.md",
+      "sourceBlob": "162da3e6d596cc7bfe2dbeb78751ecb270fb20f0",
+      "targetBlob": "3221e72faf81dc23c913ef1287574b0668e15378",
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/HOSTINGER_DEPLOYMENT.md",
+      "archiveBlob": "162da3e6d596cc7bfe2dbeb78751ecb270fb20f0",
+      "note": "Exact historical source preserved; current active runbook supersedes old domain/VPS assumptions.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/OPERATIONS_RUNBOOK.md",
+      "sourceBlob": "292517d13eef847ceee826c98d881c51936abdcd",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/OPERATIONS_RUNBOOK.md",
+      "archiveBlob": "292517d13eef847ceee826c98d881c51936abdcd",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/P12_FINAL_RELEASE.md",
+      "sourceBlob": "c5335f87479d85492fc466f875ef725a9707b30d",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/P12_FINAL_RELEASE.md",
+      "archiveBlob": "c5335f87479d85492fc466f875ef725a9707b30d",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/PHASE_COMPLETION_GATES.md",
+      "sourceBlob": "911f816bc95254331f5e48f616a928529dad709b",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/PHASE_COMPLETION_GATES.md",
+      "archiveBlob": "911f816bc95254331f5e48f616a928529dad709b",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/PRODUCTION_BOOTSTRAP.md",
+      "sourceBlob": "79265a37b0df0bcdedcec1dd70485920c20d0c8e",
+      "targetBlob": "77455364ebedc335191b95a460a8b5cfe8724268",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Protected operator bootstrap supersedes mandatory production container; no actual user provisioned.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/SAFE_RELEASE_EVIDENCE.md",
+      "sourceBlob": "ba9d809f8637bb4830a034d48e6218834f0bd213",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/SAFE_RELEASE_EVIDENCE.md",
+      "archiveBlob": "ba9d809f8637bb4830a034d48e6218834f0bd213",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/V3_CI_RECOVERY.md",
+      "sourceBlob": "c836628e9b024b364459a81f8d9612ac67708b60",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/V3_CI_RECOVERY.md",
+      "archiveBlob": "c836628e9b024b364459a81f8d9612ac67708b60",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/V3_WP04_AI_PERMISSION.md",
+      "sourceBlob": "a625cd0e14e138437a098b2efd0de1e7c23cfc9f",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/V3_WP04_AI_PERMISSION.md",
+      "archiveBlob": "a625cd0e14e138437a098b2efd0de1e7c23cfc9f",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/WAVE01_BATCH02.md",
+      "sourceBlob": "a95d13a85d0b9f63fffb6e928eac2c7e51d67130",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/WAVE01_BATCH02.md",
+      "archiveBlob": "a95d13a85d0b9f63fffb6e928eac2c7e51d67130",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/WAVE01_BATCH03.md",
+      "sourceBlob": "a7d58e7c9c5f1adcf0f155d157093bde1cc41fad",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/WAVE01_BATCH03.md",
+      "archiveBlob": "a7d58e7c9c5f1adcf0f155d157093bde1cc41fad",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/WAVE01_BATCH04.md",
+      "sourceBlob": "e5d7488e4198f3dcec0404e1290bc8a26d50a4a7",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/WAVE01_BATCH04.md",
+      "archiveBlob": "e5d7488e4198f3dcec0404e1290bc8a26d50a4a7",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/WAVE01_BATCH05.md",
+      "sourceBlob": "311bea04ff35c7bc2261b023027bf4042794b948",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/WAVE01_BATCH05.md",
+      "archiveBlob": "311bea04ff35c7bc2261b023027bf4042794b948",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/WAVE01_BATCH06.md",
+      "sourceBlob": "00ab07b271e906e6571b878c92693298d6103388",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/WAVE01_BATCH06.md",
+      "archiveBlob": "00ab07b271e906e6571b878c92693298d6103388",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/WAVE01_BATCH07.md",
+      "sourceBlob": "47c5bfd1120da4093def53c453976465f6545d18",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/WAVE01_BATCH07.md",
+      "archiveBlob": "47c5bfd1120da4093def53c453976465f6545d18",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/WAVE01_BATCH08.md",
+      "sourceBlob": "5f9dce5ce922deb67748f015f0b6e20f01e2ae70",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/WAVE01_BATCH08.md",
+      "archiveBlob": "5f9dce5ce922deb67748f015f0b6e20f01e2ae70",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/WAVE01_BATCH09.md",
+      "sourceBlob": "84055bfc4113ba5de35a09a15f328018ebf91d60",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/WAVE01_BATCH09.md",
+      "archiveBlob": "84055bfc4113ba5de35a09a15f328018ebf91d60",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/WAVE01_BATCH10.md",
+      "sourceBlob": "a4fbee6399de0e96cd36dcb705032f0ee612604a",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/WAVE01_BATCH10.md",
+      "archiveBlob": "a4fbee6399de0e96cd36dcb705032f0ee612604a",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/WAVE01_BATCH11.md",
+      "sourceBlob": "c3e5ff990f0521e4701d7395c9f7aa9296e8bf27",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/WAVE01_BATCH11.md",
+      "archiveBlob": "c3e5ff990f0521e4701d7395c9f7aa9296e8bf27",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/WAVE01_BATCH12.md",
+      "sourceBlob": "c59ff1a6ba5d839a0ddf4ba0fca3d6bf972d919f",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/WAVE01_BATCH12.md",
+      "archiveBlob": "c59ff1a6ba5d839a0ddf4ba0fca3d6bf972d919f",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/WAVE01_BATCH13.md",
+      "sourceBlob": "85a1a3d844673cca0e15d9e9403af91154e1dc47",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/WAVE01_BATCH13.md",
+      "archiveBlob": "85a1a3d844673cca0e15d9e9403af91154e1dc47",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/WAVE01_BATCH14.md",
+      "sourceBlob": "28a10b6a68a4f2aaeed2c7326366ef79f23d9045",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/WAVE01_BATCH14.md",
+      "archiveBlob": "28a10b6a68a4f2aaeed2c7326366ef79f23d9045",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/WAVE01_EVIDENCE.md",
+      "sourceBlob": "5c62ef851675e9ce6b8a998be1cbb4273a315630",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/WAVE01_EVIDENCE.md",
+      "archiveBlob": "5c62ef851675e9ce6b8a998be1cbb4273a315630",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/WAVE01_V3_REMEDIATION.md",
+      "sourceBlob": "ec3e766fdefc852cb8aad7225eff61bd4e40c726",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/WAVE01_V3_REMEDIATION.md",
+      "archiveBlob": "ec3e766fdefc852cb8aad7225eff61bd4e40c726",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/WAVE01_V4_BATCH01.md",
+      "sourceBlob": "3663d5824d27e0b99a2aeae516eb707dae3f44eb",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/WAVE01_V4_BATCH01.md",
+      "archiveBlob": "3663d5824d27e0b99a2aeae516eb707dae3f44eb",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/WAVE02_V4_BATCH01.md",
+      "sourceBlob": "ebd8cbcfd572adbbc4a5eafbd80d826a1c580d82",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/WAVE02_V4_BATCH01.md",
+      "archiveBlob": "ebd8cbcfd572adbbc4a5eafbd80d826a1c580d82",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/WAVE02_V4_BATCH02.md",
+      "sourceBlob": "0a1b64fead9610caf32b159f10a1b07efd5f741c",
+      "targetBlob": null,
+      "previousDisposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "disposition": "HISTORICAL_ARCHIVE_CONTENT_REVIEWED",
+      "archivePath": "docs/history/pr1/WAVE02_V4_BATCH02.md",
+      "archiveBlob": "0a1b64fead9610caf32b159f10a1b07efd5f741c",
+      "note": "Exact historical source preserved and inspected; old CI claims and outstanding items not current release evidence.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "docs/evidence/uat-register.json",
+      "sourceBlob": "b4be3a14288906065f0c4920270664543b83c18f",
+      "targetBlob": "b4be3a14288906065f0c4920270664543b83c18f",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "drizzle/0001_learning_progress_scope.sql",
+      "sourceBlob": "ce3ff84d570f7c11881f8b3b37964b14446e7ee2",
+      "targetBlob": "ce3ff84d570f7c11881f8b3b37964b14446e7ee2",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "drizzle/0002_learning_content_drafts.sql",
+      "sourceBlob": "ed4e44b2448b887b3cff77b3ad102fef0526fe03",
+      "targetBlob": "ed4e44b2448b887b3cff77b3ad102fef0526fe03",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "drizzle/0003_learning_releases.sql",
+      "sourceBlob": "022df9d3fabffdea99c753082be43081248b89a7",
+      "targetBlob": "022df9d3fabffdea99c753082be43081248b89a7",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "drizzle/0004_lms_activities.sql",
+      "sourceBlob": "cad8eae2dd974a64e52651e53365b9e4dce73137",
+      "targetBlob": "cad8eae2dd974a64e52651e53365b9e4dce73137",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "drizzle/0005_lms_resources.sql",
+      "sourceBlob": "6af837c3fe68c9a1318e84c3aacfea9cf4e93d89",
+      "targetBlob": "6af837c3fe68c9a1318e84c3aacfea9cf4e93d89",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "drizzle/0006_lms_transcripts.sql",
+      "sourceBlob": "6b69586c6aa9f6cbd16de0a81c171b4b1ea4ec6a",
+      "targetBlob": "6b69586c6aa9f6cbd16de0a81c171b4b1ea4ec6a",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "drizzle/0007_lms_media.sql",
+      "sourceBlob": "c8792507ba6ec8587fc80af94973034c7fb53567",
+      "targetBlob": "c8792507ba6ec8587fc80af94973034c7fb53567",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "drizzle/0008_lms_final_controls.sql",
+      "sourceBlob": "d3b9a001d2295c5adb31c9f0728b034131fd429f",
+      "targetBlob": "d3b9a001d2295c5adb31c9f0728b034131fd429f",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "drizzle/0009_api_rate_limit.sql",
+      "sourceBlob": "c0db137decabb4c1796dda4c5ee29d87d5a6ffe5",
+      "targetBlob": "c0db137decabb4c1796dda4c5ee29d87d5a6ffe5",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "drizzle/0010_timesheet_maker.sql",
+      "sourceBlob": "d459d79b588e87da1743e9edb372b8ac73b55127",
+      "targetBlob": "d459d79b588e87da1743e9edb372b8ac73b55127",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "drizzle/0011_ai_advisory_permission.sql",
+      "sourceBlob": "c80d30bc28c2b4ee5a1a3bc29e1bbcd920cd618a",
+      "targetBlob": "c80d30bc28c2b4ee5a1a3bc29e1bbcd920cd618a",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "next.config.ts",
+      "sourceBlob": "bf6ff14640ff536c1aed88eff354d8c9d55a1960",
+      "targetBlob": "7600cb23a37a220b485a722bedd4b7ad5bf1b460",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Keeps CPU bound and standalone mode; adds release SHA and SQL trace; managed preset actual acceptance pending.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "ops/backup-postgres.sh",
+      "sourceBlob": "8d7d7f506c3f1d9e18524258b2c49603b504f683",
+      "targetBlob": "8d7d7f506c3f1d9e18524258b2c49603b504f683",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "ops/ci-container-runtime.sh",
+      "sourceBlob": "bd978fad286cb750b3e09ca62501dccbf28ca2f8",
+      "targetBlob": "bd978fad286cb750b3e09ca62501dccbf28ca2f8",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "ops/clamd-client.conf",
+      "sourceBlob": "30e7c90dcedc02f1ef634b792b23cb5a0c0a2299",
+      "targetBlob": "30e7c90dcedc02f1ef634b792b23cb5a0c0a2299",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "ops/p12-staging-acceptance.sh",
+      "sourceBlob": "db3b53b933a9697f61ef303ec5f2d407ffd2492f",
+      "targetBlob": "db3b53b933a9697f61ef303ec5f2d407ffd2492f",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "ops/postgres-certification.ts",
+      "sourceBlob": "2dc7a4e51261c01b8c0ae94a36c2baf25aa43ee0",
+      "targetBlob": "879ceee29dac58ccadd983d808b0df1357b227cb",
+      "previousDisposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Native PG manifest/replay, separated grants, 54 candidate direct tenant policies, 28 populated, 21 cross-tenant write checks; context test passes native, strict result cast corrected in this increment.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "ops/render-transcript.py",
+      "sourceBlob": "6fe10c77536e9abd3df78c075e590e2cdd692f3d",
+      "targetBlob": "6fe10c77536e9abd3df78c075e590e2cdd692f3d",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "ops/rls-staging-candidate.sql",
+      "sourceBlob": "9bce5f9bbd73968e63eac7f9aa780f7673338264",
+      "targetBlob": "9bce5f9bbd73968e63eac7f9aa780f7673338264",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "ops/staging-smoke.sh",
+      "sourceBlob": "3faaf04a17e7cc976270a72034e5067f6134b6d6",
+      "targetBlob": "3faaf04a17e7cc976270a72034e5067f6134b6d6",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "package.json",
+      "sourceBlob": "5aae5a52d0a5341ea3cf742784c408cfa7e0cd30",
+      "targetBlob": "6805c795f191b05f0ea84928ab66318724b7308e",
+      "previousDisposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Retains core scripts, governed SQL manifest and blocks unreviewed historical Drizzle generation; moderate dev dependency finding remains.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/app/api/ready/route.ts",
+      "sourceBlob": "1e7b2792ae1067df5f7b0ac7eb01624427994ad6",
+      "targetBlob": "8231f63c41655b0ca1625a9015abf1fbb2cff289",
+      "previousDisposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Checks 15-file inventory dynamically, historical checksum integrity, managed TLS config, runtime privileges and build SHA; actual Hostinger readiness not tested.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/app/api/v1/auth/login/route.ts",
+      "sourceBlob": "f291828e3c522284c0a483862d18a28d7fad3f42",
+      "targetBlob": "d8fde8c62b1299a43d198d4b4b571bffc0f2c3dc",
+      "previousDisposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Retains password+MFA, requires active membership and verifies finance approvers; production login pending.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/app/api/v1/cyberlab/sessions/route.ts",
+      "sourceBlob": "14a5760dd4995a73c77011f1f59393e856cac8c7",
+      "targetBlob": "7bbd74602f4445a33cc60850d82c8b5a15c10f1b",
+      "previousDisposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Retains active paid cohort entitlement, adds local expiry audit and explicitly marks remote provisioning unverified.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/app/api/v1/finance/route.ts",
+      "sourceBlob": "22d48abd1db174ac095673b4caff45fb44a88603",
+      "targetBlob": "7cac6a6cdb8c231d1c6781f135abdf896bcf3ba4",
+      "previousDisposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Scoped journal lines, persisted refund approval/disbursement separate from legacy source, regional GET now transaction-local; full refund policy and HQ RLS pending.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/app/api/v1/governance/route.ts",
+      "sourceBlob": "ef1f5677071ad23f6f3ace5ce532afe02a4f8f4e",
+      "targetBlob": "cd694fb777e8cbcca2aa9506d77303b6a6f62fde",
+      "previousDisposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Verified HQ MFA, governance audit plus explicit AI permission and external flag release gates retained.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/app/api/v1/graduation/route.ts",
+      "sourceBlob": "f031e13d77ae5508f10031b4b6945ee7b73a2528",
+      "targetBlob": "6f18bc6af4845fbcce6c390c02c957aaa00c84cc",
+      "previousDisposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Verified employer vacancies and student-owned certificates/passport/alumni; staff scope retained. Student graduation-record response parity and browser workflow require product review.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/app/api/v1/learning/activities/route.ts",
+      "sourceBlob": "7b83ecf20eba3a1fc94d2bcbf1e0c57010bca2c0",
+      "targetBlob": "2ea9744b23d4ce887167f175d7e6491887312baf",
+      "previousDisposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Retains paid active enrollment restriction.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/app/api/v1/learning/analytics/route.ts",
+      "sourceBlob": "902e60ec22417a3f0038276a1d54a8d36330a1ad",
+      "targetBlob": "902e60ec22417a3f0038276a1d54a8d36330a1ad",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/app/api/v1/learning/drafts/route.ts",
+      "sourceBlob": "4cb61635334b18f6f0890ad794d0e7640fabb62d",
+      "targetBlob": "8ce4e9610b20c166f9b4a6d7add23a1950b03ed5",
+      "previousDisposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Versioned publication plus create/publish audit, target controls retained.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/app/api/v1/learning/media/route.ts",
+      "sourceBlob": "a5aa6f55706e1bd11006096764653fa5bda853e3",
+      "targetBlob": "a5aa6f55706e1bd11006096764653fa5bda853e3",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/app/api/v1/learning/question-bank/route.ts",
+      "sourceBlob": "075200f2fe8e23093c3a946079c494562620fc67",
+      "targetBlob": "075200f2fe8e23093c3a946079c494562620fc67",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/app/api/v1/learning/resources/route.ts",
+      "sourceBlob": "6704dc819f514cb0a79f544c860d125cd6844396",
+      "targetBlob": "6704dc819f514cb0a79f544c860d125cd6844396",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/app/api/v1/learning/route.ts",
+      "sourceBlob": "810a30a3511fe23fd439f81870d958e711ffb607",
+      "targetBlob": "7442d5b5cc2662314ae6b9c358996ce5088089ac",
+      "previousDisposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Student's paid enrollment, published curriculum/version, scoped assessment results and verified completion; GET/POST transaction-local context; target missing-student GET intentionally returns empty (UX review pending).",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/app/api/v1/learning/transcripts/pdf/route.ts",
+      "sourceBlob": "516fb547019ae5b799b1891cda1020181bdc192b",
+      "targetBlob": "516fb547019ae5b799b1891cda1020181bdc192b",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/app/api/v1/learning/transcripts/print/route.ts",
+      "sourceBlob": "a14c90b68ee1fb087d5494ea889dcc7f43746bc0",
+      "targetBlob": "a14c90b68ee1fb087d5494ea889dcc7f43746bc0",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/app/api/v1/learning/transcripts/route.ts",
+      "sourceBlob": "202b792f94ef23b66ffc5a2814648eee9119952e",
+      "targetBlob": "202b792f94ef23b66ffc5a2814648eee9119952e",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/app/api/v1/trainers/actions/route.ts",
+      "sourceBlob": "a4ed9351fe8415ae669785d2495d7dbadb8a3a34",
+      "targetBlob": "c680733947a44af016f1c8f77dcac9325cd1ae2c",
+      "previousDisposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Checker derives eligible hours, persisted approval/rejection, payable workflow and tenant authority; retained stricter target.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/app/api/v1/trainers/route.ts",
+      "sourceBlob": "dbf269f089c9d7948bce39de33fd7963f03beef5",
+      "targetBlob": "9597779a37eae0c63b2ff5767c90b65cc5f9899d",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Personal/tenant scoped reads use transaction-local context; national HQ scope needs separate RLS design.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/app/login/page.tsx",
+      "sourceBlob": "85692a4d1a4deeebbb7e413c4cc5a37af59503ba",
+      "targetBlob": "79435ee2f156156f2bf72d469eef79103f1e9ec5",
+      "previousDisposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Target membership-selection UX retained; browser MFA acceptance pending.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/components/ApprovalWorkspace.tsx",
+      "sourceBlob": "5342f97ee49b7357198d67dae6c4dd925b5dda72",
+      "targetBlob": null,
+      "previousDisposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
+      "disposition": "SUPERSEDED_TECHNICAL_REVIEW",
+      "replacement": [
+        {
+          "path": "src/components/TrainerTransactions.tsx",
+          "sha": "279844c238ef30392f6eb8f03d169f7c908d3e13"
+        },
+        {
+          "path": "src/components/RefundOperations.tsx",
+          "sha": "5caf11eb4bf2d4c711bc3e8db670f57d8a390236"
+        }
+      ],
+      "note": "Superseded by TrainerTransactions and RefundOperations; both have useRef pending guard, independent worklists and separate disbursement. Browser acceptance pending.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/components/ContentDraftStudio.tsx",
+      "sourceBlob": "5bea3c5b7928446956f75515f7ec4ede70235fe8",
+      "targetBlob": "5bea3c5b7928446956f75515f7ec4ede70235fe8",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/components/LearningActivityWorkspace.tsx",
+      "sourceBlob": "8ea9227fc9e5dc59eb99a97f2212d38a5247bffd",
+      "targetBlob": "8ea9227fc9e5dc59eb99a97f2212d38a5247bffd",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/components/LearningAnalyticsWorkspace.tsx",
+      "sourceBlob": "a2a214264192cb2466dca7d94bf132c59e8d061a",
+      "targetBlob": "a2a214264192cb2466dca7d94bf132c59e8d061a",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/components/LearningResourcesWorkspace.tsx",
+      "sourceBlob": "04324bf667d20176b959b568ee4f2f6f5462604a",
+      "targetBlob": "04324bf667d20176b959b568ee4f2f6f5462604a",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/components/PortalShell.tsx",
+      "sourceBlob": "f9e43aefc46b54898d3a9c450fb620496fa97a53",
+      "targetBlob": "d0dfcf73fa31148498ae502135fe0071744c3b61",
+      "previousDisposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Module navigation and configured anchors restored, static tests; browser role acceptance pending.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/components/PortalWorkspace.tsx",
+      "sourceBlob": "4de7212d7b1253ac9c9abe61257ca20b0e441f7e",
+      "targetBlob": "5f926d666d0e4a4d3123ddb2ed32116a87bd5943",
+      "previousDisposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Restored source class schedule and scoped tables; target transactional workspaces and finance docking retained; browser role acceptance pending.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/config/module-registry.ts",
+      "sourceBlob": "bc28d4926655ac2ea1c3af72f020845aae807b7d",
+      "targetBlob": "bc28d4926655ac2ea1c3af72f020845aae807b7d",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/db/bootstrap.ts",
+      "sourceBlob": "4e0bcf83c4913f1abbfc7bc5b13d4a30ba9f7248",
+      "targetBlob": "3e14478a3b87c86005a5bca6f4d8f74eb902b072",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Operator role separation, no seed or bootstrap in production without authorization.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/db/client.ts",
+      "sourceBlob": "361f2be1b1a7dbd8cfdfe47f0bd7c0fe29f53cec",
+      "targetBlob": "ecc2b5d7b76d1ee681a5c50b6c1c3bf2b23e59c7",
+      "previousDisposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Serialized migration ledger, checksum fail-closed, external TLS/pool config; staging migration performed using connector transactions, exact application migration runner tested separately in CI.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/db/production-bootstrap.ts",
+      "sourceBlob": "8d8fab4a9b8df17976453baa12a89f5cceefdc60",
+      "targetBlob": "8d8fab4a9b8df17976453baa12a89f5cceefdc60",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/db/rbac-catalog.ts",
+      "sourceBlob": "0592d2b02f423e070457c8bd6a6411e887cce3f4",
+      "targetBlob": "6d355534a658672ca28264d929b1f15e391e6718",
+      "previousDisposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Nonblank line sets match; ordering/role grant semantics still independently reviewed.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/db/schema/learning-lab.ts",
+      "sourceBlob": "a7a59ab71054ba235a7c6b9543f27e3272495748",
+      "targetBlob": "ffb6355f46865e134e2c2a7ad34f573ff5e385af",
+      "previousDisposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Unique learning progress scope retained; assessment submissions and publication controls added.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/db/schema/trainer.ts",
+      "sourceBlob": "6ddeea2691f35695021ade1b9486c887e49fe7a3",
+      "targetBlob": "6ddeea2691f35695021ade1b9486c887e49fe7a3",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/db/seed-data.ts",
+      "sourceBlob": "8558082b67c8a2b3733f73c37381491e0d0a63cf",
+      "targetBlob": "9da0019b1840f6db7758ec877d2cab99b8952a8b",
+      "previousDisposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "AI flag remains OFF; 13 external flags fail closed.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/db/tenant-context.ts",
+      "sourceBlob": "992345a6925b9da11af71e5101aef4553c65163d",
+      "targetBlob": "3c08a85d2ecccf834d4fc0dcca997500a79c135c",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Explicit transaction-local set_config helper called from authenticated routes; native cleanup verified.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/engines/enterprise-workflows.ts",
+      "sourceBlob": "eb547702e08682145f943d4e77976baf2d3dc346",
+      "targetBlob": "9d8acc94e7e3cc43189b32dfab38779dc86b009b",
+      "previousDisposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Overlap/precision and partner/cohort tenant validation, atomic boundary; legacy refund disabled in production, partial refund policy unresolved.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/engines/operations-service.ts",
+      "sourceBlob": "42e045f9d0d06025d1e9d732e23b443c213bf0c8",
+      "targetBlob": "98d2bf2a08123aaaccb49f2863c05a3d4cf7f657",
+      "previousDisposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Active COA mapping, paid enrollment, tenant and duration controls retained; direct caller and full workflow review pending.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/engines/trainer-service.ts",
+      "sourceBlob": "56fbdd9e1550b831cc5c5e8cc0c50b5fb710adf7",
+      "targetBlob": "4f70c0bbb8ef06f852b2a7d292a35337bb4630f1",
+      "previousDisposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Shared atomic boundary, persisted timesheet, maker/checker, duplicate guard and positive budget retained.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/lib/http/api.ts",
+      "sourceBlob": "ae64b76adaf9abb9ad758f904945cc155beaa9c5",
+      "targetBlob": "2b1c64350cb2a336b50ea04125123a1e23014189",
+      "previousDisposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "DB session MFA equality and privileged/finance approver current grant checks retained.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/lib/learning/activity.ts",
+      "sourceBlob": "5a2e628e2226e572b92bedec9d376ae49eac2ee6",
+      "targetBlob": "5a2e628e2226e572b92bedec9d376ae49eac2ee6",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/lib/learning/analytics.ts",
+      "sourceBlob": "a82039e47c255314c257351f4297c9fef47b068b",
+      "targetBlob": "a82039e47c255314c257351f4297c9fef47b068b",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/lib/learning/media.ts",
+      "sourceBlob": "6e610562de240aaba022d13601b7648c7ee07b4b",
+      "targetBlob": "b3bd6f9d193135d3ff55cbcb54c4bd4e11765a4f",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Hostinger private storage and scanning adapters fail closed; provider contract remains unprovisioned.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/lib/learning/pdf.ts",
+      "sourceBlob": "f04c602a0ea4e77b627375ca022d9f720f7b84fb",
+      "targetBlob": "32c8702000d4c8460b3dc5fede5059acd7ab0f0b",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Configured external renderer on managed Hostinger; no actual service verification yet.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/lib/learning/range.ts",
+      "sourceBlob": "23ea4427c693c2552dc02ccb0a52d4218b0db97f",
+      "targetBlob": "23ea4427c693c2552dc02ccb0a52d4218b0db97f",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/lib/learning/scope.ts",
+      "sourceBlob": "033c7c3e41aa05c45b1b56e7ce53021cc0b2f5c2",
+      "targetBlob": "43b7830e7f233cbedeeb58076c0db389e27eb83a",
+      "previousDisposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Paid enrollment and scoped cohort list retained.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/lib/learning/transcript.ts",
+      "sourceBlob": "408c7e5954374f9864c65c035c68fa9d97addcc1",
+      "targetBlob": "408c7e5954374f9864c65c035c68fa9d97addcc1",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/lib/security/audit.ts",
+      "sourceBlob": "a52ee1a823a90b15ddfc35092e8028915c7c7508",
+      "targetBlob": "a52ee1a823a90b15ddfc35092e8028915c7c7508",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/lib/security/auth.ts",
+      "sourceBlob": "e97c34e75c4d73a693ada214ab24d672883854e4",
+      "targetBlob": "16dea2dd073daecdfaf88ebb8093e5eede0f53db",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Native authentication remains; managed profile checks canonical origin, TLS and secure secret.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/lib/security/integration-gates.ts",
+      "sourceBlob": "e1cc708a01e3725a0ecbe53140c2cf02b0386e48",
+      "targetBlob": "b39bda91be459996e4554ad16c283842db02c598",
+      "previousDisposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Target scheduler release gate retained; external activation not certified.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/lib/security/rbac.ts",
+      "sourceBlob": "dd00fb66eae48e578ef638c2b63251655c7a3d2c",
+      "targetBlob": "dd00fb66eae48e578ef638c2b63251655c7a3d2c",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "src/lib/security/shared-rate-limit.ts",
+      "sourceBlob": "2282ab4136adddfdb18f968884287df96a4fa18b",
+      "targetBlob": "2282ab4136adddfdb18f968884287df96a4fa18b",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "tests/integration-gates.unit.test.ts",
+      "sourceBlob": "6594b23e2cc07f0f003ce17685eff8e3af4ff315",
+      "targetBlob": "6594b23e2cc07f0f003ce17685eff8e3af4ff315",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "tests/lms-activity.unit.test.ts",
+      "sourceBlob": "a4a57d77804ccf722b8419b76adf1c0624fe47c5",
+      "targetBlob": "a4a57d77804ccf722b8419b76adf1c0624fe47c5",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "tests/lms-analytics.unit.test.ts",
+      "sourceBlob": "3a8439be65303e44754bc54019b1fabe8be9cbed",
+      "targetBlob": "3a8439be65303e44754bc54019b1fabe8be9cbed",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "tests/lms-api-security.test.ts",
+      "sourceBlob": "67cc17501f2f989125f539d91463b3e3609dec5e",
+      "targetBlob": "67cc17501f2f989125f539d91463b3e3609dec5e",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "tests/lms-media.unit.test.ts",
+      "sourceBlob": "8a7fc208f91101eac7905eda77b7116d3fb3490f",
+      "targetBlob": "8a7fc208f91101eac7905eda77b7116d3fb3490f",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "tests/lms-pdf.unit.test.ts",
+      "sourceBlob": "6d004371b01f0a245097cc730c5260864f6e3a5f",
+      "targetBlob": "6d004371b01f0a245097cc730c5260864f6e3a5f",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "tests/lms-range.unit.test.ts",
+      "sourceBlob": "d35bdfc922ac3a8534d0b215bca5b2c4fb7af1da",
+      "targetBlob": "d35bdfc922ac3a8534d0b215bca5b2c4fb7af1da",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "tests/lms-transcript.unit.test.ts",
+      "sourceBlob": "9894630288e0ea9dacc73fb91637ee59bd2b8375",
+      "targetBlob": "9894630288e0ea9dacc73fb91637ee59bd2b8375",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "tests/module-registry.unit.test.ts",
+      "sourceBlob": "3d4ebd701f2946b4b5e9a7590ef7fdfca3563da3",
+      "targetBlob": "e0c5a08ff543618fc7ab54c4970a4ce17790be2e",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Unique anchors and declaration regression retained, not browser UAT.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "tests/production-bootstrap.integration.test.ts",
+      "sourceBlob": "6b45747fdf891fc330ba4f800f457186a5c4b673",
+      "targetBlob": "3c63e3b0bd1b5a8d67df4b9c8cfa41cf7dd8c9fb",
+      "previousDisposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "13 external flags disabled and bootstrap tests retained.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "tests/security-rbac-isolation.test.ts",
+      "sourceBlob": "1b765730e165a039a2219bed3f89110c2a67fa90",
+      "targetBlob": "1b765730e165a039a2219bed3f89110c2a67fa90",
+      "previousDisposition": "BYTE_PARITY_VERIFIED",
+      "disposition": "CURRENT_BYTE_PARITY",
+      "note": "Exact source and current target blob match; runtime acceptance separate.",
+      "independentApproval": "PENDING"
+    },
+    {
+      "path": "tests/trainer-lifecycle.integration.test.ts",
+      "sourceBlob": "39910347810fdf75c406d7acc481996c682ba7f9",
+      "targetBlob": "b72bee402dd561a981a592c91b95e311adc7d4c0",
+      "previousDisposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
+      "disposition": "DIVERGENT_TECHNICAL_REVIEW",
+      "note": "Target settlement and budget negative tests and persisted approval/native concurrency; source explicit missing-timesheet/refund tests differ; full parity tests remain open.",
+      "independentApproval": "PENDING"
+    }
+  ],
+  "staging": {
+    "provider": "Neon",
+    "project": "small-tree-47655060",
+    "branch": "br-super-shadow-bi15t7ze",
+    "database": "camsrti",
+    "version": "16.16",
+    "migrationCount": 15,
+    "physicalTables": 75,
+    "userAccounts": 0,
+    "ledgerDigest": "b72bffd864783a734955dca011660ca69da3b1fc45a19173a6412f59f5d7ff34",
+    "restoreBranch": "br-lively-shadow-biesat8f",
+    "snapshot": "snap-long-fog-bi9kyavy",
+    "runtimeGrantsVerified": true,
+    "production": false
+  },
+  "release": "HOLD"
+}

@@ -1,123 +1,136 @@
 {
   "baseline": "0075dcca2690ceb9f906bb84282c4621b8fd2b85",
-  "note": "Reserved IDs only; exact scenario definitions and test mappings pending. No PASS inferred.",
+  "note": "Scenario definitions are planned acceptance criteria; all statuses remain NOT RUN until exact-release execution evidence and independent sign-off. Existing automated mappings are not production acceptance.",
   "scenarios": [
     {
       "id": "UAT-001",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Technical Super Admin initial bootstrap",
+      "requirement": "FE-07",
+      "test": "Manual operator: npm run production:activate; verify administrator membership and MFA enrollment on authorized target",
+      "evidence": null,
+      "expected": "Exactly one technical administrator; finance approval disabled"
     },
     {
       "id": "UAT-002",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Initial bootstrap refuses populated catalog",
+      "requirement": "FE-07",
+      "test": "Manual isolated rehearsal: rerun production:activate after successful bootstrap",
+      "evidence": null,
+      "expected": "Fail closed before generating credentials; no duplicate user or tenant"
     },
     {
       "id": "UAT-003",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Initial administrator MFA acceptance",
+      "requirement": "FE-07",
+      "test": "Manual HTTPS login with authorized administrator and personal TOTP; verify permitted portal",
+      "evidence": null,
+      "expected": "Authenticated session with MFA; no implicit finance approval"
     },
     {
       "id": "UAT-004",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Initial finance identities separate",
+      "requirement": "FE-07",
+      "test": "Manual isolated rehearsal: npm run db:initial-finance-users with approved distinct staff and manager",
+      "evidence": null,
+      "expected": "Exactly two new identities and distinct role memberships; audited"
     },
     {
       "id": "UAT-005",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Initial finance role elevation denied",
+      "requirement": "FE-07",
+      "test": "Manual isolated rehearsal: submit super_admin in initial finance users manifest",
+      "evidence": null,
+      "expected": "Rejected; no user or membership created"
     },
     {
       "id": "UAT-006",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Duplicate finance identity denied",
+      "requirement": "FE-07",
+      "test": "Manual isolated rehearsal: reuse existing email or rerun onboarding",
+      "evidence": null,
+      "expected": "Rejected; existing users unchanged"
     },
     {
       "id": "UAT-007",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Finance MFA material cannot be shared",
+      "requirement": "FE-07",
+      "test": "Manual isolated rehearsal: submit identical finance MFA seeds or passwords",
+      "evidence": null,
+      "expected": "Rejected before inserts"
     },
     {
       "id": "UAT-008",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Initial finance maker login",
+      "requirement": "FE-07",
+      "test": "Manual HTTPS login as approved finance staff; verify finance portal and explicit permissions",
+      "evidence": null,
+      "expected": "Finance view/post available; finance approval denied"
     },
     {
       "id": "UAT-009",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Initial finance checker login",
+      "requirement": "FE-07",
+      "test": "Manual HTTPS login as approved finance manager; verify MFA and approval entitlement",
+      "evidence": null,
+      "expected": "Finance approval allowed only within persisted authority"
     },
     {
       "id": "UAT-010",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Technical administrator finance approval denied",
+      "requirement": "FE-07",
+      "test": "Manual authenticated request to finance approval action with technical administrator session",
+      "evidence": null,
+      "expected": "HTTP 403 and no financial mutation"
     },
     {
       "id": "UAT-011",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Initial finance roles independently provisioned",
+      "requirement": "V16.8-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/initial-finance-users-policy.unit.test.ts :: accepts exactly the two distinct finance roles",
+      "evidence": null,
+      "expected": "Distinct staff and manager manifest accepted"
     },
     {
       "id": "UAT-012",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Finance onboarding rejects privilege and identity conflicts",
+      "requirement": "V16.8-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/initial-finance-users-policy.unit.test.ts :: rejects role elevation, repeated role, repeated email, shared passwords and shared MFA seeds",
+      "evidence": null,
+      "expected": "Each conflicting or elevated identity rejected"
     },
     {
       "id": "UAT-013",
       "domain": "ORG",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Finance onboarding requires governed manifest",
+      "requirement": "V16.8-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/initial-finance-users-policy.unit.test.ts :: rejects missing approval and unknown properties",
+      "evidence": null,
+      "expected": "Missing approval and injected properties rejected"
     },
     {
       "id": "UAT-014",
@@ -1401,109 +1414,121 @@
       "id": "UAT-156",
       "domain": "ACADEMIC",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Unapproved program excluded from public catalog",
+      "requirement": "FD-10",
+      "test": "Manual GET /api/v1/programs unauthenticated against isolated draft catalog",
+      "evidence": null,
+      "expected": "Unapproved or draft program absent from public response"
     },
     {
       "id": "UAT-157",
       "domain": "ACADEMIC",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Published program with approved curriculum available",
+      "requirement": "FD-10",
+      "test": "Manual GET /api/v1/programs with approved published master",
+      "evidence": null,
+      "expected": "Approved program returned; curriculum version matches accepted business master"
     },
     {
       "id": "UAT-158",
       "domain": "ACADEMIC",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Cohort proposal requires positive requested budget",
+      "requirement": "FD-10",
+      "test": "Manual POST /api/v1/programs with zero requested budget and otherwise valid input",
+      "evidence": null,
+      "expected": "Rejected; no cohort or workflow created"
     },
     {
       "id": "UAT-159",
       "domain": "ACADEMIC",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Cohort proposal stores zero approved budget",
+      "requirement": "FD-10",
+      "test": "Manual POST /api/v1/programs with valid published program and requested budget",
+      "evidence": null,
+      "expected": "Proposed cohort with zero approved budget; draft approval workflow retains request"
     },
     {
       "id": "UAT-160",
       "domain": "ACADEMIC",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Cohort maker cannot approve own proposal",
+      "requirement": "FD-10",
+      "test": "Manual PATCH /api/v1/programs action approve as original maker",
+      "evidence": null,
+      "expected": "Rejected; approved budget unchanged"
     },
     {
       "id": "UAT-161",
       "domain": "ACADEMIC",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Cohort approval above authority denied",
+      "requirement": "FD-10",
+      "test": "Manual PATCH /api/v1/programs action approve exceeding authorized limit",
+      "evidence": null,
+      "expected": "Rejected; proposed status unchanged"
     },
     {
       "id": "UAT-162",
       "domain": "ACADEMIC",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Independent approved cohort opens enrollment",
+      "requirement": "FD-10",
+      "test": "Manual submit, independent approve, then maker open via /api/v1/programs",
+      "evidence": null,
+      "expected": "Open status and matching approved budget evidence"
     },
     {
       "id": "UAT-163",
       "domain": "ACADEMIC",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Approved current cohort curriculum gate",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/cohort-catalog-policy.unit.test.ts :: allows only approved current curriculum and supported delivery",
+      "evidence": null,
+      "expected": "Valid publication evidence accepted"
     },
     {
       "id": "UAT-164",
       "domain": "ACADEMIC",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Invalid cohort catalog rejected",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/cohort-catalog-policy.unit.test.ts :: rejects unapproved program, stale version, unsupported delivery and missing or ambiguous curriculum",
+      "evidence": null,
+      "expected": "All invalid cases rejected"
     },
     {
       "id": "UAT-165",
       "domain": "ACADEMIC",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Approved academic manifest consistency",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/academic-master-policy.unit.test.ts :: accepts a complete internally consistent approved manifest",
+      "evidence": null,
+      "expected": "Valid manifest accepted"
     },
     {
       "id": "UAT-166",
       "domain": "ACADEMIC",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Academic manifest self-approval and status override rejected",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/academic-master-policy.unit.test.ts :: rejects self approval and unauthorized status overrides",
+      "evidence": null,
+      "expected": "Both invalid manifests rejected"
     },
     {
       "id": "UAT-167",
       "domain": "ACADEMIC",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Academic hours fees and thresholds validated",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/academic-master-policy.unit.test.ts :: rejects invalid financial or academic values",
+      "evidence": null,
+      "expected": "Invalid values and duplicate module rejected"
     },
     {
       "id": "UAT-168",
@@ -2895,289 +2920,321 @@
       "id": "UAT-321",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Exam student projection hides answer keys",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-activity.unit.test.ts :: never exposes answer keys in student projection",
+      "evidence": null,
+      "expected": "No correctIndex in student-facing question projection"
     },
     {
       "id": "UAT-322",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Exam score computed server-side",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-activity.unit.test.ts :: grades server side",
+      "evidence": null,
+      "expected": "Score follows stored correct answers"
     },
     {
       "id": "UAT-323",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Incomplete or extra exam answers rejected",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-activity.unit.test.ts :: rejects incomplete or extraneous answers",
+      "evidence": null,
+      "expected": "Invalid answer set rejected"
     },
     {
       "id": "UAT-324",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Question bank rejects duplicate or invalid question keys",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-activity.unit.test.ts :: rejects invalid keys and duplicate question ids",
+      "evidence": null,
+      "expected": "Invalid question definition rejected"
     },
     {
       "id": "UAT-325",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Exam opening and closing boundaries",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-activity.unit.test.ts :: enforces opening and closing boundaries",
+      "evidence": null,
+      "expected": "Open time inclusive and close time exclusive"
     },
     {
       "id": "UAT-326",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Learning analytics without activity",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-analytics.unit.test.ts :: handles no activity without NaN",
+      "evidence": null,
+      "expected": "No NaN; no average when no graded activity"
     },
     {
       "id": "UAT-327",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Learning analytics handles ungraded and zero score",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-analytics.unit.test.ts :: excludes ungraded results and retains zero scores",
+      "evidence": null,
+      "expected": "Null scores excluded; zero retained"
     },
     {
       "id": "UAT-328",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Media rejects unsafe path and executable extension",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-media.unit.test.ts :: rejects traversal and executable extension",
+      "evidence": null,
+      "expected": "Unsafe filename rejected"
     },
     {
       "id": "UAT-329",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Media rejects spoofed extension",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-media.unit.test.ts :: rejects spoofed extension",
+      "evidence": null,
+      "expected": "Mismatched media rejected"
     },
     {
       "id": "UAT-330",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Media PDF signature validation",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-media.unit.test.ts :: recognizes PDF signature",
+      "evidence": null,
+      "expected": "Valid PDF signature recognized"
     },
     {
       "id": "UAT-331",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Media content digest integrity",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-media.unit.test.ts :: detects changed bytes",
+      "evidence": null,
+      "expected": "Changed bytes produce different digest"
     },
     {
       "id": "UAT-332",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Transcript verification link uses HTTPS origin",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-pdf.unit.test.ts :: uses the configured HTTPS origin and opaque code",
+      "evidence": null,
+      "expected": "Configured HTTPS origin and opaque code"
     },
     {
       "id": "UAT-333",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Transcript verification rejects insecure origin",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-pdf.unit.test.ts :: rejects insecure origins and invalid codes",
+      "evidence": null,
+      "expected": "Invalid origin or code rejected"
     },
     {
       "id": "UAT-334",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "LMS resources require authentication",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-api-security.test.ts :: denies unauthenticated resources",
+      "evidence": null,
+      "expected": "Unauthenticated resources denied"
     },
     {
       "id": "UAT-335",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Student question bank access prohibited",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-api-security.test.ts :: blocks student question bank access",
+      "evidence": null,
+      "expected": "Student cannot access question bank"
     },
     {
       "id": "UAT-336",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Student moderation prohibited",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-api-security.test.ts :: blocks student moderation",
+      "evidence": null,
+      "expected": "Student moderation request denied"
     },
     {
       "id": "UAT-337",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Cross-tenant document lookup denied",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-api-security.test.ts :: blocks cross-tenant document lookup",
+      "evidence": null,
+      "expected": "Other tenant document not disclosed"
     },
     {
       "id": "UAT-338",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Public transcript verification privacy",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-api-security.test.ts :: does not disclose transcript contents on public verification",
+      "evidence": null,
+      "expected": "Transcript contents not disclosed"
     },
     {
       "id": "UAT-339",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Private media bounded open and suffix ranges",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-range.unit.test.ts :: handles bounded, open and suffix requests",
+      "evidence": null,
+      "expected": "Correct bounded start and end offsets"
     },
     {
       "id": "UAT-340",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Private media multiple and invalid ranges rejected",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-range.unit.test.ts :: rejects multiple or invalid ranges",
+      "evidence": null,
+      "expected": "Invalid byte ranges rejected"
     },
     {
       "id": "UAT-341",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Transcript canonical digest stable under key reordering",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-transcript.unit.test.ts :: is independent of JSON key order",
+      "evidence": null,
+      "expected": "Same digest for reordered keys"
     },
     {
       "id": "UAT-342",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Transcript digest detects grade changes",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-transcript.unit.test.ts :: detects grade changes",
+      "evidence": null,
+      "expected": "Changed score produces different digest"
     },
     {
       "id": "UAT-343",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Analytics excludes unpublished or mismatched curriculum modules",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/lms-analytics-policy.unit.test.ts :: counts published matching curriculum and legacy shared modules only",
+      "evidence": null,
+      "expected": "Only published program-matched, current-version or legacy shared modules counted"
     },
     {
       "id": "UAT-344",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Analytics excludes hidden and wrong-cohort releases",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/lms-analytics-policy.unit.test.ts :: fails closed when release is hidden or belongs to another cohort",
+      "evidence": null,
+      "expected": "Scoped release counted only with matching visible cohort evidence"
     },
     {
       "id": "UAT-345",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Unique approved graduation required for transcript",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/transcript-access.unit.test.ts :: accepts a unique approved tuition-cleared graduation",
+      "evidence": null,
+      "expected": "Valid single approved graduation accepted"
     },
     {
       "id": "UAT-346",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Transcript invalid graduation evidence rejected",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/transcript-access.unit.test.ts :: rejects missing, ambiguous, future, unapproved or uncleared evidence",
+      "evidence": null,
+      "expected": "Each invalid evidence case rejected"
     },
     {
       "id": "UAT-347",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Authenticated activity tenant scope",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/lms-api-security.test.ts :: reads activities in authenticated tenant scope and denies an unrelated student identity",
+      "evidence": null,
+      "expected": "Own session succeeds; unauthenticated/unrelated identities denied"
     },
     {
       "id": "UAT-348",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Authenticated private document retrieval",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/lms-api-security.test.ts :: returns the authenticated student resource list and own private document",
+      "evidence": null,
+      "expected": "Own document listed and bytes available"
     },
     {
       "id": "UAT-349",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Private media metadata excludes storage keys and digest",
+      "requirement": "V16.8-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/lms-media-scope.integration.test.ts :: lists own cohort metadata without exposing private storage key or digest",
+      "evidence": null,
+      "expected": "Own cohort metadata returned without internal key or digest"
     },
     {
       "id": "UAT-350",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Private media rejects unauthorized downloads",
+      "requirement": "V16.8-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/lms-media-scope.integration.test.ts :: denies unauthenticated and other-tenant identities before external download",
+      "evidence": null,
+      "expected": "Unauthenticated and foreign tenant request rejected before storage access"
     },
     {
       "id": "UAT-351",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Student cannot upload private media",
+      "requirement": "V16.8-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/lms-media-scope.integration.test.ts :: rejects student upload before parsing or storage",
+      "evidence": null,
+      "expected": "Student upload denied before parsing or storage"
     },
     {
       "id": "UAT-352",
       "domain": "LMS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Public transcript native proof lifecycle",
+      "requirement": "V17.5-ACCEPTANCE-TRACEABILITY",
+      "test": "ops/transcript-proof-certification.ts :: certifyPublicTranscriptProof (native PostgreSQL acceptance)",
+      "evidence": null,
+      "expected": "Restricted runtime exact proof lookup, private transcript denial, tamper rejection, revocation"
     },
     {
       "id": "UAT-353",
@@ -3555,271 +3612,301 @@
       "id": "UAT-394",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Production journal requires configured period",
+      "requirement": "FE-05",
+      "test": "Manual isolated production-profile tuition invoice with absent accounting period",
+      "evidence": null,
+      "expected": "Posting rejected; no partial invoice, journal or outbox commit"
     },
     {
       "id": "UAT-395",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Locked accounting period blocks journal",
+      "requirement": "FE-05",
+      "test": "Manual isolated journal-generating transaction during locked current period",
+      "evidence": null,
+      "expected": "Rejected; no financial ledger change"
     },
     {
       "id": "UAT-396",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Conflicting COA master cannot overwrite",
+      "requirement": "FE-05",
+      "test": "Manual operator rehearsal: db:accounting-master with conflicting existing account type",
+      "evidence": null,
+      "expected": "Entire transaction rejected; existing COA unchanged"
     },
     {
       "id": "UAT-397",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Independent finance master provisioning",
+      "requirement": "FE-05",
+      "test": "Manual operator rehearsal: db:accounting-master with approved manifest and distinct authorized MFA actors",
+      "evidence": null,
+      "expected": "Approved COA and HQ period inserted atomically with audit event"
     },
     {
       "id": "UAT-398",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Accounting master exact rerun",
+      "requirement": "FE-05",
+      "test": "Manual rerun same approved manifest on isolated target",
+      "evidence": null,
+      "expected": "No additional COA or period rows"
     },
     {
       "id": "UAT-399",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Financial period register tenant scope",
+      "requirement": "FE-05",
+      "test": "Manual authenticated GET /api/v1/finance using nonnational finance session",
+      "evidence": null,
+      "expected": "Only session tenant's accounting periods visible"
     },
     {
       "id": "UAT-400",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Deferred recognition status not cash revenue",
+      "requirement": "FE-06",
+      "test": "Manual authenticated finance register for a fully paid deferred tuition invoice",
+      "evidence": null,
+      "expected": "Invoice and collection shown separately; deferred status unchanged"
     },
     {
       "id": "UAT-401",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Trainer payment replay method mismatch",
+      "requirement": "FE-02",
+      "test": "Manual POST /api/v1/trainers/actions pay_fee with same receipt key and changed method",
+      "evidence": null,
+      "expected": "Idempotency conflict; no new payment or journal"
     },
     {
       "id": "UAT-402",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Trainer payable requires accounting period and COA",
+      "requirement": "FE-02",
+      "test": "Manual POST /api/v1/trainers/actions post_payable with missing active account",
+      "evidence": null,
+      "expected": "Rejected; fee status remains approved; no journal"
     },
     {
       "id": "UAT-403",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Trainer payment above payable rejected",
+      "requirement": "FE-02",
+      "test": "Manual POST /api/v1/trainers/actions pay_fee above remaining payable",
+      "evidence": null,
+      "expected": "Rejected; no additional payment or journal"
     },
     {
       "id": "UAT-404",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Finance dispatch requires enabled flag",
+      "requirement": "FE-04",
+      "test": "Manual isolated POST /api/v1/integrations/rticore/dispatch with integration disabled",
+      "evidence": null,
+      "expected": "Rejected before outbound request"
     },
     {
       "id": "UAT-405",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Finance dispatch wrong tenant blocked",
+      "requirement": "FE-04",
+      "test": "Manual isolated dispatch of outbox ID owned by another tenant",
+      "evidence": null,
+      "expected": "Outbox not found; no lease or remote request"
     },
     {
       "id": "UAT-406",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "RTICORE acknowledgement does not imply posted GL",
+      "requirement": "FE-04",
+      "test": "Manual isolated authorized CAMS dispatch to RTICORE receiver with draft acknowledgement",
+      "evidence": null,
+      "expected": "Acknowledged but pending_review; no reconciled assertion"
     },
     {
       "id": "UAT-407",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Matching posted RTICORE journal reconciles",
+      "requirement": "FE-04",
+      "test": "Manual isolated integration rehearsal: independent RTICORE GL posting then CAMS reconcile",
+      "evidence": null,
+      "expected": "Matching tenant, payload, receipt and GL evidence; reconciled status"
     },
     {
       "id": "UAT-408",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Nonposting revenue review eligibility",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/revenue-review-policy.unit.test.ts :: accepts matching fully settled untaxed deferred tuition only",
+      "evidence": null,
+      "expected": "Only fully settled matching untaxed deferred IDR tuition qualifies"
     },
     {
       "id": "UAT-409",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Original deferred liability journal matching",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/revenue-review-policy.unit.test.ts :: requires the exact original deferred liability journal",
+      "evidence": null,
+      "expected": "Mismatched amount, missing line or revenue account rejected"
     },
     {
       "id": "UAT-410",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Valid open accounting period permits posting",
+      "requirement": "V16.8-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/accounting-period-policy.unit.test.ts :: allows a single valid open period",
+      "evidence": null,
+      "expected": "Single valid open period accepted"
     },
     {
       "id": "UAT-411",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Missing production accounting period fails closed",
+      "requirement": "V16.8-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/accounting-period-policy.unit.test.ts :: rejects missing production periods while preserving disposable development fixtures",
+      "evidence": null,
+      "expected": "Production rejected; disposable fixture permitted"
     },
     {
       "id": "UAT-412",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Invalid or locked accounting periods rejected",
+      "requirement": "V16.8-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/accounting-period-policy.unit.test.ts :: rejects ambiguous, locked or invalid periods",
+      "evidence": null,
+      "expected": "Duplicate, locked and invalid period rejected"
     },
     {
       "id": "UAT-413",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Governed accounting master and maker checker",
+      "requirement": "V16.8-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/accounting-master-policy.unit.test.ts :: requires independent maker checker and canonical account types",
+      "evidence": null,
+      "expected": "Valid manifest accepted; self approval, missing or duplicate account, wrong account type rejected"
     },
     {
       "id": "UAT-414",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Leap year accounting calendar",
+      "requirement": "V16.8-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/accounting-master-policy.unit.test.ts :: computes correct leap-year month boundaries",
+      "evidence": null,
+      "expected": "February 2028 has correct UTC boundaries; invalid month rejected"
     },
     {
       "id": "UAT-415",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Existing conflicting accounts protected",
+      "requirement": "V16.8-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/accounting-master-policy.unit.test.ts :: never overwrites existing conflicting or inactive accounts",
+      "evidence": null,
+      "expected": "Matching active account accepted; conflicts and inactive account rejected"
     },
     {
       "id": "UAT-416",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Receivable exact amounts and isolation",
+      "requirement": "V17.6-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/receivable-report.unit.test.ts :: uses exact cents and separates tenant and currency",
+      "evidence": null,
+      "expected": "Exact outstanding amounts grouped separately by tenant and currency"
     },
     {
       "id": "UAT-417",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Receivable aging boundaries",
+      "requirement": "V17.6-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/receivable-report.unit.test.ts :: uses UTC date aging boundaries without mixing current and overdue",
+      "evidence": null,
+      "expected": "Current and overdue buckets follow UTC day boundaries"
     },
     {
       "id": "UAT-418",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Receivable exception handling",
+      "requirement": "V17.6-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/receivable-report.unit.test.ts :: excludes noncollectible and inconsistent records and reports exceptions",
+      "evidence": null,
+      "expected": "Noncollectible records excluded and inconsistent records counted"
     },
     {
       "id": "UAT-419",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Receivable exact monetary aggregation",
+      "requirement": "V17.5-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/receivable-report.unit.test.ts :: uses exact cents and separates tenant and currency",
+      "evidence": null,
+      "expected": "Exact amounts by tenant/currency"
     },
     {
       "id": "UAT-420",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Receivable aging boundaries",
+      "requirement": "V17.5-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/receivable-report.unit.test.ts :: uses UTC date aging boundaries without mixing current and overdue",
+      "evidence": null,
+      "expected": "Current and overdue buckets correct"
     },
     {
       "id": "UAT-421",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Receivable invalid record handling",
+      "requirement": "V17.5-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/receivable-report.unit.test.ts :: excludes noncollectible and inconsistent records and reports exceptions",
+      "evidence": null,
+      "expected": "Invalid or noncollectible excluded; exceptions reported"
     },
     {
       "id": "UAT-422",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Payment replay identity",
+      "requirement": "V17.5-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/payment-replay-policy.unit.test.ts :: accepts the same receipt and amount",
+      "evidence": null,
+      "expected": "Same receipt replay accepted without new posting"
     },
     {
       "id": "UAT-423",
       "domain": "FINANCE",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Payment replay mismatch",
+      "requirement": "V17.5-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/payment-replay-policy.unit.test.ts :: rejects different invoice, amount, channel or reference",
+      "evidence": null,
+      "expected": "Changed identity rejected"
     },
     {
       "id": "UAT-424",
@@ -4068,10 +4155,11 @@
       "id": "UAT-451",
       "domain": "CAREER",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Student graduation privacy and tenant isolation",
+      "requirement": "V16.1-LMS-RECONCILIATION",
+      "test": "tests/lms-api-security.test.ts :: returns only the authenticated student graduation status and hides approver identity",
+      "evidence": null,
+      "expected": "Only own graduation; approver identity omitted; other identity or tenant sees no records"
     },
     {
       "id": "UAT-452",
@@ -4473,136 +4561,151 @@
       "id": "UAT-496",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Approved checkout SHA exact match",
+      "requirement": "FE-09",
+      "test": "Manual npm run production:preflight against approved deployment and exact SHA",
+      "evidence": null,
+      "expected": "Readiness reports approved release; mismatched SHA fails"
     },
     {
       "id": "UAT-497",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Wrong database endpoint fails preflight",
+      "requirement": "FE-09",
+      "test": "Manual isolated production operator preflight with deliberately mismatched endpoint",
+      "evidence": null,
+      "expected": "Rejected before provisioning"
     },
     {
       "id": "UAT-498",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Migration checksum mismatch fails preflight",
+      "requirement": "FE-09",
+      "test": "Manual isolated rehearsal with intentionally invalid ledger checksum",
+      "evidence": null,
+      "expected": "Rejected; no production write"
     },
     {
       "id": "UAT-499",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Runtime role least privilege",
+      "requirement": "FE-09",
+      "test": "Manual production:preflight read-only runtime identity and privilege check",
+      "evidence": null,
+      "expected": "No superuser/BYPASSRLS or catalog mutation privilege"
     },
     {
       "id": "UAT-500",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Global audit reader isolation",
+      "requirement": "FE-09",
+      "test": "Manual production:preflight with approved separate audit reader",
+      "evidence": null,
+      "expected": "Reader verifies audit access without business table access or mutation privileges"
     },
     {
       "id": "UAT-501",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Business readiness refuses empty master data",
+      "requirement": "FE-08",
+      "test": "Manual authorized GET /api/v1/business-readiness with empty master data",
+      "evidence": null,
+      "expected": "businessPrerequisitesReady false; NOT_CERTIFIED"
     },
     {
       "id": "UAT-502",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Finance users missing blocks readiness",
+      "requirement": "FE-08",
+      "test": "Manual isolated authenticated readiness with administrator but missing finance maker/checker",
+      "evidence": null,
+      "expected": "financeUsersReady false; prerequisites false"
     },
     {
       "id": "UAT-503",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Missing current accounting period blocks readiness",
+      "requirement": "FE-08",
+      "test": "Manual isolated readiness with no configured open current period",
+      "evidence": null,
+      "expected": "accountingPeriodReady false; prerequisites false"
     },
     {
       "id": "UAT-504",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "All prerequisites do not certify production",
+      "requirement": "FE-09",
+      "test": "Manual isolated authenticated readiness with approved populated prerequisites",
+      "evidence": null,
+      "expected": "Prerequisites ready; productionCertification remains NOT_CERTIFIED"
     },
     {
       "id": "UAT-505",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Operational prerequisites fail closed",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/business-readiness-policy.unit.test.ts :: requires every verified prerequisite",
+      "evidence": null,
+      "expected": "Any missing prerequisite prevents readiness"
     },
     {
       "id": "UAT-506",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Technical and audit evidence both mandatory",
+      "requirement": "V16.7-ACCEPTANCE-TRACEABILITY",
+      "test": "tests/business-readiness-policy.unit.test.ts :: requires independent technical and audit signals",
+      "evidence": null,
+      "expected": "Missing technical or audit signal prevents readiness"
     },
     {
       "id": "UAT-507",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Transcript upgrade target restriction",
+      "requirement": "V17.6-ACCEPTANCE-TRACEABILITY",
+      "test": "scripts/production-transcript-upgrade.node-test.mjs :: accepts only approved direct target with explicit change and recovery references",
+      "evidence": null,
+      "expected": "Reject wrong identity, missing approvals or inadequate TLS"
     },
     {
       "id": "UAT-508",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Transcript upgrade ledger integrity",
+      "requirement": "V17.6-ACCEPTANCE-TRACEABILITY",
+      "test": "scripts/production-transcript-upgrade.node-test.mjs :: only exact historic 17 checksums allow 0014",
+      "evidence": null,
+      "expected": "Reject missing, duplicate, already applied or invalid ledger entries"
     },
     {
       "id": "UAT-509",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Production upgrade direct target gate",
+      "requirement": "V17.5-ACCEPTANCE-TRACEABILITY",
+      "test": "scripts/production-transcript-upgrade.node-test.mjs :: accepts only approved direct target with explicit change and recovery references",
+      "evidence": null,
+      "expected": "Incorrect identity or missing references rejected"
     },
     {
       "id": "UAT-510",
       "domain": "OPS",
       "status": "NOT RUN",
-      "scenario": null,
-      "requirement": null,
-      "test": null,
-      "evidence": null
+      "scenario": "Production upgrade historic checksum gate",
+      "requirement": "V17.5-ACCEPTANCE-TRACEABILITY",
+      "test": "scripts/production-transcript-upgrade.node-test.mjs :: only exact historic 17 checksums allow 0014",
+      "evidence": null,
+      "expected": "Wrong baseline rejected"
     },
     {
       "id": "UAT-511",

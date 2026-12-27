@@ -7,7 +7,9 @@ import {
   timestamp,
   numeric,
   jsonb,
+  integer,
   index,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { tenants, partners, users, costCenters } from './org-security';
 import { students, cohorts, enrollments } from './academic';
@@ -87,6 +89,7 @@ export const refunds = pgTable(
     reason: text('reason').notNull(),
     status: varchar('status', { length: 32 }).notNull().default('requested'),
     // requested | approved | processed | rejected
+    disbursementReference: varchar('disbursement_reference', { length: 120 }).unique(),
     requestedBy: uuid('requested_by').notNull().references(() => users.id),
     approvedBy: uuid('approved_by').references(() => users.id),
     processedAt: timestamp('processed_at', { withTimezone: true }),
@@ -172,7 +175,10 @@ export const accountingPeriods = pgTable(
     closedBy: uuid('closed_by'),
     closedAt: timestamp('closed_at', { withTimezone: true }),
   },
-  (t) => [index('idx_periods_tenant').on(t.tenantId, t.periodCode)]
+  (t) => [
+    index('idx_periods_tenant').on(t.tenantId, t.periodCode),
+    uniqueIndex('cams_accounting_period_tenant_code_uq').on(t.tenantId, t.periodCode),
+  ]
 );
 
 // Immutable Balanced Subledger Journal Entries (E15)
@@ -233,6 +239,12 @@ export const integrationOutbox = pgTable(
     externalReference: varchar('external_reference', { length: 120 }),
     reconciliationStatus: varchar('reconciliation_status', { length: 32 }).notNull().default('unreconciled'),
     lastError: text('last_error'),
+    attemptCount: integer('attempt_count').notNull().default(0),
+    nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }),
+    leaseToken: uuid('lease_token'),
+    leaseExpiresAt: timestamp('lease_expires_at', { withTimezone: true }),
+    payloadHash: varchar('payload_hash', { length: 64 }),
+    remoteJournalId: varchar('remote_journal_id', { length: 120 }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     processedAt: timestamp('processed_at', { withTimezone: true }),
   },

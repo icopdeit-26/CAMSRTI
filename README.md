@@ -3,7 +3,7 @@
 **Enterprise Cybersecurity Academy Management, Learning, Partnership, Trainer & Financial Ecosystem**
 
 - **System Owner:** RTI Institute (National Headquarters)
-- **Target Production Domain:** `https://academy.rtiinstitute.id`
+- **Target Production Domain:** `https://cams.rtiinstitute.id`
 - **Architecture:** Modular Monolith · Multi-Tenant · Multi-Regional · Multi-Partner · Multi-Portal (12 Portals, 35 Enterprise Modules, 25 Core Engines)
 - **Independence:** Standalone greenfield application with independent repository, PostgreSQL schema, RBAC, and release lifecycle (zero modification to TrainLive).
 
@@ -36,3 +36,7 @@ npm run lint        # ESLint
 npm test            # Unit, Property-Based, Security/RBAC, & PostgreSQL Integration Tests
 npm run build       # Production Next.js standalone build
 ```
+
+## Production (Hostinger Business Web Hosting)
+
+Use the managed Next.js Node 22 app and external PostgreSQL with verified TLS, not the Docker Compose production stack. See [managed deployment runbook](docs/HOSTINGER_DEPLOYMENT.md). Docker remains a CI reference environment. Do not enable automatic production deployment before protected main acceptance.

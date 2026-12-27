@@ -1,0 +1,19 @@
+# Online simulation staging — WP37–40, WP10–12
+
+Status: dedicated database project created and verified empty; HTTPS deployment HOLD. The original branch request returned HTTP 422 branches limit exceeded. Separate Neon project `camsrti-simulation` (`delicate-bread-51939927`), branch `simulation` (`br-small-pine-bikuxedm`), database `camsrti_simulation`, PostgreSQL 16.16, Singapore, now exists with zero public tables. Default account compute is 0.25 CU; account default suspend interval retained (custom setting rejected). Monitor provider usage. Do not delete or repurpose production/recovery branches. Production target independently rechecked: 17 migrations, zero users/tenants/COA. No production changes. Dedicated schema migrations, native least-privilege roles, staging-only fixture provisioner and protected HTTPS deployment remain required.
+
+## Proposed topology
+- Dedicated Hostinger managed Next.js app on proposed hostname `cams-staging.rtiinstitute.id` (not yet registered or deployed), Node 22, separate protected environment and deployment lifecycle. Restrict access to named testers through an approved access gateway; require authentication and HTTPS. Do not use public demo credentials or publish a development server.
+- Dedicated PostgreSQL 16 database/compute with separate runtime, migration and audit-reader credentials, verified TLS, distinct session secret, and explicit staging origin and database binding. Use approved release and exact checksum inventory. Never point staging at the production endpoint.
+- Keep existing local synthetic PGlite seed restrictions. Do not bypass them or run demo seed on external PostgreSQL. For online staging, implement separately reviewed staging-only fixture provisioning with exact target identity, empty database, separate synthetic account enrollment, native RLS and grants, atomicity and evidence; require independent review before execution. No actual customer data.
+- Existing feature flags remain disabled. External integrations require mock endpoints with test-only credentials and explicit isolation; never direct mock transactions to real RTICORE, TrainLive, payment or notification services.
+
+## Acceptance gates
+1. Dedicated staging database provisioned; validate separate endpoint and exact ledger, native RLS, COA runtime SELECT-only and independent audit gateway. Confirm actual production fingerprint unchanged.
+2. Reviewed staging-only provisioning and synthetic account activation; test all 31 roles, deny cases, distinct MFA, tenant isolation and non-public access. No shared credentials in source or logs.
+3. Deploy exact reviewed SHA to staging only, verify HTTPS certificate and exact readiness response, protected route, MFA/session/logout, no indexing and access restriction.
+4. Run 15 workflows against actual staging application, including positive/negative cases, finance maker/checker, journal and settlement reconciliation, transcript draft/issue/revoke controls and mock integration. Keep real external dispatch disabled. Record evidence per WP.
+5. Formal 525 UAT and business sign-off remain separate. Do not raise production readiness just because synthetic fixtures exist.
+
+## Current limitations
+Hostinger hPanel deployment controls and DNS access are not available via the current connection; no compatible Hostinger hosting management plugin was found. A connected Vercel account is an alternative only after architecture, protected access, separate database and account approval are confirmed; no provider switch is assumed. Dedicated database capacity is now available; schema, identity, hosting and environment acceptance remain prerequisites. No production secret is needed in this register.

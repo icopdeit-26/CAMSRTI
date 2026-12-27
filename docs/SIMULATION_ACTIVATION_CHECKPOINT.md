@@ -1,0 +1,15 @@
+# V26.9 native staging activation handoff
+
+Feature freeze: WP01–WP44 only. Exact main `b0bcff866ccd7d8c8b608803470e4c990c1e9cf1` post-merge CI and native acceptance passed. PR #112 persona operator merged. The dedicated simulation target is project `delicate-bread-51939927`, branch `br-small-pine-bikuxedm`, database `camsrti_simulation`. No actual production data or credentials.
+
+## Native persisted data
+
+320 reference rows + 48 CRM/admission rows + 114 additional fixture rows = 482 rows across those enumerated groups. Additional fixtures: 20 draft learning modules, 60 draft assessments, 18 draft trainer rate cards, 4 inactive lab templates, 3 unverified employers and 9 closed vacancies. No fabricated author/publisher or financial approvals. No external flags enabled. These are preparation for active business UAT, not completed workflows. Native runtime rollback-only rehearsal verified each of three tenants can see its own 20 assessments and 6 rate cards only, and no context returns none.
+
+## Critical operator handoff (parallel workstreams)
+
+- Reviewed persona command: `npm run db:simulation:personas` using the exact approved clean checkout, direct dedicated owner URI (`sslmode=verify-full`), explicit staging stage, approval reference and private output directory as documented in `NATIVE_SIMULATION_PERSONAS.md`. Run only in trusted interactive terminal. Do not paste secrets into chat or repository. Do not rerun local fresh seed. No users/memberships currently created.
+- In Hostinger create a separate managed app and DNS for proposed `cams-staging.rtiinstitute.id`. Use `CAMS_HOSTING_PROFILE=hostinger-business`, `CAMS_DEPLOYMENT_STAGE=staging`, `CAMS_STAGING_ORIGIN=https://cams-staging.rtiinstitute.id`, `APP_URL=https://cams-staging.rtiinstitute.id`, `APP_DOMAIN=cams-staging.rtiinstitute.id`, Node 22. Dedicated runtime URL and independent audit reader URL must both target `ep-royal-grass-bi8wn738.c-5.ap-southeast-1.aws.neon.tech/camsrti_simulation` with verified TLS and correct respective roles; provision credentials through trusted provider mechanisms. Separate session secret (>=32 chars), exact build SHA, protect access to named testers, keep all external flags off. Values are proposed configuration, not deployed. Existing readiness checks do not guarantee all staging and production authorization controls. Do not use owner credential in application.
+- After HTTPS deployment: verify exact release readiness, named tester access, all 32 accounts with MFA, login/logout, then perform academic publication, enrollment, trainer assignment, timesheet, finance approval, invoice/receipt, settlement and other business workflows through actual APIs/UI. Store evidence and independent sign-off. Production migration remains separate (authorized 0014 on certified 18-file release, then separately approved 0015 on compatible 19-file release); no production change made here.
+
+Remaining blockers: trusted terminal operator, runtime/reader credentials, hPanel/DNS access, active business acceptance. No claim of 525 UAT or live production certification.

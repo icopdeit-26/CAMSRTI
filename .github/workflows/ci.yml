@@ -2,18 +2,41 @@ name: RTI CyberAcademy CI & Security Gate
 
 on:
   push:
-    branches: [main, develop, 'feature/**']
+    branches: [main, develop, 'feature/**', 'fix/**']
   pull_request:
-    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: cams-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   verify-and-build:
     name: Lint, Typecheck, Tests, DB Migration & Production Build
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: ci_build
+          POSTGRES_USER: ci_build
+          POSTGRES_PASSWORD: ci_build
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci_build -d ci_build"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node.js LTS
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -21,34 +44,97 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
+      - name: Verify supply chain before install
+        run: node scripts/verify-supply-chain.mjs
+
       - name: Install dependencies
-        run: npm ci
+        run: |
+          mkdir -p ci-evidence
+          set -o pipefail
+          npm ci 2>&1 | tee ci-evidence/install.log
+
+      - name: Schema comparison syntax and regression
+        run: |
+          node --check scripts/compare-schema-candidate.mjs
+          node --check scripts/hostinger-business-acceptance.mjs
+          node --check scripts/staging-tls-verify.mjs
+          node --check scripts/staging-prepare-admin.mjs
+          node --check scripts/staging-activate.mjs
+          node --check scripts/staging-database-privileges.mjs
+          node --check ops/staging-privilege-certification.mjs
+          node --test scripts/staging-activation-policy.test.mjs
+          node --test scripts/schema-type-normalization.test.mjs scripts/schema-foreign-key.test.mjs
 
       - name: Run ESLint
-        run: npm run lint
+        run: |
+          set -o pipefail
+          npm run lint 2>&1 | tee ci-evidence/lint.log
 
       - name: Run TypeScript strict typecheck
-        run: npm run typecheck
+        run: |
+          set -o pipefail
+          npm run typecheck 2>&1 | tee ci-evidence/typecheck.log
 
       - name: Run Unit, Property-Based, Security & PostgreSQL Integration Tests
-        run: npm test
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee ci-evidence/tests.log
 
       - name: Validate Database Migration & Seed
         env:
           DATABASE_URL: pglite://./data/ci_verify_pg
         run: |
-          npm run db:migrate
-          npm run db:seed
-          npm run db:verify
+          set -o pipefail
+          { npm run db:migrate && npm run db:seed && npm run db:verify; } 2>&1 | tee ci-evidence/database.log
 
       - name: Dependency Security Audit
-        run: npm audit --audit-level=high
+        run: |
+          set -o pipefail
+          npm audit --audit-level=high 2>&1 | tee ci-evidence/audit.log
 
       - name: Production Next.js Build
         env:
           SESSION_SECRET: ci-build-placeholder-secret-not-for-production-use-only
-          DATABASE_URL: pglite://./data/ci_verify_pg
-        run: npm run build
+          DATABASE_URL: postgresql://ci_build:ci_build@127.0.0.1:5432/ci_build
+        run: |
+          set -o pipefail
+          export CAMS_RELEASE_SHA="$(git rev-parse HEAD)"
+          export CAMS_EXPECTED_RELEASE_SHA="$CAMS_RELEASE_SHA"
+          export CAMS_RELEASE_SHA_STRICT=true
+          { npm run db:migrate && npx --no-install drizzle-kit generate --dialect=postgresql --schema=./src/db/schema/index.ts --out=./ci-evidence/schema-candidate --name=baseline && node scripts/compare-schema-candidate.mjs && npm run build && node -e 'const assert=require("node:assert/strict"); assert.equal(require("./.next/required-server-files.json").config.env.NEXT_PUBLIC_CAMS_BUILD_SHA,process.env.CAMS_EXPECTED_RELEASE_SHA); console.log("PASS exact strict build identity")'; } 2>&1 | tee ci-evidence/build.log
+
+      - name: Authenticated Chromium MFA and session acceptance
+        timeout-minutes: 5
+        env:
+          DATABASE_URL: postgresql://ci_build:ci_build@127.0.0.1:5432/ci_build
+        run: |
+          set -o pipefail
+          npx --no-install tsx ops/ci-auth-browser.mjs 2>&1 | tee ci-evidence/auth-browser.log
+
+      - name: Full reachable Git history secret scan (redacted)
+        if: always()
+        run: |
+          set -o pipefail
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks@sha256:aa036a2f4bdfe3cc3c55fa4326308efabb4a6be498c883c864fd1d0d5585438a git --redact=100 --verbose --no-banner --gitleaks-ignore-path=/repo/.gitleaksignore --log-opts="--all" /repo 2>&1 | tee ci-evidence/secret-scan.log
+
+      - name: Record diagnostic evidence
+        if: always()
+        run: |
+          echo '## CAMSRTI CI evidence' >> "$GITHUB_STEP_SUMMARY"
+          echo "Commit: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          if [ -d ci-evidence ]; then ls -l ci-evidence >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Upload diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cams-ci-evidence
+          path: |
+            ci-evidence/*.log
+            ci-evidence/schema-candidate/**
+            ci-evidence/schema-reconciliation.json
+            ci-evidence/schema-physical-catalog.json
+          if-no-files-found: warn
+          retention-days: 7
 
   postgres-certification:
     name: PostgreSQL 16 & RLS candidate certification
@@ -59,6 +145,8 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - name: Verify supply chain before install
+        run: node scripts/verify-supply-chain.mjs
       - run: npm ci
       - name: Isolated PostgreSQL certification
         shell: bash
@@ -74,6 +162,7 @@ jobs:
           done
           export CAMS_PG_TEST_URL="postgresql://postgres:$password@127.0.0.1:55432/cams_ci"
           npx --no-install tsx ops/postgres-certification.ts
+          node ops/staging-privilege-certification.mjs
 
   container-runtime:
     name: Docker clean runtime acceptance
@@ -83,3 +172,32 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Build and smoke isolated runtime
         run: bash ops/ci-container-runtime.sh
+
+  hostinger-production-only-build:
+    name: Hostinger clean production-only dependency build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - name: Verify supply chain before production install
+        run: node scripts/verify-supply-chain.mjs
+      - run: npm ci --omit=dev
+      - name: Build from production dependencies only
+        env:
+          NODE_ENV: production
+          DATABASE_URL: postgresql://build:build@127.0.0.1:5432/build
+          SESSION_SECRET: ci-build-placeholder-secret-not-for-production-use-only
+          # Reproduce the Hostinger failure with deliberately stale declared and expected SHAs.
+          CAMS_RELEASE_SHA: '0000000000000000000000000000000000000000'
+          CAMS_RELEASE_SHA_STRICT: 'false'
+        run: |
+          export CAMS_EXPECTED_RELEASE_SHA='1111111111111111111111111111111111111111'
+          npm run build
+          test -f .next/standalone/server.js
+          node -e 'const assert=require("node:assert/strict");const expected=require("node:child_process").execFileSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).trim();const built=require("./.next/required-server-files.json").config.env.NEXT_PUBLIC_CAMS_BUILD_SHA;assert.equal(built,expected);console.log("PASS stale SHA build; checkout identity preserved:",built)'

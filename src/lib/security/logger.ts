@@ -12,6 +12,17 @@ const SENSITIVE_KEYS = new Set([
   'cookie',
   'secret',
   'sessionsecret',
+  'totpcode',
+  'mfacode',
+  'newcode',
+  'newsecret',
+  'recoverycode',
+  'recoverycodes',
+  'resetToken'.toLowerCase(),
+  'setcookie',
+  'databaseurl',
+  'camsmigrationdatabaseurl',
+  'camsauditreaderdatabaseurl',
 ]);
 
 export function redactSensitiveData(input: unknown): unknown {
@@ -20,7 +31,7 @@ export function redactSensitiveData(input: unknown): unknown {
   if (typeof input === 'object') {
     const out: Record<string, unknown> = {};
     for (const [key, val] of Object.entries(input as Record<string, unknown>)) {
-      if (SENSITIVE_KEYS.has(key.toLowerCase())) {
+      if (SENSITIVE_KEYS.has(key.toLowerCase().replace(/[^a-z0-9]/g, ''))) {
         out[key] = '[REDACTED]';
       } else {
         out[key] = redactSensitiveData(val);

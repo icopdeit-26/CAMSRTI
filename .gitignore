@@ -6,6 +6,13 @@
 # Next.js
 /.next/
 /out/
+# Temporary transpiled Next.js configuration files
+/*.next.config.ts
+/*.next.config.js
+/*.next.config.mjs
+/*.next.config.cjs
+/*.next.config.compiled.js
+/next.config.compiled.js
 
 # Local PostgreSQL / PGlite data
 /data/

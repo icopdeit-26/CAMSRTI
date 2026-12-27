@@ -1,0 +1,1454 @@
+{
+  "sourceCommit": "9ffd7b87a511d7a9ea9ef4fb90a076e9b1ec9d28",
+  "commonAncestor": "347c6c1c6eb40bab512f967577da5495efefe816",
+  "targetBeforeIncrement": "293afa6a83251f8ab88e9e96c494ce1c12efa065",
+  "scope": "PR 1 source-to-target reconciliation, 116 files. Git blob identities are evidence, not independent sign-off.",
+  "rows": [
+    {
+      "path": ".env.example",
+      "base": "36d4b848d44f26e829156df230aa9df164a94761",
+      "source": "c7729477af5958c9695932a5cd5df40a26646e7c",
+      "targetBeforeIncrement": "c7729477af5958c9695932a5cd5df40a26646e7c",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "c7729477af5958c9695932a5cd5df40a26646e7c"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "base": "f10b893abcbb56bdfd752084fad066499a56ce8f",
+      "source": "6a46da88e08228bd5485c5da0198b2e91a9fb7fa",
+      "targetBeforeIncrement": "32e4976ac6c4a6e6318c7134eb0015445ecbbbb4",
+      "classification": "DIVERGENT",
+      "disposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
+      "note": "Retain target: pinned actions, broader triggers, diagnostic evidence and PostgreSQL runtime jobs.",
+      "targetAtReview": "32e4976ac6c4a6e6318c7134eb0015445ecbbbb4",
+      "latestSemanticNote": "Retains strict gates, adds candidate snapshot and physical-column comparison artifacts, not applied to production."
+    },
+    {
+      "path": "Dockerfile",
+      "base": "306775eb3354b37762029e22e632e11ca648eb54",
+      "source": "3e857a33a73ac586620bf5a52588aa8ee2aec63b",
+      "targetBeforeIncrement": "fb8f4d31511626ed82e1d4e291e11fab6f064823",
+      "classification": "DIVERGENT",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "note": "Retain target build-only environment placeholders; source runtime layers preserved.",
+      "targetAtReview": "fb8f4d31511626ed82e1d4e291e11fab6f064823",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Source build retained with explicit non-production build placeholders; migration verifier packaged. Baseline Docker runtime PASS.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "26fcdd34d59b0f4992b8e967b80a39435e690041",
+        "sourceBlob": "3e857a33a73ac586620bf5a52588aa8ee2aec63b"
+      }
+    },
+    {
+      "path": "docker-compose.yml",
+      "base": "7491e204775a7202835b98500c6ca39643a8cf03",
+      "source": "debe6693c890bdb735007f5f5173b07aa1c95205",
+      "targetBeforeIncrement": "debe6693c890bdb735007f5f5173b07aa1c95205",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "debe6693c890bdb735007f5f5173b07aa1c95205"
+    },
+    {
+      "path": "docs/APPROVAL_UI_ACCEPTANCE.md",
+      "base": null,
+      "source": "c2e64c1d345778bff528ee6bd05e7cbe0ce34e75",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/APPROVAL_UI_ACCEPTANCE.md",
+      "archiveBlob": "c2e64c1d345778bff528ee6bd05e7cbe0ce34e75"
+    },
+    {
+      "path": "docs/HOSTINGER_DEPLOYMENT.md",
+      "base": "f535235b66f14af532754d651b464973a6957354",
+      "source": "162da3e6d596cc7bfe2dbeb78751ecb270fb20f0",
+      "targetBeforeIncrement": "f535235b66f14af532754d651b464973a6957354",
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence. Environment isolation ported; conflicting domain requires confirmation.",
+      "targetAtReview": "f535235b66f14af532754d651b464973a6957354",
+      "archivePath": "docs/history/pr1/HOSTINGER_DEPLOYMENT.md",
+      "archiveBlob": "162da3e6d596cc7bfe2dbeb78751ecb270fb20f0"
+    },
+    {
+      "path": "docs/OPERATIONS_RUNBOOK.md",
+      "base": null,
+      "source": "292517d13eef847ceee826c98d881c51936abdcd",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/OPERATIONS_RUNBOOK.md",
+      "archiveBlob": "292517d13eef847ceee826c98d881c51936abdcd"
+    },
+    {
+      "path": "docs/P12_FINAL_RELEASE.md",
+      "base": null,
+      "source": "c5335f87479d85492fc466f875ef725a9707b30d",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/P12_FINAL_RELEASE.md",
+      "archiveBlob": "c5335f87479d85492fc466f875ef725a9707b30d"
+    },
+    {
+      "path": "docs/PHASE_COMPLETION_GATES.md",
+      "base": null,
+      "source": "911f816bc95254331f5e48f616a928529dad709b",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/PHASE_COMPLETION_GATES.md",
+      "archiveBlob": "911f816bc95254331f5e48f616a928529dad709b"
+    },
+    {
+      "path": "docs/PRODUCTION_BOOTSTRAP.md",
+      "base": null,
+      "source": "79265a37b0df0bcdedcec1dd70485920c20d0c8e",
+      "targetBeforeIncrement": "79265a37b0df0bcdedcec1dd70485920c20d0c8e",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "79265a37b0df0bcdedcec1dd70485920c20d0c8e"
+    },
+    {
+      "path": "docs/SAFE_RELEASE_EVIDENCE.md",
+      "base": null,
+      "source": "ba9d809f8637bb4830a034d48e6218834f0bd213",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/SAFE_RELEASE_EVIDENCE.md",
+      "archiveBlob": "ba9d809f8637bb4830a034d48e6218834f0bd213"
+    },
+    {
+      "path": "docs/V3_CI_RECOVERY.md",
+      "base": null,
+      "source": "c836628e9b024b364459a81f8d9612ac67708b60",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/V3_CI_RECOVERY.md",
+      "archiveBlob": "c836628e9b024b364459a81f8d9612ac67708b60"
+    },
+    {
+      "path": "docs/V3_WP04_AI_PERMISSION.md",
+      "base": null,
+      "source": "a625cd0e14e138437a098b2efd0de1e7c23cfc9f",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/V3_WP04_AI_PERMISSION.md",
+      "archiveBlob": "a625cd0e14e138437a098b2efd0de1e7c23cfc9f"
+    },
+    {
+      "path": "docs/WAVE01_BATCH02.md",
+      "base": null,
+      "source": "a95d13a85d0b9f63fffb6e928eac2c7e51d67130",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH02.md",
+      "archiveBlob": "a95d13a85d0b9f63fffb6e928eac2c7e51d67130"
+    },
+    {
+      "path": "docs/WAVE01_BATCH03.md",
+      "base": null,
+      "source": "a7d58e7c9c5f1adcf0f155d157093bde1cc41fad",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH03.md",
+      "archiveBlob": "a7d58e7c9c5f1adcf0f155d157093bde1cc41fad"
+    },
+    {
+      "path": "docs/WAVE01_BATCH04.md",
+      "base": null,
+      "source": "e5d7488e4198f3dcec0404e1290bc8a26d50a4a7",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH04.md",
+      "archiveBlob": "e5d7488e4198f3dcec0404e1290bc8a26d50a4a7"
+    },
+    {
+      "path": "docs/WAVE01_BATCH05.md",
+      "base": null,
+      "source": "311bea04ff35c7bc2261b023027bf4042794b948",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH05.md",
+      "archiveBlob": "311bea04ff35c7bc2261b023027bf4042794b948"
+    },
+    {
+      "path": "docs/WAVE01_BATCH06.md",
+      "base": null,
+      "source": "00ab07b271e906e6571b878c92693298d6103388",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH06.md",
+      "archiveBlob": "00ab07b271e906e6571b878c92693298d6103388"
+    },
+    {
+      "path": "docs/WAVE01_BATCH07.md",
+      "base": null,
+      "source": "47c5bfd1120da4093def53c453976465f6545d18",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH07.md",
+      "archiveBlob": "47c5bfd1120da4093def53c453976465f6545d18"
+    },
+    {
+      "path": "docs/WAVE01_BATCH08.md",
+      "base": null,
+      "source": "5f9dce5ce922deb67748f015f0b6e20f01e2ae70",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH08.md",
+      "archiveBlob": "5f9dce5ce922deb67748f015f0b6e20f01e2ae70"
+    },
+    {
+      "path": "docs/WAVE01_BATCH09.md",
+      "base": null,
+      "source": "84055bfc4113ba5de35a09a15f328018ebf91d60",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH09.md",
+      "archiveBlob": "84055bfc4113ba5de35a09a15f328018ebf91d60"
+    },
+    {
+      "path": "docs/WAVE01_BATCH10.md",
+      "base": null,
+      "source": "a4fbee6399de0e96cd36dcb705032f0ee612604a",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH10.md",
+      "archiveBlob": "a4fbee6399de0e96cd36dcb705032f0ee612604a"
+    },
+    {
+      "path": "docs/WAVE01_BATCH11.md",
+      "base": null,
+      "source": "c3e5ff990f0521e4701d7395c9f7aa9296e8bf27",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH11.md",
+      "archiveBlob": "c3e5ff990f0521e4701d7395c9f7aa9296e8bf27"
+    },
+    {
+      "path": "docs/WAVE01_BATCH12.md",
+      "base": null,
+      "source": "c59ff1a6ba5d839a0ddf4ba0fca3d6bf972d919f",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH12.md",
+      "archiveBlob": "c59ff1a6ba5d839a0ddf4ba0fca3d6bf972d919f"
+    },
+    {
+      "path": "docs/WAVE01_BATCH13.md",
+      "base": null,
+      "source": "85a1a3d844673cca0e15d9e9403af91154e1dc47",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH13.md",
+      "archiveBlob": "85a1a3d844673cca0e15d9e9403af91154e1dc47"
+    },
+    {
+      "path": "docs/WAVE01_BATCH14.md",
+      "base": null,
+      "source": "28a10b6a68a4f2aaeed2c7326366ef79f23d9045",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_BATCH14.md",
+      "archiveBlob": "28a10b6a68a4f2aaeed2c7326366ef79f23d9045"
+    },
+    {
+      "path": "docs/WAVE01_EVIDENCE.md",
+      "base": null,
+      "source": "5c62ef851675e9ce6b8a998be1cbb4273a315630",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_EVIDENCE.md",
+      "archiveBlob": "5c62ef851675e9ce6b8a998be1cbb4273a315630"
+    },
+    {
+      "path": "docs/WAVE01_V3_REMEDIATION.md",
+      "base": null,
+      "source": "ec3e766fdefc852cb8aad7225eff61bd4e40c726",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_V3_REMEDIATION.md",
+      "archiveBlob": "ec3e766fdefc852cb8aad7225eff61bd4e40c726"
+    },
+    {
+      "path": "docs/WAVE01_V4_BATCH01.md",
+      "base": null,
+      "source": "3663d5824d27e0b99a2aeae516eb707dae3f44eb",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE01_V4_BATCH01.md",
+      "archiveBlob": "3663d5824d27e0b99a2aeae516eb707dae3f44eb"
+    },
+    {
+      "path": "docs/WAVE02_V4_BATCH01.md",
+      "base": null,
+      "source": "ebd8cbcfd572adbbc4a5eafbd80d826a1c580d82",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE02_V4_BATCH01.md",
+      "archiveBlob": "ebd8cbcfd572adbbc4a5eafbd80d826a1c580d82"
+    },
+    {
+      "path": "docs/WAVE02_V4_BATCH02.md",
+      "base": null,
+      "source": "0a1b64fead9610caf32b159f10a1b07efd5f741c",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "HISTORICAL_SOURCE_PRESERVED_REVIEW_REQUIRED",
+      "note": "Exact original blob archived; historical claims are not current release evidence.",
+      "targetAtReview": null,
+      "archivePath": "docs/history/pr1/WAVE02_V4_BATCH02.md",
+      "archiveBlob": "0a1b64fead9610caf32b159f10a1b07efd5f741c"
+    },
+    {
+      "path": "docs/evidence/uat-register.json",
+      "base": null,
+      "source": "b4be3a14288906065f0c4920270664543b83c18f",
+      "targetBeforeIncrement": "b4be3a14288906065f0c4920270664543b83c18f",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "b4be3a14288906065f0c4920270664543b83c18f"
+    },
+    {
+      "path": "drizzle/0001_learning_progress_scope.sql",
+      "base": null,
+      "source": "ce3ff84d570f7c11881f8b3b37964b14446e7ee2",
+      "targetBeforeIncrement": "ce3ff84d570f7c11881f8b3b37964b14446e7ee2",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "ce3ff84d570f7c11881f8b3b37964b14446e7ee2"
+    },
+    {
+      "path": "drizzle/0002_learning_content_drafts.sql",
+      "base": null,
+      "source": "ed4e44b2448b887b3cff77b3ad102fef0526fe03",
+      "targetBeforeIncrement": "ed4e44b2448b887b3cff77b3ad102fef0526fe03",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "ed4e44b2448b887b3cff77b3ad102fef0526fe03"
+    },
+    {
+      "path": "drizzle/0003_learning_releases.sql",
+      "base": null,
+      "source": "022df9d3fabffdea99c753082be43081248b89a7",
+      "targetBeforeIncrement": "022df9d3fabffdea99c753082be43081248b89a7",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "022df9d3fabffdea99c753082be43081248b89a7"
+    },
+    {
+      "path": "drizzle/0004_lms_activities.sql",
+      "base": null,
+      "source": "cad8eae2dd974a64e52651e53365b9e4dce73137",
+      "targetBeforeIncrement": "cad8eae2dd974a64e52651e53365b9e4dce73137",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "cad8eae2dd974a64e52651e53365b9e4dce73137"
+    },
+    {
+      "path": "drizzle/0005_lms_resources.sql",
+      "base": null,
+      "source": "6af837c3fe68c9a1318e84c3aacfea9cf4e93d89",
+      "targetBeforeIncrement": "6af837c3fe68c9a1318e84c3aacfea9cf4e93d89",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "6af837c3fe68c9a1318e84c3aacfea9cf4e93d89"
+    },
+    {
+      "path": "drizzle/0006_lms_transcripts.sql",
+      "base": null,
+      "source": "6b69586c6aa9f6cbd16de0a81c171b4b1ea4ec6a",
+      "targetBeforeIncrement": "6b69586c6aa9f6cbd16de0a81c171b4b1ea4ec6a",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "6b69586c6aa9f6cbd16de0a81c171b4b1ea4ec6a"
+    },
+    {
+      "path": "drizzle/0007_lms_media.sql",
+      "base": null,
+      "source": "c8792507ba6ec8587fc80af94973034c7fb53567",
+      "targetBeforeIncrement": "c8792507ba6ec8587fc80af94973034c7fb53567",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "c8792507ba6ec8587fc80af94973034c7fb53567"
+    },
+    {
+      "path": "drizzle/0008_lms_final_controls.sql",
+      "base": null,
+      "source": "d3b9a001d2295c5adb31c9f0728b034131fd429f",
+      "targetBeforeIncrement": "d3b9a001d2295c5adb31c9f0728b034131fd429f",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "d3b9a001d2295c5adb31c9f0728b034131fd429f"
+    },
+    {
+      "path": "drizzle/0009_api_rate_limit.sql",
+      "base": null,
+      "source": "c0db137decabb4c1796dda4c5ee29d87d5a6ffe5",
+      "targetBeforeIncrement": "c0db137decabb4c1796dda4c5ee29d87d5a6ffe5",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "c0db137decabb4c1796dda4c5ee29d87d5a6ffe5"
+    },
+    {
+      "path": "drizzle/0010_timesheet_maker.sql",
+      "base": null,
+      "source": "d459d79b588e87da1743e9edb372b8ac73b55127",
+      "targetBeforeIncrement": "d459d79b588e87da1743e9edb372b8ac73b55127",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "d459d79b588e87da1743e9edb372b8ac73b55127"
+    },
+    {
+      "path": "drizzle/0011_ai_advisory_permission.sql",
+      "base": null,
+      "source": "c80d30bc28c2b4ee5a1a3bc29e1bbcd920cd618a",
+      "targetBeforeIncrement": "c80d30bc28c2b4ee5a1a3bc29e1bbcd920cd618a",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "c80d30bc28c2b4ee5a1a3bc29e1bbcd920cd618a"
+    },
+    {
+      "path": "next.config.ts",
+      "base": "814aadd5f850bc34a0e4dbda649b0c78a4a444e0",
+      "source": "bf6ff14640ff536c1aed88eff354d8c9d55a1960",
+      "targetBeforeIncrement": "bf6ff14640ff536c1aed88eff354d8c9d55a1960",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "bf6ff14640ff536c1aed88eff354d8c9d55a1960"
+    },
+    {
+      "path": "ops/backup-postgres.sh",
+      "base": null,
+      "source": "8d7d7f506c3f1d9e18524258b2c49603b504f683",
+      "targetBeforeIncrement": "8d7d7f506c3f1d9e18524258b2c49603b504f683",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "8d7d7f506c3f1d9e18524258b2c49603b504f683"
+    },
+    {
+      "path": "ops/ci-container-runtime.sh",
+      "base": null,
+      "source": "bd978fad286cb750b3e09ca62501dccbf28ca2f8",
+      "targetBeforeIncrement": "bd978fad286cb750b3e09ca62501dccbf28ca2f8",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "bd978fad286cb750b3e09ca62501dccbf28ca2f8"
+    },
+    {
+      "path": "ops/clamd-client.conf",
+      "base": null,
+      "source": "30e7c90dcedc02f1ef634b792b23cb5a0c0a2299",
+      "targetBeforeIncrement": "30e7c90dcedc02f1ef634b792b23cb5a0c0a2299",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "30e7c90dcedc02f1ef634b792b23cb5a0c0a2299"
+    },
+    {
+      "path": "ops/p12-staging-acceptance.sh",
+      "base": null,
+      "source": "db3b53b933a9697f61ef303ec5f2d407ffd2492f",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Source staging-only script ported byte-for-byte in this increment, runtime not executed.",
+      "targetAtReview": "db3b53b933a9697f61ef303ec5f2d407ffd2492f"
+    },
+    {
+      "path": "ops/postgres-certification.ts",
+      "base": null,
+      "source": "2dc7a4e51261c01b8c0ae94a36c2baf25aa43ee0",
+      "targetBeforeIncrement": "23d60b6245041ba9bc579a4e2cb3463c97217e14",
+      "classification": "DIVERGENT",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "note": "Retain target localhost restriction; native install/upgrade/concurrent replay/rollback/checksum test added in 293afa6; execution pending.",
+      "targetAtReview": "23d60b6245041ba9bc579a4e2cb3463c97217e14",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Source clean bootstrap retained; target localhost isolation, concurrent install/upgrade/replay/rollback/checksum/legacy rejection and 13 disabled flags. Baseline native RLS candidate PASS.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "0518833c1a4727960bb15425a52b9b35acd0ec33",
+        "sourceBlob": "2dc7a4e51261c01b8c0ae94a36c2baf25aa43ee0"
+      }
+    },
+    {
+      "path": "ops/render-transcript.py",
+      "base": null,
+      "source": "6fe10c77536e9abd3df78c075e590e2cdd692f3d",
+      "targetBeforeIncrement": "6fe10c77536e9abd3df78c075e590e2cdd692f3d",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "6fe10c77536e9abd3df78c075e590e2cdd692f3d"
+    },
+    {
+      "path": "ops/rls-staging-candidate.sql",
+      "base": null,
+      "source": "9bce5f9bbd73968e63eac7f9aa780f7673338264",
+      "targetBeforeIncrement": "9bce5f9bbd73968e63eac7f9aa780f7673338264",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "9bce5f9bbd73968e63eac7f9aa780f7673338264"
+    },
+    {
+      "path": "ops/staging-smoke.sh",
+      "base": null,
+      "source": "3faaf04a17e7cc976270a72034e5067f6134b6d6",
+      "targetBeforeIncrement": "3faaf04a17e7cc976270a72034e5067f6134b6d6",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "3faaf04a17e7cc976270a72034e5067f6134b6d6"
+    },
+    {
+      "path": "package.json",
+      "base": "c8101635a34298db3c372327febd6f19cfd088b0",
+      "source": "5aae5a52d0a5341ea3cf742784c408cfa7e0cd30",
+      "targetBeforeIncrement": "c0e15d6465a28a32f6f14de7a0af772e891f9208",
+      "classification": "DIVERGENT",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "note": "Retain target: source prebuild plus bootstrap/MFA/certification scripts.",
+      "targetAtReview": "c0e15d6465a28a32f6f14de7a0af772e891f9208",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Dependencies unchanged between source and target; target retains prebuild and adds guarded manifest, production bootstrap and MFA scripts. Historical db:generate remains blocked.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "6805c795f191b05f0ea84928ab66318724b7308e",
+        "sourceBlob": "5aae5a52d0a5341ea3cf742784c408cfa7e0cd30"
+      }
+    },
+    {
+      "path": "src/app/api/ready/route.ts",
+      "base": "448dc979b63c0e2c1a73e0237a89a76329b3a1e3",
+      "source": "1e7b2792ae1067df5f7b0ac7eb01624427994ad6",
+      "targetBeforeIncrement": "885dfcfbdb94995bbe0cf81bea5bde19f1d6420f",
+      "classification": "DIVERGENT",
+      "disposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
+      "note": "Retain target dynamic SQL inventory and checksums; legacy null checksum not yet certified. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
+      "targetAtReview": "885dfcfbdb94995bbe0cf81bea5bde19f1d6420f",
+      "latestSemanticNote": "Fails closed for missing or mismatched historical checksums. No synthetic backfill."
+    },
+    {
+      "path": "src/app/api/v1/auth/login/route.ts",
+      "base": "740180d82ca5a4113cef2f2721652c7da9e10994",
+      "source": "f291828e3c522284c0a483862d18a28d7fad3f42",
+      "targetBeforeIncrement": "d8fde8c62b1299a43d198d4b4b571bffc0f2c3dc",
+      "classification": "DIVERGENT",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "note": "Retain target authorized membership selection and MFA for finance approvers.",
+      "targetAtReview": "d8fde8c62b1299a43d198d4b4b571bffc0f2c3dc",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Preserves password/TOTP, adds active tenant and explicit role selection, membership no-store response and finance-approver MFA. Authenticated browser test still required.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "d8fde8c62b1299a43d198d4b4b571bffc0f2c3dc",
+        "sourceBlob": "f291828e3c522284c0a483862d18a28d7fad3f42"
+      }
+    },
+    {
+      "path": "src/app/api/v1/cyberlab/sessions/route.ts",
+      "base": "4deabba190e1f70095f2e372bd0147c19f323c06",
+      "source": "14a5760dd4995a73c77011f1f59393e856cac8c7",
+      "targetBeforeIncrement": "7bbd74602f4445a33cc60850d82c8b5a15c10f1b",
+      "classification": "DIVERGENT",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "note": "Retain target paid enrollment gate and transaction/audit; full semantic review still open.",
+      "targetAtReview": "7bbd74602f4445a33cc60850d82c8b5a15c10f1b",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Source local expiry and shutdown retained; target additionally requires paid active cohort, audit and explicit false remote verification. Service transaction/entitlement hardening in 5cecba2.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "7bbd74602f4445a33cc60850d82c8b5a15c10f1b",
+        "sourceBlob": "14a5760dd4995a73c77011f1f59393e856cac8c7"
+      }
+    },
+    {
+      "path": "src/app/api/v1/finance/route.ts",
+      "base": "4891d8a7d427e49560a5e11c1417899b33896c17",
+      "source": "22d48abd1db174ac095673b4caff45fb44a88603",
+      "targetBeforeIncrement": "fd916829fe7e3321aa5ebbc192890e45e8ba8c08",
+      "classification": "DIVERGENT",
+      "disposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
+      "note": "Target has distinct refund approval/disbursement and scoped journal lines; preserve; remaining parity review.",
+      "targetAtReview": "fd916829fe7e3321aa5ebbc192890e45e8ba8c08",
+      "latestSemanticNote": "Retained distinct persisted refund approval/disbursement, scoped journal lines and disabled legacy direct refund; no downgrade to source partial-refund model."
+    },
+    {
+      "path": "src/app/api/v1/governance/route.ts",
+      "base": "52352c43116c7a3c797a9925f17e530355ac4cd1",
+      "source": "ef1f5677071ad23f6f3ace5ce532afe02a4f8f4e",
+      "targetBeforeIncrement": "f49e1fec5e628d8423ea344e08856be10b3d8048",
+      "classification": "DIVERGENT",
+      "disposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
+      "note": "Ported integration/lab aggregates in a7620bf; retained HQ/MFA and atomic action gates.",
+      "targetAtReview": "f49e1fec5e628d8423ea344e08856be10b3d8048",
+      "latestSemanticNote": "Restored governance:audit in addition to explicit ai:advisory/HQ/MFA; retains atomic audit and integration status summaries."
+    },
+    {
+      "path": "src/app/api/v1/graduation/route.ts",
+      "base": "61a28475269682c10418cf1fdd672be657218cad",
+      "source": "f031e13d77ae5508f10031b4b6945ee7b73a2528",
+      "targetBeforeIncrement": "0d500311569a18ae9bf0945384e4933747507d36",
+      "classification": "DIVERGENT",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "note": "Target verified employer and self-service role scoping; remaining parity review.",
+      "targetAtReview": "0d500311569a18ae9bf0945384e4933747507d36",
+      "latestTechnicalReview": {
+        "decision": "PORT_WITH_STRICTER_CONTROL",
+        "reason": "Retains self-service student scoping and verified employer vacancies, restores career:view explicit permission from source; staff graduation authorization retained. Certificate transaction guard added.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "6f18bc6af4845fbcce6c390c02c957aaa00c84cc",
+        "sourceBlob": "f031e13d77ae5508f10031b4b6945ee7b73a2528"
+      }
+    },
+    {
+      "path": "src/app/api/v1/learning/activities/route.ts",
+      "base": null,
+      "source": "7b83ecf20eba3a1fc94d2bcbf1e0c57010bca2c0",
+      "targetBeforeIncrement": "2ea9744b23d4ce887167f175d7e6491887312baf",
+      "classification": "DIVERGENT",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "note": "Retain target paid active enrollment restriction.",
+      "targetAtReview": "2ea9744b23d4ce887167f175d7e6491887312baf",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Exact relevant delta: paid enrollment predicate added; source activity workflow and question redaction retained. Full authenticated workflow acceptance remains outside file review.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "2ea9744b23d4ce887167f175d7e6491887312baf",
+        "sourceBlob": "7b83ecf20eba3a1fc94d2bcbf1e0c57010bca2c0"
+      }
+    },
+    {
+      "path": "src/app/api/v1/learning/analytics/route.ts",
+      "base": null,
+      "source": "902e60ec22417a3f0038276a1d54a8d36330a1ad",
+      "targetBeforeIncrement": "902e60ec22417a3f0038276a1d54a8d36330a1ad",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "902e60ec22417a3f0038276a1d54a8d36330a1ad"
+    },
+    {
+      "path": "src/app/api/v1/learning/drafts/route.ts",
+      "base": null,
+      "source": "4cb61635334b18f6f0890ad794d0e7640fabb62d",
+      "targetBeforeIncrement": "16f783b1d7913f3604c634d2f2f6d8bdfb194a76",
+      "classification": "DIVERGENT",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "note": "Retain target version/publication metadata.",
+      "targetAtReview": "16f783b1d7913f3604c634d2f2f6d8bdfb194a76",
+      "latestTechnicalReview": {
+        "decision": "PORT_WITH_STRICTER_CONTROL",
+        "reason": "Target publishes curriculum version and published actor/timestamp; source independent publisher and single SQL CTE retained. Added atomic mutation and audit for create/publish.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "8ce4e9610b20c166f9b4a6d7add23a1950b03ed5",
+        "sourceBlob": "4cb61635334b18f6f0890ad794d0e7640fabb62d"
+      }
+    },
+    {
+      "path": "src/app/api/v1/learning/media/route.ts",
+      "base": null,
+      "source": "a5aa6f55706e1bd11006096764653fa5bda853e3",
+      "targetBeforeIncrement": "a5aa6f55706e1bd11006096764653fa5bda853e3",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "a5aa6f55706e1bd11006096764653fa5bda853e3"
+    },
+    {
+      "path": "src/app/api/v1/learning/question-bank/route.ts",
+      "base": null,
+      "source": "075200f2fe8e23093c3a946079c494562620fc67",
+      "targetBeforeIncrement": "075200f2fe8e23093c3a946079c494562620fc67",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "075200f2fe8e23093c3a946079c494562620fc67"
+    },
+    {
+      "path": "src/app/api/v1/learning/resources/route.ts",
+      "base": null,
+      "source": "6704dc819f514cb0a79f544c860d125cd6844396",
+      "targetBeforeIncrement": "6704dc819f514cb0a79f544c860d125cd6844396",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "6704dc819f514cb0a79f544c860d125cd6844396"
+    },
+    {
+      "path": "src/app/api/v1/learning/route.ts",
+      "base": null,
+      "source": "810a30a3511fe23fd439f81870d958e711ffb607",
+      "targetBeforeIncrement": "eb18bf5681cc381a970f394139e9041a7c97be09",
+      "classification": "DIVERGENT",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "note": "Target version and paid enrollment controls; remaining release/progress/assessment parity review.",
+      "targetAtReview": "eb18bf5681cc381a970f394139e9041a7c97be09",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Target narrows reads to paid active/completed cohorts and published version-compatible modules, keeps cohort release binding and scoped assessment results; POST requires active paid enrollment, evidence-only type and prerequisites, atomic audit. Historical source active-only read superseded by target completed read access; browser policy approval pending.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "eb18bf5681cc381a970f394139e9041a7c97be09",
+        "sourceBlob": "810a30a3511fe23fd439f81870d958e711ffb607"
+      }
+    },
+    {
+      "path": "src/app/api/v1/learning/transcripts/pdf/route.ts",
+      "base": null,
+      "source": "516fb547019ae5b799b1891cda1020181bdc192b",
+      "targetBeforeIncrement": "516fb547019ae5b799b1891cda1020181bdc192b",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "516fb547019ae5b799b1891cda1020181bdc192b"
+    },
+    {
+      "path": "src/app/api/v1/learning/transcripts/print/route.ts",
+      "base": null,
+      "source": "a14c90b68ee1fb087d5494ea889dcc7f43746bc0",
+      "targetBeforeIncrement": "a14c90b68ee1fb087d5494ea889dcc7f43746bc0",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "a14c90b68ee1fb087d5494ea889dcc7f43746bc0"
+    },
+    {
+      "path": "src/app/api/v1/learning/transcripts/route.ts",
+      "base": null,
+      "source": "202b792f94ef23b66ffc5a2814648eee9119952e",
+      "targetBeforeIncrement": "202b792f94ef23b66ffc5a2814648eee9119952e",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "202b792f94ef23b66ffc5a2814648eee9119952e"
+    },
+    {
+      "path": "src/app/api/v1/trainers/actions/route.ts",
+      "base": "7f248b7b0a94ebc203f5e6da9966748a0d6459eb",
+      "source": "a4ed9351fe8415ae669785d2495d7dbadb8a3a34",
+      "targetBeforeIncrement": "8cc05dd4d410a0077cb6ab62b865ebaba2a4ac19",
+      "classification": "DIVERGENT",
+      "disposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
+      "note": "Target checker sets eligible hours, independent submission and payable journaling; source reject and concurrency parity open. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
+      "targetAtReview": "c680733947a44af016f1c8f77dcac9325cd1ae2c",
+      "latestSemanticNote": "Target API preserves checker-derived eligible hours and adds independent rejection with tenant and status checks. Native fixture tests concurrent rejections."
+    },
+    {
+      "path": "src/app/api/v1/trainers/route.ts",
+      "base": "e7c653d5da40b6df181bb5d692fad8f66e311b88",
+      "source": "dbf269f089c9d7948bce39de33fd7963f03beef5",
+      "targetBeforeIncrement": "dbf269f089c9d7948bce39de33fd7963f03beef5",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "dbf269f089c9d7948bce39de33fd7963f03beef5"
+    },
+    {
+      "path": "src/app/login/page.tsx",
+      "base": "2c633240817a5abbbe034bed025f6bae3c8dae96",
+      "source": "85692a4d1a4deeebbb7e413c4cc5a37af59503ba",
+      "targetBeforeIncrement": "79435ee2f156156f2bf72d469eef79103f1e9ec5",
+      "classification": "DIVERGENT",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "note": "Retain target membership picker and reset on identity change.",
+      "targetAtReview": "79435ee2f156156f2bf72d469eef79103f1e9ec5",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Source login flow retained; target adds membership selector and clears membership/TOTP on identity change. Browser UAT still required.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "79435ee2f156156f2bf72d469eef79103f1e9ec5",
+        "sourceBlob": "85692a4d1a4deeebbb7e413c4cc5a37af59503ba"
+      }
+    },
+    {
+      "path": "src/components/ApprovalWorkspace.tsx",
+      "base": null,
+      "source": "5342f97ee49b7357198d67dae6c4dd925b5dda72",
+      "targetBeforeIncrement": null,
+      "classification": "SOURCE_ONLY",
+      "disposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
+      "note": "Worklist controls ported to TrainerTransactions and RefundOperations, preserving separate disbursement and checker eligible hours.",
+      "targetAtReview": null,
+      "latestSemanticNote": "Superseded by target workspaces; independent worklist, request/reject, duplicate-action guard and separate disbursement preserved. Browser UAT pending."
+    },
+    {
+      "path": "src/components/ContentDraftStudio.tsx",
+      "base": null,
+      "source": "5bea3c5b7928446956f75515f7ec4ede70235fe8",
+      "targetBeforeIncrement": "5bea3c5b7928446956f75515f7ec4ede70235fe8",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "5bea3c5b7928446956f75515f7ec4ede70235fe8"
+    },
+    {
+      "path": "src/components/LearningActivityWorkspace.tsx",
+      "base": null,
+      "source": "8ea9227fc9e5dc59eb99a97f2212d38a5247bffd",
+      "targetBeforeIncrement": "8ea9227fc9e5dc59eb99a97f2212d38a5247bffd",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "8ea9227fc9e5dc59eb99a97f2212d38a5247bffd"
+    },
+    {
+      "path": "src/components/LearningAnalyticsWorkspace.tsx",
+      "base": null,
+      "source": "a2a214264192cb2466dca7d94bf132c59e8d061a",
+      "targetBeforeIncrement": "a2a214264192cb2466dca7d94bf132c59e8d061a",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "a2a214264192cb2466dca7d94bf132c59e8d061a"
+    },
+    {
+      "path": "src/components/LearningResourcesWorkspace.tsx",
+      "base": null,
+      "source": "04324bf667d20176b959b568ee4f2f6f5462604a",
+      "targetBeforeIncrement": "04324bf667d20176b959b568ee4f2f6f5462604a",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "04324bf667d20176b959b568ee4f2f6f5462604a"
+    },
+    {
+      "path": "src/components/PortalShell.tsx",
+      "base": "3a7d123e503a25c28b2e05353a2d3493429a72b2",
+      "source": "f9e43aefc46b54898d3a9c450fb620496fa97a53",
+      "targetBeforeIncrement": "11caaa057185ae3f0f6221216a42cc87e1e467d7",
+      "classification": "DIVERGENT",
+      "disposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
+      "note": "Source search navigation needs matching anchors in target UI; review open. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
+      "targetAtReview": "55a22eb02854bd831b19c35005c95f97adb07bf5",
+      "latestSemanticNote": "Restored all 37 configured anchors; static anchor regression covers mounted declarations. Browser verification pending."
+    },
+    {
+      "path": "src/components/PortalWorkspace.tsx",
+      "base": "b20e6ff987195041870b542f685797b17e80ae89",
+      "source": "4de7212d7b1253ac9c9abe61257ca20b0e441f7e",
+      "targetBeforeIncrement": "04bfa3a6e72c8897072c560536da4ee7f43a6451",
+      "classification": "DIVERGENT",
+      "disposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
+      "note": "Partial port a7620bf: UI action guard, clear stale data, accessible feedback, status summaries; anchors and remaining UI semantics open. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
+      "targetAtReview": "0529a01e85548fe0796c72e770cf2e4b5e8426c1",
+      "latestSemanticNote": "Restored 10 remaining scoped read-only tables plus search, sort and client pagination from source. Kept target transaction workspaces and stricter remote lab wording. Browser role journeys pending."
+    },
+    {
+      "path": "src/config/module-registry.ts",
+      "base": null,
+      "source": "bc28d4926655ac2ea1c3af72f020845aae807b7d",
+      "targetBeforeIncrement": "bc28d4926655ac2ea1c3af72f020845aae807b7d",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "bc28d4926655ac2ea1c3af72f020845aae807b7d"
+    },
+    {
+      "path": "src/db/bootstrap.ts",
+      "base": null,
+      "source": "4e0bcf83c4913f1abbfc7bc5b13d4a30ba9f7248",
+      "targetBeforeIncrement": "4e0bcf83c4913f1abbfc7bc5b13d4a30ba9f7248",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "4e0bcf83c4913f1abbfc7bc5b13d4a30ba9f7248"
+    },
+    {
+      "path": "src/db/client.ts",
+      "base": "6ccfc9594911d3fdc55b237a78563f6cd6d26d29",
+      "source": "361f2be1b1a7dbd8cfdfe47f0bd7c0fe29f53cec",
+      "targetBeforeIncrement": "04fa891689db320a8f187fa437af2c495cca8cb7",
+      "classification": "DIVERGENT",
+      "disposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
+      "note": "Ported via b24d baseline through 293afa6: locked initialization and accurate applied outcomes; legacy null checksums open. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
+      "targetAtReview": "04fa891689db320a8f187fa437af2c495cca8cb7",
+      "latestSemanticNote": "Serialized ledger, immutable manifest and NULL checksum rejection. Candidate schema generation and column comparison CI added. Actual historical ledger not accessible."
+    },
+    {
+      "path": "src/db/production-bootstrap.ts",
+      "base": null,
+      "source": "8d8fab4a9b8df17976453baa12a89f5cceefdc60",
+      "targetBeforeIncrement": "8d8fab4a9b8df17976453baa12a89f5cceefdc60",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "8d8fab4a9b8df17976453baa12a89f5cceefdc60"
+    },
+    {
+      "path": "src/db/rbac-catalog.ts",
+      "base": null,
+      "source": "0592d2b02f423e070457c8bd6a6411e887cce3f4",
+      "targetBeforeIncrement": "6d355534a658672ca28264d929b1f15e391e6718",
+      "classification": "DIVERGENT",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "note": "Line-set comparison found no unique nonblank lines; ordering/semantic review pending.",
+      "targetAtReview": "6d355534a658672ca28264d929b1f15e391e6718",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET_ORDER_ONLY",
+        "reason": "Sorted normalized line multisets identical (154 nonblank lines each); reviewed first diff AI permission ordering; role grants unchanged in visible differences. Independent reviewer to confirm.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "6d355534a658672ca28264d929b1f15e391e6718",
+        "sourceBlob": "0592d2b02f423e070457c8bd6a6411e887cce3f4"
+      }
+    },
+    {
+      "path": "src/db/schema/learning-lab.ts",
+      "base": "04d84110562652af705d36af8ba8988889da79c0",
+      "source": "a7a59ab71054ba235a7c6b9543f27e3272495748",
+      "targetBeforeIncrement": "ffb6355f46865e134e2c2a7ad34f573ff5e385af",
+      "classification": "DIVERGENT",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "note": "Retain target publication metadata and submissions; source unique scope index retained.",
+      "targetAtReview": "ffb6355f46865e134e2c2a7ad34f573ff5e385af",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Source unique progress scope preserved; target adds curriculum publication columns and assessment submissions. Physical schema candidate 71 declared tables, no missing declared columns at prior HEAD; deeper metadata comparison pending.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "ffb6355f46865e134e2c2a7ad34f573ff5e385af",
+        "sourceBlob": "a7a59ab71054ba235a7c6b9543f27e3272495748"
+      }
+    },
+    {
+      "path": "src/db/schema/trainer.ts",
+      "base": "6af482e942844a89843ccc64d6d1041917e01b7d",
+      "source": "6ddeea2691f35695021ade1b9486c887e49fe7a3",
+      "targetBeforeIncrement": "6ddeea2691f35695021ade1b9486c887e49fe7a3",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "6ddeea2691f35695021ade1b9486c887e49fe7a3"
+    },
+    {
+      "path": "src/db/seed-data.ts",
+      "base": "12479ccef9df4fac9f40dd5cb5fb681a04ca7b56",
+      "source": "8558082b67c8a2b3733f73c37381491e0d0a63cf",
+      "targetBeforeIncrement": "9da0019b1840f6db7758ec877d2cab99b8952a8b",
+      "classification": "DIVERGENT",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "note": "Retain target AI flag OFF.",
+      "targetAtReview": "9da0019b1840f6db7758ec877d2cab99b8952a8b",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Target exports catalog and defaults AI flag OFF vs source ON; no rollback to enabled flag. Production demo seed guard preserved.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "9da0019b1840f6db7758ec877d2cab99b8952a8b",
+        "sourceBlob": "8558082b67c8a2b3733f73c37381491e0d0a63cf"
+      }
+    },
+    {
+      "path": "src/db/tenant-context.ts",
+      "base": null,
+      "source": "992345a6925b9da11af71e5101aef4553c65163d",
+      "targetBeforeIncrement": "992345a6925b9da11af71e5101aef4553c65163d",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "992345a6925b9da11af71e5101aef4553c65163d"
+    },
+    {
+      "path": "src/engines/enterprise-workflows.ts",
+      "base": "6b9b76757bf7409cc2a40608bf1111641780be55",
+      "source": "eb547702e08682145f943d4e77976baf2d3dc346",
+      "targetBeforeIncrement": "5e1221178222b7cb188244353f21736f2ffc4f9a",
+      "classification": "DIVERGENT",
+      "disposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
+      "note": "Port collection precision and overlapping settlement guard in this increment; direct caller atomicity, refund parity remain open. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
+      "targetAtReview": "8206d26b8df69ebf2c7b55f160116932e08f923f",
+      "latestSemanticNote": "Settlement overlap/precision and shared transaction boundary; legacy refund service blocked in production, official persisted request/approval/disbursement retained. Full partial-refund policy remains outside scope."
+    },
+    {
+      "path": "src/engines/operations-service.ts",
+      "base": "827c554d2ea00b48af4d2be46be068d6c84b4fbc",
+      "source": "42e045f9d0d06025d1e9d732e23b443c213bf0c8",
+      "targetBeforeIncrement": "42aea34836bd1e6f453ffaf451654c91090c8e82",
+      "classification": "DIVERGENT",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "note": "Target preserves money precision/idempotency and adds active COA/cost center mapping; direct caller atomicity review open. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
+      "targetAtReview": "87a567d18b2e5c423f6f547fd1808ef5ce253dcf",
+      "latestTechnicalReview": {
+        "decision": "PORT_WITH_STRICTER_CONTROL",
+        "reason": "Source direct financial transaction boundary superseded by shared lock, target COA/cost center validation and scoped paid enrollment preserved. Added lab/graduation transactions, lab tenant/entitlement/duration checks and duplicate certificate guard; external provider and full capstone policy remain separate gates.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "98d2bf2a08123aaaccb49f2863c05a3d4cf7f657",
+        "sourceBlob": "42e045f9d0d06025d1e9d732e23b443c213bf0c8"
+      }
+    },
+    {
+      "path": "src/engines/trainer-service.ts",
+      "base": "593df4df947223d2e1f030897ee157d8e681a5a6",
+      "source": "56fbdd9e1550b831cc5c5e8cc0c50b5fb710adf7",
+      "targetBeforeIncrement": "ffb68bcf5706396b6b940ed392c1c52533501fdd",
+      "classification": "DIVERGENT",
+      "disposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
+      "note": "Target retains stricter assignment/date/duplicate guards; source aggregate budget and direct caller atomicity review open. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
+      "targetAtReview": "e5345508a96c01c021701ff415d15fae66cb14c1",
+      "latestSemanticNote": "Shared atomic entry points; production requires persisted timesheet; independent checker chooses eligible hours; mandatory positive aggregate budget. Native business concurrency test added for rejected decision."
+    },
+    {
+      "path": "src/lib/http/api.ts",
+      "base": "b1053a0c5ed46cc13cfdbea7932ebfdcc6fdc133",
+      "source": "ae64b76adaf9abb9ad758f904945cc155beaa9c5",
+      "targetBeforeIncrement": "2b1c64350cb2a336b50ea04125123a1e23014189",
+      "classification": "DIVERGENT",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "note": "Retain target DB session MFA equality and finance approver verification.",
+      "targetAtReview": "2b1c64350cb2a336b50ea04125123a1e23014189",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Source active-session and MFA check retained; target additionally validates persisted session MFA equality and requires finance-approver MFA.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "2b1c64350cb2a336b50ea04125123a1e23014189",
+        "sourceBlob": "ae64b76adaf9abb9ad758f904945cc155beaa9c5"
+      }
+    },
+    {
+      "path": "src/lib/learning/activity.ts",
+      "base": null,
+      "source": "5a2e628e2226e572b92bedec9d376ae49eac2ee6",
+      "targetBeforeIncrement": "5a2e628e2226e572b92bedec9d376ae49eac2ee6",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "5a2e628e2226e572b92bedec9d376ae49eac2ee6"
+    },
+    {
+      "path": "src/lib/learning/analytics.ts",
+      "base": null,
+      "source": "a82039e47c255314c257351f4297c9fef47b068b",
+      "targetBeforeIncrement": "a82039e47c255314c257351f4297c9fef47b068b",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "a82039e47c255314c257351f4297c9fef47b068b"
+    },
+    {
+      "path": "src/lib/learning/media.ts",
+      "base": null,
+      "source": "6e610562de240aaba022d13601b7648c7ee07b4b",
+      "targetBeforeIncrement": "6e610562de240aaba022d13601b7648c7ee07b4b",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "6e610562de240aaba022d13601b7648c7ee07b4b"
+    },
+    {
+      "path": "src/lib/learning/pdf.ts",
+      "base": null,
+      "source": "f04c602a0ea4e77b627375ca022d9f720f7b84fb",
+      "targetBeforeIncrement": "f04c602a0ea4e77b627375ca022d9f720f7b84fb",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "f04c602a0ea4e77b627375ca022d9f720f7b84fb"
+    },
+    {
+      "path": "src/lib/learning/range.ts",
+      "base": null,
+      "source": "23ea4427c693c2552dc02ccb0a52d4218b0db97f",
+      "targetBeforeIncrement": "23ea4427c693c2552dc02ccb0a52d4218b0db97f",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "23ea4427c693c2552dc02ccb0a52d4218b0db97f"
+    },
+    {
+      "path": "src/lib/learning/scope.ts",
+      "base": null,
+      "source": "033c7c3e41aa05c45b1b56e7ce53021cc0b2f5c2",
+      "targetBeforeIncrement": "43b7830e7f233cbedeeb58076c0db389e27eb83a",
+      "classification": "DIVERGENT",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "note": "Retain target paid enrollment restriction.",
+      "targetAtReview": "43b7830e7f233cbedeeb58076c0db389e27eb83a",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Source cohort and student scope retained; target adds paid enrollment filter. No expansion of tenant access.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "43b7830e7f233cbedeeb58076c0db389e27eb83a",
+        "sourceBlob": "033c7c3e41aa05c45b1b56e7ce53021cc0b2f5c2"
+      }
+    },
+    {
+      "path": "src/lib/learning/transcript.ts",
+      "base": null,
+      "source": "408c7e5954374f9864c65c035c68fa9d97addcc1",
+      "targetBeforeIncrement": "408c7e5954374f9864c65c035c68fa9d97addcc1",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "408c7e5954374f9864c65c035c68fa9d97addcc1"
+    },
+    {
+      "path": "src/lib/security/audit.ts",
+      "base": "9c5405cf2d2afe4aa32a2c84189c1fff2a44d2b3",
+      "source": "a52ee1a823a90b15ddfc35092e8028915c7c7508",
+      "targetBeforeIncrement": "a52ee1a823a90b15ddfc35092e8028915c7c7508",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "a52ee1a823a90b15ddfc35092e8028915c7c7508"
+    },
+    {
+      "path": "src/lib/security/auth.ts",
+      "base": "f5bae2e0adc866e5006b929a45ba8e73448e0dd6",
+      "source": "e97c34e75c4d73a693ada214ab24d672883854e4",
+      "targetBeforeIncrement": "e97c34e75c4d73a693ada214ab24d672883854e4",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "e97c34e75c4d73a693ada214ab24d672883854e4"
+    },
+    {
+      "path": "src/lib/security/integration-gates.ts",
+      "base": null,
+      "source": "e1cc708a01e3725a0ecbe53140c2cf02b0386e48",
+      "targetBeforeIncrement": "b39bda91be459996e4554ad16c283842db02c598",
+      "classification": "DIVERGENT",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "note": "Retain target scheduler feature gate.",
+      "targetAtReview": "b39bda91be459996e4554ad16c283842db02c598",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Source blocked external integration flags preserved; target additionally gates RTICORE retry scheduler.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "b39bda91be459996e4554ad16c283842db02c598",
+        "sourceBlob": "e1cc708a01e3725a0ecbe53140c2cf02b0386e48"
+      }
+    },
+    {
+      "path": "src/lib/security/rbac.ts",
+      "base": "a5a7d8a141a89d02c2b83dd73868016e78faffbe",
+      "source": "dd00fb66eae48e578ef638c2b63251655c7a3d2c",
+      "targetBeforeIncrement": "dd00fb66eae48e578ef638c2b63251655c7a3d2c",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "dd00fb66eae48e578ef638c2b63251655c7a3d2c"
+    },
+    {
+      "path": "src/lib/security/shared-rate-limit.ts",
+      "base": null,
+      "source": "2282ab4136adddfdb18f968884287df96a4fa18b",
+      "targetBeforeIncrement": "2282ab4136adddfdb18f968884287df96a4fa18b",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "2282ab4136adddfdb18f968884287df96a4fa18b"
+    },
+    {
+      "path": "tests/integration-gates.unit.test.ts",
+      "base": null,
+      "source": "6594b23e2cc07f0f003ce17685eff8e3af4ff315",
+      "targetBeforeIncrement": "6594b23e2cc07f0f003ce17685eff8e3af4ff315",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "6594b23e2cc07f0f003ce17685eff8e3af4ff315"
+    },
+    {
+      "path": "tests/lms-activity.unit.test.ts",
+      "base": null,
+      "source": "a4a57d77804ccf722b8419b76adf1c0624fe47c5",
+      "targetBeforeIncrement": "a4a57d77804ccf722b8419b76adf1c0624fe47c5",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "a4a57d77804ccf722b8419b76adf1c0624fe47c5"
+    },
+    {
+      "path": "tests/lms-analytics.unit.test.ts",
+      "base": null,
+      "source": "3a8439be65303e44754bc54019b1fabe8be9cbed",
+      "targetBeforeIncrement": "3a8439be65303e44754bc54019b1fabe8be9cbed",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "3a8439be65303e44754bc54019b1fabe8be9cbed"
+    },
+    {
+      "path": "tests/lms-api-security.test.ts",
+      "base": null,
+      "source": "67cc17501f2f989125f539d91463b3e3609dec5e",
+      "targetBeforeIncrement": "67cc17501f2f989125f539d91463b3e3609dec5e",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "67cc17501f2f989125f539d91463b3e3609dec5e"
+    },
+    {
+      "path": "tests/lms-media.unit.test.ts",
+      "base": null,
+      "source": "8a7fc208f91101eac7905eda77b7116d3fb3490f",
+      "targetBeforeIncrement": "8a7fc208f91101eac7905eda77b7116d3fb3490f",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "8a7fc208f91101eac7905eda77b7116d3fb3490f"
+    },
+    {
+      "path": "tests/lms-pdf.unit.test.ts",
+      "base": null,
+      "source": "6d004371b01f0a245097cc730c5260864f6e3a5f",
+      "targetBeforeIncrement": "6d004371b01f0a245097cc730c5260864f6e3a5f",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "6d004371b01f0a245097cc730c5260864f6e3a5f"
+    },
+    {
+      "path": "tests/lms-range.unit.test.ts",
+      "base": null,
+      "source": "d35bdfc922ac3a8534d0b215bca5b2c4fb7af1da",
+      "targetBeforeIncrement": "d35bdfc922ac3a8534d0b215bca5b2c4fb7af1da",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "d35bdfc922ac3a8534d0b215bca5b2c4fb7af1da"
+    },
+    {
+      "path": "tests/lms-transcript.unit.test.ts",
+      "base": null,
+      "source": "9894630288e0ea9dacc73fb91637ee59bd2b8375",
+      "targetBeforeIncrement": "9894630288e0ea9dacc73fb91637ee59bd2b8375",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "9894630288e0ea9dacc73fb91637ee59bd2b8375"
+    },
+    {
+      "path": "tests/module-registry.unit.test.ts",
+      "base": null,
+      "source": "3d4ebd701f2946b4b5e9a7590ef7fdfca3563da3",
+      "targetBeforeIncrement": "3d4ebd701f2946b4b5e9a7590ef7fdfca3563da3",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "3d4ebd701f2946b4b5e9a7590ef7fdfca3563da3"
+    },
+    {
+      "path": "tests/production-bootstrap.integration.test.ts",
+      "base": null,
+      "source": "6b45747fdf891fc330ba4f800f457186a5c4b673",
+      "targetBeforeIncrement": "3c63e3b0bd1b5a8d67df4b9c8cfa41cf7dd8c9fb",
+      "classification": "DIVERGENT",
+      "disposition": "TECHNICAL_REVIEW_COMPLETE_INDEPENDENT_PENDING",
+      "note": "Retain target 13 feature flags; all disabled.",
+      "targetAtReview": "3c63e3b0bd1b5a8d67df4b9c8cfa41cf7dd8c9fb",
+      "latestTechnicalReview": {
+        "decision": "RETAIN_TARGET",
+        "reason": "Target expects 13 flags all disabled vs source 12; previous HEAD bootstrap and native certification PASS. No production bootstrap executed.",
+        "reviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+        "targetBlob": "3c63e3b0bd1b5a8d67df4b9c8cfa41cf7dd8c9fb",
+        "sourceBlob": "6b45747fdf891fc330ba4f800f457186a5c4b673"
+      }
+    },
+    {
+      "path": "tests/security-rbac-isolation.test.ts",
+      "base": "b4d0af38f71bec86fafa715bb242bf6db98a7f53",
+      "source": "1b765730e165a039a2219bed3f89110c2a67fa90",
+      "targetBeforeIncrement": "1b765730e165a039a2219bed3f89110c2a67fa90",
+      "classification": "BYTE_IDENTICAL",
+      "disposition": "BYTE_PARITY_VERIFIED",
+      "note": "Identical Git blob; independent approval and regression still required.",
+      "targetAtReview": "1b765730e165a039a2219bed3f89110c2a67fa90"
+    },
+    {
+      "path": "tests/trainer-lifecycle.integration.test.ts",
+      "base": "375e5950bd9b121ad58ff8c5ddbd6bc38b464833",
+      "source": "39910347810fdf75c406d7acc481996c682ba7f9",
+      "targetBeforeIncrement": "1e3d3b4885d99512501b318e764a1cee536f5404",
+      "classification": "DIVERGENT",
+      "disposition": "SEMANTIC_PORT_OR_SUPERSESSION_PENDING_INDEPENDENT_REVIEW",
+      "note": "Add settlement regression in this increment; source concurrency and persisted approval cases still open. Increment 3316328/df2fd68 and migration integrity changes; independent semantic review still required.",
+      "targetAtReview": "5f75dfa289ca6e8f6ac00a25d6b8db50df29e6d6",
+      "latestSemanticNote": "Preserved existing lifecycle cases plus rejection, zero-budget and settlement tests. Separate native concurrency suite added."
+    }
+  ],
+  "migrations": [
+    {
+      "path": "drizzle/0000_initial_enterprise_schema.sql",
+      "targetGitBlobSha": "225c6bba6219df21cdb2cfeccadd03dc9cc69d9e",
+      "sourceGitBlobSha": "225c6bba6219df21cdb2cfeccadd03dc9cc69d9e",
+      "sourceParity": "IDENTICAL"
+    },
+    {
+      "path": "drizzle/0001_learning_progress_scope.sql",
+      "targetGitBlobSha": "ce3ff84d570f7c11881f8b3b37964b14446e7ee2",
+      "sourceGitBlobSha": "ce3ff84d570f7c11881f8b3b37964b14446e7ee2",
+      "sourceParity": "IDENTICAL"
+    },
+    {
+      "path": "drizzle/0001_persisted_maker_checker.sql",
+      "targetGitBlobSha": "ce55452e92476fd9b551ba63f206acad3d29f30e",
+      "sourceGitBlobSha": null,
+      "sourceParity": "TARGET_ONLY"
+    },
+    {
+      "path": "drizzle/0002_learning_content_drafts.sql",
+      "targetGitBlobSha": "ed4e44b2448b887b3cff77b3ad102fef0526fe03",
+      "sourceGitBlobSha": "ed4e44b2448b887b3cff77b3ad102fef0526fe03",
+      "sourceParity": "IDENTICAL"
+    },
+    {
+      "path": "drizzle/0002_lms_publication_assessment.sql",
+      "targetGitBlobSha": "15a71fb93c47b6cf452745c1a9e6d893dc779852",
+      "sourceGitBlobSha": null,
+      "sourceParity": "TARGET_ONLY"
+    },
+    {
+      "path": "drizzle/0003_learning_releases.sql",
+      "targetGitBlobSha": "022df9d3fabffdea99c753082be43081248b89a7",
+      "sourceGitBlobSha": "022df9d3fabffdea99c753082be43081248b89a7",
+      "sourceParity": "IDENTICAL"
+    },
+    {
+      "path": "drizzle/0003_rticore_outbox_dispatch.sql",
+      "targetGitBlobSha": "55c239b0de8feff02b8f773cdd2f6bba55a77743",
+      "sourceGitBlobSha": null,
+      "sourceParity": "TARGET_ONLY"
+    },
+    {
+      "path": "drizzle/0004_lms_activities.sql",
+      "targetGitBlobSha": "cad8eae2dd974a64e52651e53365b9e4dce73137",
+      "sourceGitBlobSha": "cad8eae2dd974a64e52651e53365b9e4dce73137",
+      "sourceParity": "IDENTICAL"
+    },
+    {
+      "path": "drizzle/0005_lms_resources.sql",
+      "targetGitBlobSha": "6af837c3fe68c9a1318e84c3aacfea9cf4e93d89",
+      "sourceGitBlobSha": "6af837c3fe68c9a1318e84c3aacfea9cf4e93d89",
+      "sourceParity": "IDENTICAL"
+    },
+    {
+      "path": "drizzle/0006_lms_transcripts.sql",
+      "targetGitBlobSha": "6b69586c6aa9f6cbd16de0a81c171b4b1ea4ec6a",
+      "sourceGitBlobSha": "6b69586c6aa9f6cbd16de0a81c171b4b1ea4ec6a",
+      "sourceParity": "IDENTICAL"
+    },
+    {
+      "path": "drizzle/0007_lms_media.sql",
+      "targetGitBlobSha": "c8792507ba6ec8587fc80af94973034c7fb53567",
+      "sourceGitBlobSha": "c8792507ba6ec8587fc80af94973034c7fb53567",
+      "sourceParity": "IDENTICAL"
+    },
+    {
+      "path": "drizzle/0008_lms_final_controls.sql",
+      "targetGitBlobSha": "d3b9a001d2295c5adb31c9f0728b034131fd429f",
+      "sourceGitBlobSha": "d3b9a001d2295c5adb31c9f0728b034131fd429f",
+      "sourceParity": "IDENTICAL"
+    },
+    {
+      "path": "drizzle/0009_api_rate_limit.sql",
+      "targetGitBlobSha": "c0db137decabb4c1796dda4c5ee29d87d5a6ffe5",
+      "sourceGitBlobSha": "c0db137decabb4c1796dda4c5ee29d87d5a6ffe5",
+      "sourceParity": "IDENTICAL"
+    },
+    {
+      "path": "drizzle/0010_timesheet_maker.sql",
+      "targetGitBlobSha": "d459d79b588e87da1743e9edb372b8ac73b55127",
+      "sourceGitBlobSha": "d459d79b588e87da1743e9edb372b8ac73b55127",
+      "sourceParity": "IDENTICAL"
+    },
+    {
+      "path": "drizzle/0011_ai_advisory_permission.sql",
+      "targetGitBlobSha": "c80d30bc28c2b4ee5a1a3bc29e1bbcd920cd618a",
+      "sourceGitBlobSha": "c80d30bc28c2b4ee5a1a3bc29e1bbcd920cd618a",
+      "sourceParity": "IDENTICAL"
+    }
+  ],
+  "metadata": "Prior exact HEAD 1db6a73: candidate 71 ORM tables, 75 physical tables, no missing declared columns, 15 SQL-only columns across four tables. Current increment adds physical catalog and type/nullability/index/FK name diagnostics; no replacement of historical metadata. Live ledger not verified.",
+  "release": "HOLD",
+  "latestReviewedTarget": "5cecba2b7bd88cfef6bb54a6d9eaef748ce6e0e7",
+  "reviewLimitations": "Technical developer source-to-target review; not independent approval. Historical document review, broader UAT and production acceptance remain open."
+}

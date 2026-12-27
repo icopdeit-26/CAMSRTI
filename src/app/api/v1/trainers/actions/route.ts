@@ -1,6 +1,6 @@
-import { recordAuditEvent } from '@/lib/security/audit';
+import { withAtomicMutation } from '@/db/atomic';
+import {setTenantContext} from '@/db/tenant-context';
 import { z } from 'zod';
-import { getDb, type AppDatabase } from '@/db/client';
 import {
   apiError,
   apiSuccess,
@@ -14,6 +14,7 @@ import {
   assertMfaIfPrivileged,
   assertPermission,
   assertFinanceApprovalAuthority,
+  assertTenantAccess,
 } from '@/lib/security/rbac';
 import {
   assignTrainerToCohort,
@@ -21,10 +22,11 @@ import {
   reverseTrainerCreditEntry,
   generateTrainerFeeFromAssignment,
   transitionTrainerFeeStatus,
-  recordTrainerPayment,
 } from '@/engines/trainer-service';
-import { allocateTeamFeePool, calculateTrainerMandays } from '@/engines/trainer-engine';
-import { eq, and, sql } from 'drizzle-orm';
+import { submitTrainerTimesheet, rejectTrainerTimesheet } from '@/engines/trainer-request-service';
+import { postTrainerPayable, recordTrainerPaymentWithJournal } from '@/engines/trainer-accounting';
+import { allocateTeamFeePool } from '@/engines/trainer-engine';
+import { eq, and } from 'drizzle-orm';
 import { trainerFeeCalculations, trainerAssignments, trainerCreditLedger, trainers, cohorts, trainerTimesheets } from '@/db/schema';
 
 const actionSchema = z.discriminatedUnion('action', [
@@ -39,16 +41,11 @@ const actionSchema = z.discriminatedUnion('action', [
     hoursPerManday: z.number().positive().optional(),
   }),
   z.object({
-    action: z.literal('submit_timesheet'),
-    assignmentId: z.string().uuid(),
-    activityType: z.enum(['teaching_delivery','lab_supervision','mentoring','assessment','curriculum_dev','preparation','travel']),
-    workDate: z.string().datetime({offset:true}),
-    rawActualHours: z.number().positive().max(24),
-    eligibleHours: z.number().positive().max(24),
-    evidenceNotes: z.string().max(4000).optional(),
+    action:z.literal('submit_timesheet'),assignmentId:z.string().uuid(),activityType:z.enum(['teaching_delivery','lab_supervision','mentoring','assessment','curriculum_dev','preparation','travel']),workDate:z.string(),rawActualHours:z.number().positive().max(24),evidenceNotes:z.string().trim().min(5).max(2000),
   }),
-  z.object({action:z.literal('approve_timesheet'),timesheetId:z.string().uuid()}),
+  z.object({action:z.literal('approve_timesheet'),timesheetId:z.string().uuid(),eligibleHours:z.number().positive().max(24)}),
   z.object({action:z.literal('reject_timesheet'),timesheetId:z.string().uuid()}),
+  z.object({action:z.literal('post_payable'),feeCalculationId:z.string().uuid()}),
   z.object({
     action: z.literal('reverse_credit'),
     originalEntryId: z.string().uuid(),
@@ -61,7 +58,7 @@ const actionSchema = z.discriminatedUnion('action', [
     incentiveAmount: z.number().min(0).optional(),
     reimbursementAmount: z.number().min(0).optional(),
     adjustmentAmount: z.number().min(0).optional(),
-
+    checkBudget: z.boolean().optional(),
   }),
   z.object({
     action: z.literal('transition_fee'),
@@ -72,9 +69,9 @@ const actionSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('pay_fee'),
     feeCalculationId: z.string().uuid(),
-    idempotencyKey: z.string().min(4),
-    amountPaid: z.number().positive(),
-    paymentMethod: z.string().optional(),
+    idempotencyKey: z.string().trim().min(4).max(120),
+    amountPaid: z.number().finite().positive(),
+    paymentMethod: z.string().trim().min(1).max(40).optional(),
   }),
   z.object({
     action: z.literal('allocate_team_pool'),
@@ -102,16 +99,25 @@ export async function POST(request: Request) {
       throw new DomainValidationError('Invalid trainer action payload.', 'INVALID_TRAINER_ACTION');
     }
 
-    const db = getDb();
+    return await withAtomicMutation(async db => {
+    await setTenantContext(db,session.tenantId);
     const data = parsed.data;
 
+    const ensure = (row: { tenantId: string } | undefined) => {
+      if (!row) throw new DomainValidationError('Record not found.', 'RECORD_NOT_FOUND', 404);
+      assertTenantAccess(session, row.tenantId);
+    };
+    if ('assignmentId' in data) ensure((await db.select({ tenantId: trainerAssignments.tenantId }).from(trainerAssignments).where(eq(trainerAssignments.id, data.assignmentId)))[0]);
+    if ('originalEntryId' in data) ensure((await db.select({ tenantId: trainerCreditLedger.tenantId }).from(trainerCreditLedger).where(eq(trainerCreditLedger.id, data.originalEntryId)))[0]);
+    if ('feeCalculationId' in data) ensure((await db.select({ tenantId: trainerFeeCalculations.tenantId }).from(trainerFeeCalculations).where(eq(trainerFeeCalculations.id, data.feeCalculationId)))[0]);
+    if (data.action === 'assign_trainer') {
+      ensure((await db.select({ tenantId: cohorts.tenantId }).from(cohorts).where(eq(cohorts.id,data.cohortId)))[0]);
+      ensure((await db.select({ tenantId: trainers.tenantId }).from(trainers).where(eq(trainers.id,data.trainerId)))[0]);
+    }
     switch (data.action) {
       case 'assign_trainer': {
         assertPermission(session, 'trainer:assign');
-        const [trainer] = await db.select().from(trainers).where(and(eq(trainers.id, data.trainerId), eq(trainers.tenantId, session.tenantId)));
-        if (!trainer) throw new DomainValidationError('Record not found in tenant.', 'OBJECT_NOT_FOUND', 404);
-        const [cohort] = await db.select().from(cohorts).where(and(eq(cohorts.id, data.cohortId), eq(cohorts.tenantId, session.tenantId)));
-        if (!cohort) throw new DomainValidationError('Record not found in tenant.', 'OBJECT_NOT_FOUND', 404);
+        if (!Number.isFinite(Date.parse(data.startAt)) || !Number.isFinite(Date.parse(data.endAt))) throw new DomainValidationError('Invalid assignment dates.', 'INVALID_DATE_RANGE');
         const created = await assignTrainerToCohort(db, {
           tenantId: session.tenantId,
           cohortId: data.cohortId,
@@ -129,50 +135,31 @@ export async function POST(request: Request) {
 
       case 'submit_timesheet': {
         assertPermission(session,'trainer_timesheet:submit');
-        const result=await db.transaction(async transaction=>{
-          await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
-          const tx=transaction as unknown as AppDatabase;
-          const [assignment]=await tx.select().from(trainerAssignments).where(and(eq(trainerAssignments.id,data.assignmentId),eq(trainerAssignments.tenantId,session.tenantId)));
-          if(!assignment || !['approved','confirmed','in_progress','completed'].includes(assignment.status)) throw new DomainValidationError('Assignment unavailable.','INVALID_ASSIGNMENT',403);
-          const [trainer]=await tx.select().from(trainers).where(and(eq(trainers.id,assignment.trainerId),eq(trainers.userId,session.sub)));
-          if(!trainer)throw new DomainValidationError('Own assignment required.','TRAINER_SCOPE_DENIED',403);
-          if(data.eligibleHours>data.rawActualHours)throw new DomainValidationError('Eligible hours exceed actual.','INVALID_HOURS');
-          const day=new Date(data.workDate);
-          const existing=await tx.select().from(trainerTimesheets).where(eq(trainerTimesheets.assignmentId,assignment.id));
-          if(existing.some(t=>t.status!=='rejected' && t.activityType===data.activityType && t.workDate.toISOString().slice(0,10)===day.toISOString().slice(0,10)))throw new DomainValidationError('Timesheet already submitted for activity and day.','DUPLICATE_TIMESHEET',409);
-          const m=calculateTrainerMandays({rawActualHours:data.rawActualHours,eligibleHours:data.eligibleHours,hoursPerManday:assignment.hoursPerManday,roundingRule:'exact'});
-          const [row]=await tx.insert(trainerTimesheets).values({tenantId:session.tenantId,assignmentId:assignment.id,trainerId:trainer.id,activityType:data.activityType,workDate:day,rawActualHours:m.rawActualHours,eligibleHours:m.eligibleHours,computedMandays:m.computedMandays,evidenceNotes:data.evidenceNotes,status:'submitted',submittedBy:session.sub}).returning();
-          if(!row)throw new Error('Timesheet insert failed');
-          await recordAuditEvent(tx,{tenantId:session.tenantId,actorUserId:session.sub,actorRole:session.roleCode,action:'trainer.timesheet.submitted',entityType:'trainer_timesheet',entityId:row.id,payload:{assignmentId:assignment.id}});
-          return row;
-        });
-        return apiSuccess(result,201,corrId);
+        const created=await submitTrainerTimesheet(db,{...data,tenantId:session.tenantId,userId:session.sub,role:session.roleCode,workDate:new Date(data.workDate)});
+        return apiSuccess(created,201,corrId);
       }
       case 'approve_timesheet': {
         assertPermission(session,'trainer_timesheet:approve');
-        const [row]=await db.select().from(trainerTimesheets).where(and(eq(trainerTimesheets.id,data.timesheetId),eq(trainerTimesheets.tenantId,session.tenantId)));
-        if(!row || row.status!=='submitted' || !row.submittedBy || row.submittedBy===session.sub)throw new DomainValidationError('Independent submitted timesheet required.','INVALID_TIMESHEET_APPROVAL',403);
-        const res=await submitAndApproveTimesheet(db,{timesheetId:row.id,tenantId:session.tenantId,assignmentId:row.assignmentId,activityType:row.activityType,workDate:row.workDate,rawActualHours:Number(row.rawActualHours),eligibleHours:Number(row.eligibleHours),approverUserId:session.sub,approverRole:session.roleCode});
+        const [sheet]=await db.select().from(trainerTimesheets).where(and(eq(trainerTimesheets.id,data.timesheetId),eq(trainerTimesheets.tenantId,session.tenantId)));
+        if(!sheet || sheet.status!=='submitted' || !sheet.submittedBy)throw new DomainValidationError('Persisted submitted timesheet required.','TIMESHEET_NOT_REVIEWABLE',409);
+        const res=await submitAndApproveTimesheet(db,{timesheetId:sheet.id,tenantId:session.tenantId,assignmentId:sheet.assignmentId,activityType:sheet.activityType,workDate:sheet.workDate,rawActualHours:Number(sheet.rawActualHours),eligibleHours:data.eligibleHours,evidenceNotes:sheet.evidenceNotes??undefined,approverUserId:session.sub,approverRole:session.roleCode});
         return apiSuccess(res,200,corrId);
       }
       case 'reject_timesheet': {
         assertPermission(session,'trainer_timesheet:approve');
-        const result=await db.transaction(async transaction=>{
-          await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
-          const tx=transaction as unknown as AppDatabase;
-          const [row]=await tx.select().from(trainerTimesheets).where(and(eq(trainerTimesheets.id,data.timesheetId),eq(trainerTimesheets.tenantId,session.tenantId)));
-          if(!row || row.status!=='submitted' || !row.submittedBy || row.submittedBy===session.sub)throw new DomainValidationError('Independent submitted timesheet required.','INVALID_TIMESHEET_APPROVAL',403);
-          const [updated]=await tx.update(trainerTimesheets).set({status:'rejected',verifiedBy:session.sub,verifiedAt:new Date()}).where(eq(trainerTimesheets.id,row.id)).returning();
-          await recordAuditEvent(tx,{tenantId:session.tenantId,actorUserId:session.sub,actorRole:session.roleCode,action:'trainer.timesheet.rejected',entityType:'trainer_timesheet',entityId:row.id,payload:{assignmentId:row.assignmentId}});
-          return updated;
-        });
-        return apiSuccess(result,200,corrId);
+        return apiSuccess(await rejectTrainerTimesheet(db,{tenantId:session.tenantId,timesheetId:data.timesheetId,userId:session.sub,role:session.roleCode}),200,corrId);
+      }
+      case 'post_payable': {
+        assertPermission(session,'finance:post');
+        const [fee]=await db.select().from(trainerFeeCalculations).where(eq(trainerFeeCalculations.id,data.feeCalculationId));
+        if(!fee)throw new DomainValidationError('Fee not found.','FEE_NOT_FOUND',404);
+        assertFinanceApprovalAuthority(session,fee.grossFee);
+        const posted=await postTrainerPayable(db,{feeId:fee.id,tenantId:session.tenantId,actorId:session.sub,role:session.roleCode});
+        return apiSuccess(posted,201,corrId);
       }
 
       case 'reverse_credit': {
         assertPermission(session, 'trainer_credits:reverse');
-        const [target] = await db.select().from(trainerCreditLedger).where(and(eq(trainerCreditLedger.id, data.originalEntryId), eq(trainerCreditLedger.tenantId, session.tenantId)));
-        if (!target) throw new DomainValidationError('Record not found in tenant.', 'OBJECT_NOT_FOUND', 404);
         const rev = await reverseTrainerCreditEntry(db, {
           originalEntryId: data.originalEntryId,
           actorUserId: session.sub,
@@ -184,8 +171,6 @@ export async function POST(request: Request) {
 
       case 'generate_fee': {
         assertPermission(session, 'trainer_fee:submit');
-        const [target] = await db.select().from(trainerAssignments).where(and(eq(trainerAssignments.id, data.assignmentId), eq(trainerAssignments.tenantId, session.tenantId)));
-        if (!target) throw new DomainValidationError('Record not found in tenant.', 'OBJECT_NOT_FOUND', 404);
         const fee = await generateTrainerFeeFromAssignment(db, {
           assignmentId: data.assignmentId,
           actorUserId: session.sub,
@@ -200,10 +185,12 @@ export async function POST(request: Request) {
       }
 
       case 'transition_fee': {
-        const [target] = await db.select().from(trainerFeeCalculations).where(and(eq(trainerFeeCalculations.id, data.feeCalculationId), eq(trainerFeeCalculations.tenantId, session.tenantId)));
-        if (!target) throw new DomainValidationError('Record not found in tenant.', 'OBJECT_NOT_FOUND', 404);
-        if (data.targetStatus === 'paid') throw new DomainValidationError('Use the payment workflow.', 'PAYMENT_REQUIRED', 409);
-        if (['finance_verified', 'approved', 'payable_posted', 'paid'].includes(data.targetStatus)) {
+        if (['paid','reconciled','closed','reversed','payable_posted','payment_scheduled'].includes(data.targetStatus)) {
+          throw new DomainValidationError('Use the dedicated transaction or reconciliation workflow; status-only updates are prohibited.', 'DEDICATED_WORKFLOW_REQUIRED', 409);
+        }
+        if (['academic_verified','timesheet_verified'].includes(data.targetStatus)) {
+          assertPermission(session, 'trainer_timesheet:approve');
+        } else if (['finance_verified', 'approved'].includes(data.targetStatus)) {
           assertPermission(session, 'trainer_fee:approve');
           const [fee] = await db
             .select()
@@ -228,9 +215,7 @@ export async function POST(request: Request) {
       case 'pay_fee': {
         assertPermission(session, 'trainer_fee:pay');
         assertFinanceApprovalAuthority(session, data.amountPaid);
-        const [target] = await db.select().from(trainerFeeCalculations).where(and(eq(trainerFeeCalculations.id, data.feeCalculationId), eq(trainerFeeCalculations.tenantId, session.tenantId)));
-        if (!target) throw new DomainValidationError('Record not found in tenant.', 'OBJECT_NOT_FOUND', 404);
-        const payment = await recordTrainerPayment(db, {
+        const payment = await recordTrainerPaymentWithJournal(db, {
           feeCalculationId: data.feeCalculationId,
           idempotencyKey: data.idempotencyKey,
           amountPaid: data.amountPaid,
@@ -247,6 +232,7 @@ export async function POST(request: Request) {
         return apiSuccess({ approvedTeamFeePool: data.approvedTeamFeePool, allocation }, 200, corrId);
       }
     }
+    });
   } catch (err) {
     return apiError(err, corrId);
   }

@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, AlertCircle } from 'lucide-react';
+import { CheckCircle2, AlertCircle, ArrowRight } from 'lucide-react';
+import { AcademyHeader } from '@/components/AcademyHeader';
 
 export default function RegisterPage() {
   const [fullName, setFullName] = useState('');
@@ -12,14 +13,14 @@ export default function RegisterPage() {
   const [leadType, setLeadType] = useState<'individual' | 'corporate'>('individual');
   const [interestedProgramCode, setInterestedProgramCode] = useState('OF-I01');
   const [submitting, setSubmitting] = useState(false);
-  const [createdLead, setCreatedLead] = useState<{ leadCode: string; score: number } | null>(null);
+  const [received, setReceived] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
-    setCreatedLead(null);
+    setReceived(false);
     try {
       const res = await fetch('/api/v1/leads', {
         method: 'POST',
@@ -39,7 +40,7 @@ export default function RegisterPage() {
       if (!res.ok || !json.ok) {
         setError(json.error?.message ?? 'Submission failed.');
       } else {
-        setCreatedLead(json.data);
+        setReceived(true);
       }
     } catch {
       setError('Network error while submitting registration.');
@@ -49,43 +50,36 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#111827]">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-5xl px-6 h-16 flex items-center justify-between">
-          <Link href="/" className="font-bold text-[#2B124C]">
-            ← RTI CyberAcademy
-          </Link>
-          <Link href="/programs" className="text-sm font-semibold text-[#7047EB]">
-            View Programs
-          </Link>
-        </div>
-      </header>
+    <div className="min-h-screen bg-[#f7f6f2] text-[#17334c]">
+      <AcademyHeader />
 
-      <main className="mx-auto max-w-xl px-6 py-12">
-        <div className="bg-white rounded-xl border border-slate-200 p-8 shadow-sm space-y-6">
-          <div>
-            <h1 className="text-2xl font-bold text-[#2B124C]">
-              Student Registration & Academic Consultation
-            </h1>
-            <p className="text-sm text-slate-600 mt-1">
-              Submit your inquiry directly to the RTI CyberAcademy CRM & Admission pipeline (duplicate-protected and scored).
-            </p>
+      <main id="main-content" className="academy-wrap grid items-start gap-9 py-10 sm:py-16 lg:grid-cols-[.82fr_1.18fr] lg:gap-14">
+        <div>
+          <h1 className="academy-editorial text-[clamp(2.5rem,5vw,4.35rem)]">Student Registration &amp; Academic Consultation</h1>
+          <p className="mt-5 max-w-md leading-relaxed text-[#52616c]">Tell us about your learning goals or your organization’s training needs. Our academy team will help you explore the appropriate pathway.</p>
+          <div className="mt-7 border-y border-[#dedfd9] py-5">
+            <p className="font-semibold">Looking for NeXT Academy in Yogyakarta?</p>
+            <p className="mt-2 text-sm leading-relaxed text-[#52616c]">Use its dedicated registration form for Basic 1.</p>
+            <Link href="/next-academy/register" className="academy-link mt-4 inline-flex items-center gap-2 text-sm underline">Daftar minat NeXT <ArrowRight aria-hidden="true" className="h-4 w-4"/></Link>
           </div>
+        </div>
+        <div className="academy-panel space-y-6 p-5 sm:p-8 lg:p-10">
+          <h2 className="text-2xl font-semibold">Your inquiry</h2>
 
-          {createdLead && (
-            <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-900 flex gap-3">
+          {received && (
+            <div role="status" className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-900 flex gap-3">
               <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
               <div>
-                <div className="font-bold">Registration Received — {createdLead.leadCode}</div>
+                <div className="font-bold">Registration Received</div>
                 <div className="text-xs mt-1">
-                  Lead score: {createdLead.score}/100. An RTI Admission Officer will contact you for placement test scheduling.
+                  Thank you. The academy team can use your contact information to follow up regarding the program. This is an inquiry, not a confirmed enrollment.
                 </div>
               </div>
             </div>
           )}
 
           {error && (
-            <div className="rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-800 flex gap-3">
+            <div role="alert" className="rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-800 flex gap-3">
               <AlertCircle className="h-5 w-5 shrink-0" />
               <span>{error}</span>
             </div>
@@ -93,60 +87,68 @@ export default function RegisterPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+              <label htmlFor="full-name" className="academy-label">Full Name</label>
               <input
                 required
                 type="text"
+                id="full-name"
+                autoComplete="name"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="academy-field"
                 placeholder="e.g. Andi Pratama"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+                <label htmlFor="inquiry-email" className="academy-label">Email</label>
                 <input
                   required
                   type="email"
+                  id="inquiry-email"
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="academy-field"
                   placeholder="andi@company.co.id"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Phone / WhatsApp</label>
+                <label htmlFor="inquiry-phone" className="academy-label">Phone / WhatsApp</label>
                 <input
                   required
-                  type="text"
+                  type="tel"
+                  id="inquiry-phone"
+                  autoComplete="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="academy-field"
                   placeholder="+62-812-xxxx-xxxx"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Applicant Type</label>
+                <label htmlFor="applicant-type" className="academy-label">Applicant Type</label>
                 <select
+                  id="applicant-type"
                   value={leadType}
                   onChange={(e) => setLeadType(e.target.value as 'individual' | 'corporate')}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="academy-field"
                 >
                   <option value="individual">Individual / Career Switcher</option>
                   <option value="corporate">Corporate / HR / L&D</option>
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Target Program</label>
+                <label htmlFor="target-program" className="academy-label">Target Program</label>
                 <select
+                  id="target-program"
                   value={interestedProgramCode}
                   onChange={(e) => setInterestedProgramCode(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="academy-field"
                 >
                   <option value="CF-001">CF-001 — Common Cybersecurity Foundation</option>
                   <option value="OF-B01">OF-B01 — Ethical Hacking Fundamentals</option>
@@ -163,14 +165,16 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label htmlFor="inquiry-organization" className="academy-label">
                 Organization / University (Optional)
               </label>
               <input
                 type="text"
+                id="inquiry-organization"
+                autoComplete="organization"
                 value={organizationName}
                 onChange={(e) => setOrganizationName(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="academy-field"
                 placeholder="Company or campus name"
               />
             </div>
@@ -178,7 +182,7 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-lg bg-[#7047EB] py-2.5 text-sm font-semibold text-white hover:bg-[#5b35d5] disabled:opacity-50"
+              className="academy-button academy-button-primary w-full disabled:opacity-50"
             >
               {submitting ? 'Submitting...' : 'Submit Registration Inquiry'}
             </button>

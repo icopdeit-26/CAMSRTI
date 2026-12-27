@@ -1,245 +1,120 @@
 import Link from 'next/link';
-import { Shield, Terminal, Lock, Building2, Award, ArrowRight, CheckCircle2 } from 'lucide-react';
+import Image from 'next/image';
+import { Shield, Terminal, Lock, Building2, Award, ArrowRight, ArrowUpRight, BookOpen, CalendarDays, MapPin } from 'lucide-react';
 import { getDb } from '@/db/client';
-import { programs, regionalOffices } from '@/db/schema';
+import { programs } from '@/db/schema';
+import { and, eq, isNotNull } from 'drizzle-orm';
 import { formatIDR } from '@/lib/money';
+import { AcademyHeader, academyNavigation } from '@/components/AcademyHeader';
 
 export const dynamic = 'force-dynamic';
 
-export default async function HomePage() {
-  const db = getDb();
-  const [programList, officeList] = await Promise.all([
-    db.select().from(programs),
-    db.select().from(regionalOffices),
-  ]);
+const tracks = [
+  { code: 'OF', title: 'Offensive Security', subtitle: 'OF-B01 · OF-I01 · OF-A01', desc: 'Authorized ethical security assessment and practical exercises in isolated cyber ranges.', icon: Terminal, color: 'bg-[#f6e8cf] text-[#825b25]' },
+  { code: 'DF', title: 'Defensive Security', subtitle: 'DF-B01 · DF-I01 · DF-A01', desc: 'SOC operations, monitoring, incident response and digital forensics.', icon: Shield, color: 'bg-[#e2ebee] text-[#25526e]' },
+  { code: 'GV', title: 'IT Governance & Assurance', subtitle: 'GV-B01 · GV-I01 · GV-A01', desc: 'IT governance, risk management, ISO/IEC 27001, internal audit and regulatory compliance.', icon: Lock, color: 'bg-[#e7e9df] text-[#49634e]' },
+];
 
-  const tracks = [
-    {
-      code: 'OF',
-      title: 'Offensive Security Track',
-      subtitle: 'OF-B01 · OF-I01 · OF-A01',
-      desc: 'Authorized ethical hacking, penetration testing, and red team adversary emulation in isolated cyber ranges.',
-      icon: Terminal,
-    },
-    {
-      code: 'DF',
-      title: 'Defensive Security Track',
-      subtitle: 'DF-B01 · DF-I01 · DF-A01',
-      desc: 'Cyber defense fundamentals, SOC Analyst Tier-1/2 operations, SIEM correlation, threat hunting & DFIR.',
-      icon: Shield,
-    },
-    {
-      code: 'GV',
-      title: 'IT Governance Track',
-      subtitle: 'GV-B01 · GV-I01 · GV-A01',
-      desc: 'Enterprise IT governance, risk management, ISO/IEC 27001, internal audit, and regulatory compliance.',
-      icon: Lock,
-    },
-  ];
+export default async function HomePage() {
+  const data = await (async () => {
+    try {
+      const db = getDb();
+      const programList = await db.select({ code: programs.code, tuitionFee: programs.tuitionFee })
+        .from(programs).where(and(eq(programs.status, 'published'), isNotNull(programs.approvedAt), isNotNull(programs.approvedBy)));
+      return { programList };
+    } catch {
+      console.error('[home] Public catalog unavailable; check database configuration and migrations.');
+      return null;
+    }
+  })();
+  const programList = data?.programList ?? [];
+  const foundation = programList.find(p => p.code === 'CF-001');
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#111827]">
-      {/* Top Navigation */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto max-w-7xl px-6 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-lg bg-[#2B124C] flex items-center justify-center text-[#F2A640] font-bold">
-              RTI
+    <div className="flex min-h-screen flex-col bg-[#f7f6f2] text-[#17334c]">
+      <AcademyHeader />
+      <main id="main-content">
+        <section className="academy-wrap grid items-center gap-9 py-9 sm:py-16 lg:grid-cols-[.91fr_1.09fr] lg:gap-14 lg:py-[4.25rem]">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[#956525]">RTI Institute · Cybersecurity Education</p>
+            <h1 className="academy-editorial mt-5 text-[clamp(2.65rem,5vw,4.85rem)]">Build real skills.<br className="hidden sm:block" /> <span className="text-[#865d26]">Secure the future.</span></h1>
+            <p className="mt-6 max-w-lg text-base leading-[1.8] text-[#52616c] sm:text-lg">Grow your cybersecurity competency through structured academic pathways, guided practice in isolated Cyber Range labs, and practitioner-led learning.</p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link href="/programs" className="academy-button academy-button-primary">{programList.length > 0 ? `Explore ${programList.length} Academic Programs` : 'Explore Academic Pathways'} <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" /></Link>
+              <Link href="/register" className="academy-button academy-button-outline">Request Consultation</Link>
             </div>
-            <div>
-              <div className="font-bold text-sm tracking-tight text-[#111827]">RTI CyberAcademy</div>
-              <div className="text-[11px] text-slate-500">by RTI Institute</div>
-            </div>
-          </Link>
-
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-700">
-            <Link href="/programs" className="hover:text-[#7047EB] transition-colors">
-              Programs & Pathways
-            </Link>
-            <Link href="/register" className="hover:text-[#7047EB] transition-colors">
-              Register & Consult
-            </Link>
-            <Link href="/verify" className="hover:text-[#7047EB] transition-colors">
-              Verify Certificate
-            </Link>
-            <Link href="/login" className="hover:text-[#7047EB] transition-colors">
-              Enterprise Portals
-            </Link>
-          </nav>
-
-          <div className="flex items-center gap-3">
-            <Link
-              href="/login"
-              className="px-4 py-2 rounded-lg text-sm font-semibold text-[#2B124C] border border-slate-300 hover:bg-slate-50 transition-colors"
-            >
-              Portal Sign In
-            </Link>
-            <Link
-              href="/register"
-              className="px-4 py-2 rounded-lg text-sm font-semibold bg-[#7047EB] text-white hover:bg-[#5b35d5] transition-colors"
-            >
-              Apply Now
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      {/* Hero Section */}
-      <section className="bg-gradient-to-br from-[#111827] via-[#2B124C] to-[#111827] text-white">
-        <div className="mx-auto max-w-7xl px-6 py-20 lg:py-24 grid lg:grid-cols-12 gap-12 items-center">
-          <div className="lg:col-span-7 space-y-6">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1 text-xs font-semibold text-[#F2A640] border border-white/15">
-              National Cybersecurity Profession School · {officeList.length} Regional Campuses
-            </span>
-            <h1 className="text-4xl lg:text-5xl font-bold tracking-tight leading-tight">
-              Build Verified Cybersecurity Competency Across Indonesia.
-            </h1>
-            <p className="text-base lg:text-lg text-slate-300 max-w-2xl leading-relaxed">
-              RTI CyberAcademy integrates structured Offensive, Defensive, and IT Governance curricula
-              with isolated Cyber Range labs, practitioner faculty, and Competency Passports
-              governed by RTI Institute National Headquarters.
-            </p>
-            <div className="flex flex-wrap gap-4 pt-2">
-              <Link
-                href="/programs"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#F2A640] text-[#111827] font-semibold text-sm hover:bg-[#e59830] transition-colors"
-              >
-                Explore {programList.length} Academic Programs
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/register"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-white/10 border border-white/20 text-white font-semibold text-sm hover:bg-white/15 transition-colors"
-              >
-                Request Consultation / Corporate Academy
-              </Link>
+            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-[#dedfd9] pt-5 text-xs font-medium text-[#52616c] sm:text-sm">
+              <span className="inline-flex items-center gap-2"><BookOpen aria-hidden="true" className="h-5 w-5 text-[#865d26]" /> Structured curriculum</span>
+              <span className="inline-flex items-center gap-2"><Shield aria-hidden="true" className="h-5 w-5 text-[#865d26]" /> Isolated practice labs</span>
             </div>
           </div>
+          <figure className="relative min-w-0">
+            <div className="academy-photo aspect-[5/4] bg-[#e4e2d9] sm:aspect-[16/11]">
+              <Image src="/images/academy-learning.webp" alt="Illustration of Indonesian adult learners collaborating on laptops with a cybersecurity mentor" fill priority unoptimized sizes="(min-width: 1024px) 53vw, 100vw" className="object-cover object-[68%_center]" />
+            </div>
+            <figcaption className="mt-3 flex items-center justify-between gap-3 text-xs text-[#616c70]"><span>Illustrative learning environment</span><span className="hidden sm:inline">RTI CyberAcademy</span></figcaption>
+          </figure>
+        </section>
+        {!data && <p role="status" className="academy-wrap pb-4 text-sm text-slate-700">Live catalog information is temporarily unavailable. Please try again later.</p>}
 
-          <div className="lg:col-span-5">
-            <div className="rounded-2xl bg-white/5 border border-white/15 p-6 backdrop-blur space-y-4">
-              <div className="text-xs font-semibold uppercase tracking-wider text-[#F2A640]">
-                RTI CAMS Enterprise Ecosystem
+        <section aria-labelledby="next-academy-heading" className="academy-wrap pb-12 sm:pb-16">
+          <div className="relative overflow-hidden rounded-[2rem] bg-[#e9e3d4] text-[#17334c] lg:grid lg:grid-cols-[1fr_.76fr] lg:rounded-[3rem]">
+            <div className="relative z-10 px-6 py-9 sm:p-10 lg:p-12">
+              <p className="text-sm font-semibold text-[#865d26]">RTI Institute × UAD TC · Yogyakarta</p>
+              <h2 id="next-academy-heading" className="academy-editorial mt-4 text-[clamp(2rem,4vw,3.45rem)]">NeXT Cybersecurity<br className="hidden sm:block" /> Academy – Basic 1</h2>
+              <p className="mt-4 max-w-xl leading-relaxed text-[#495b64]">Mulai langkah pertama Anda dalam keamanan siber. Rencana kelas Februari 2027. Pendaftaran awal dibuka sekarang dengan kuota terbatas; tanggal pasti dan biaya akan dikonfirmasi penyelenggara.</p>
+              <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-[#344e60]"><span className="inline-flex items-center gap-2"><CalendarDays aria-hidden="true" className="h-4 w-4 text-[#865d26]"/> Rencana Februari 2027</span><span className="inline-flex items-center gap-2"><MapPin aria-hidden="true" className="h-4 w-4 text-[#865d26]"/> Jogja · Hybrid</span></div>
+              <div className="mt-7 flex flex-wrap items-center gap-4"><Link href="/next-academy/register" className="academy-button academy-button-primary">Daftar NeXT sekarang <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link><a href="https://rtiinstitute.id/next-academy" className="academy-link text-sm underline">Informasi program RTI Institute</a></div>
+            </div>
+            <div className="relative min-h-48 overflow-hidden lg:min-h-full lg:rounded-l-[5rem]">
+              <Image src="/images/academy-detail.webp" alt="Illustration of a notebook and laptop used during a practical course" fill unoptimized sizes="(min-width: 1024px) 40vw, 100vw" className="object-cover object-center" />
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="programs-heading" className="border-y border-[#dedfd9] bg-white">
+          <div className="academy-wrap academy-section">
+            <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+              <div>
+                <p className="text-sm font-semibold text-[#865d26]">Your learning pathways</p>
+                <h2 id="programs-heading" className="academy-editorial mt-3 text-4xl sm:text-5xl">Our Academic Programs</h2>
+                <p className="mt-4 max-w-2xl leading-relaxed text-[#52616c]">Three specialization tracks, built on CF-001 with Basic, Intermediate and Advanced competency levels.</p>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="rounded-xl bg-white/5 p-4 border border-white/10">
-                  <div className="text-2xl font-bold">{programList.length}</div>
-                  <div className="text-xs text-slate-300 mt-1">Structured Programs</div>
-                </div>
-                <div className="rounded-xl bg-white/5 p-4 border border-white/10">
-                  <div className="text-2xl font-bold">12</div>
-                  <div className="text-xs text-slate-300 mt-1">Role-Based Portals</div>
-                </div>
-                <div className="rounded-xl bg-white/5 p-4 border border-white/10">
-                  <div className="text-2xl font-bold">35</div>
-                  <div className="text-xs text-slate-300 mt-1">Enterprise Modules</div>
-                </div>
-                <div className="rounded-xl bg-white/5 p-4 border border-white/10">
-                  <div className="text-2xl font-bold">100%</div>
-                  <div className="text-xs text-slate-300 mt-1">Isolated Cyber Ranges</div>
-                </div>
-              </div>
-              <div className="pt-2 text-xs text-slate-300 flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-                <span>Evidence-backed Competency Passports & QR-verified RTI Certificates</span>
-              </div>
+              <Link href="/programs" className="academy-link inline-flex min-h-11 shrink-0 items-center gap-2 self-start text-sm underline md:self-end">View catalog & tuition <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
             </div>
+            <div className="mt-10 grid divide-y divide-[#dedfd9] md:grid-cols-3 md:divide-x md:divide-y-0">
+              {tracks.map(({ code, title, subtitle, desc, icon: Icon, color }) => (
+                <article key={code} className="flex flex-col py-7 first:pt-0 md:px-7 md:py-1 md:first:pl-0 md:first:pt-1 md:last:pr-0">
+                  <span className={'flex h-14 w-14 items-center justify-center rounded-[1.25rem] ' + color}><Icon aria-hidden="true" className="h-7 w-7" /></span>
+                  <h3 className="mt-5 text-xl font-semibold tracking-tight">{title}</h3>
+                  <p className="mt-2 text-xs font-medium text-[#6a757a]">{subtitle}</p>
+                  <p className="mt-4 flex-1 leading-relaxed text-[#52616c]">{desc}</p>
+                  <Link href="/programs" className="academy-link mt-5 inline-flex min-h-11 items-center gap-2 self-start text-sm" aria-label={'Explore ' + title}>Explore programs <ArrowUpRight aria-hidden="true" className="h-4 w-4" /></Link>
+                </article>
+              ))}
+            </div>
+            {data && <p role="status" className="mt-9 border-t border-[#dedfd9] pt-5 text-sm text-[#52616c]">{programList.length > 0 ? <><strong className="text-[#17334c]">{programList.length}</strong> published programs. Browse the current catalog for details.</> : 'No approved programs are currently published. Contact RTI Institute for upcoming offerings.'}</p>}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* 3 Specialization Tracks */}
-      <section className="mx-auto max-w-7xl px-6 py-16 w-full">
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
-          <div>
-            <h2 className="text-2xl font-bold text-[#111827]">
-              Three Specialization Tracks · Three Competency Levels
-            </h2>
-            <p className="text-sm text-slate-600 mt-1">
-              Built upon the Common Cybersecurity Foundation (CF-001) with Basic, Intermediate, and Advanced progressions.
-            </p>
-          </div>
-          <Link href="/programs" className="text-sm font-semibold text-[#7047EB] hover:underline">
-            View full catalog & tuition →
-          </Link>
-        </div>
-
-        <div className="grid md:grid-cols-3 gap-6">
-          {tracks.map((track) => {
-            const Icon = track.icon;
-            return (
-              <div
-                key={track.code}
-                className="rounded-xl bg-white border border-slate-200 p-6 shadow-sm hover:border-[#7047EB] transition-colors"
-              >
-                <div className="h-11 w-11 rounded-lg bg-[#2B124C] text-[#F2A640] flex items-center justify-center mb-4">
-                  <Icon className="h-5 w-5" />
-                </div>
-                <div className="text-xs font-semibold text-[#7047EB]">{track.subtitle}</div>
-                <h3 className="text-lg font-bold mt-1 text-[#111827]">{track.title}</h3>
-                <p className="text-sm text-slate-600 mt-2 leading-relaxed">{track.desc}</p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Regional Network & Trust Strip */}
-      <section className="bg-white border-t border-slate-200 py-14">
-        <div className="mx-auto max-w-7xl px-6 grid md:grid-cols-3 gap-8">
-          <div className="flex gap-4">
-            <Building2 className="h-6 w-6 text-[#7047EB] shrink-0" />
+        <section aria-label="Academy information" className="academy-wrap academy-section">
+          <div className="grid gap-8 lg:grid-cols-[.85fr_1.15fr] lg:gap-16">
             <div>
-              <h4 className="font-bold text-sm">Regional Partner Network</h4>
-              <p className="text-xs text-slate-600 mt-1">
-                Operating across {officeList.map((o) => o.city).join(', ')} with strict HQ academic governance and multi-tenant data isolation.
-              </p>
+              <h2 className="academy-editorial text-4xl sm:text-5xl">Find the support you need.</h2>
+              <p className="mt-4 max-w-sm leading-relaxed text-[#52616c]">From selecting a pathway to verifying your certificate, CAMS connects you with the appropriate academy services.</p>
+            </div>
+            <div className="divide-y divide-[#dedfd9]">
+              <div className="flex gap-4 pb-5"><Building2 aria-hidden="true" className="mt-1 h-6 w-6 shrink-0 text-[#865d26]" /><div className="flex-1"><h3 className="font-semibold">Regional Partner Network</h3><p className="mt-1 text-sm leading-relaxed text-[#52616c]">Contact RTI Institute for confirmed regional campus information.</p><Link href="/register" className="academy-link mt-3 inline-block text-sm underline">Contact the academy</Link></div></div>
+              <div className="flex gap-4 py-5"><Award aria-hidden="true" className="mt-1 h-6 w-6 shrink-0 text-[#865d26]" /><div className="flex-1"><h3 className="font-semibold">Certificate Verification</h3><p className="mt-1 text-sm leading-relaxed text-[#52616c]">Verify internal RTI certificates and Competency Passports.</p><Link href="/verify" className="academy-link mt-3 inline-block text-sm underline">Verify now</Link></div></div>
+              <div className="flex gap-4 pt-5"><Shield aria-hidden="true" className="mt-1 h-6 w-6 shrink-0 text-[#865d26]" /><div className="flex-1"><h3 className="font-semibold">Featured Program Tuition</h3><p className="mt-1 text-sm leading-relaxed text-[#52616c]">{foundation ? formatIDR(foundation.tuitionFee) : 'Contact RTI Institute for current tuition information.'}</p></div></div>
             </div>
           </div>
-          <div className="flex gap-4">
-            <Award className="h-6 w-6 text-[#7047EB] shrink-0" />
-            <div>
-              <h4 className="font-bold text-sm">Certificate Verification</h4>
-              <p className="text-xs text-slate-600 mt-1">
-                Employers can verify internal RTI CyberAcademy certificates and Competency Passports publicly in real time.{' '}
-                <Link href="/verify" className="text-[#7047EB] font-semibold underline">
-                  Verify now
-                </Link>
-              </p>
-            </div>
-          </div>
-          <div className="flex gap-4">
-            <Shield className="h-6 w-6 text-[#7047EB] shrink-0" />
-            <div>
-              <h4 className="font-bold text-sm">Featured Program Tuition</h4>
-              <p className="text-xs text-slate-600 mt-1">
-                Starting from {formatIDR(programList[0]?.tuitionFee ?? '6500000')} for Common Cybersecurity Foundation (CF-001).
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="mt-auto bg-[#111827] text-slate-400 py-8 text-xs">
-        <div className="mx-auto max-w-7xl px-6 flex flex-col sm:flex-row justify-between items-center gap-4">
-          <div>
-            © {new Date().getFullYear()} RTI Institute — RTI CyberAcademy (RTI CAMS). Target Domain: academy.rtiinstitute.id
-          </div>
-          <div className="flex gap-6">
-            <Link href="/programs" className="hover:text-white">
-              Programs
-            </Link>
-            <Link href="/register" className="hover:text-white">
-              Partnership & Registration
-            </Link>
-            <Link href="/verify" className="hover:text-white">
-              Verify Certificate
-            </Link>
-            <Link href="/login" className="hover:text-white">
-              Staff & Student Login
-            </Link>
-          </div>
+        </section>
+      </main>
+      <footer className="mt-auto bg-[#17334c] py-9 text-white">
+        <div className="academy-wrap flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+          <p className="text-sm">© {new Date().getFullYear()} RTI Institute — RTI CyberAcademy</p>
+          <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-5 gap-y-3 text-sm text-[#dde6eb]">{academyNavigation.map(item => <Link key={item.href} href={item.href} className="hover:underline">{item.label}</Link>)}<Link href="/login" className="hover:underline">Enterprise Portals</Link></nav>
         </div>
       </footer>
     </div>

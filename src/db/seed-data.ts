@@ -49,6 +49,7 @@ import { hashPassword, generateTotpSecret } from '@/lib/security/auth';
 import { recordAuditEvent } from '@/lib/security/audit';
 
 import { ROLE_DEFINITIONS, PERMISSION_DEFINITIONS, rolePermMap } from './rbac-catalog';
+export { ROLE_DEFINITIONS, PERMISSION_DEFINITIONS } from './rbac-catalog';
 
 export async function seedEnterpriseDatabase(db: AppDatabase): Promise<{ seeded: boolean }> {
   if (process.env.NODE_ENV === 'production') throw new Error('Demo seed is prohibited in production.');
@@ -285,6 +286,8 @@ export async function seedEnterpriseDatabase(db: AppDatabase): Promise<{ seeded:
   const roleByCode = new Map(insertedRoles.map((r) => [r.code, r]));
   const permByCode = new Map(insertedPerms.map((p) => [p.code, p]));
 
+
+
   const rpValues: Array<{ roleId: string; permissionId: string }> = [];
   for (const [roleCode, permCodes] of Object.entries(rolePermMap)) {
     const r = roleByCode.get(roleCode);
@@ -422,7 +425,7 @@ export async function seedEnterpriseDatabase(db: AppDatabase): Promise<{ seeded:
     { flagKey: 'FEATURE_PAYMENT_GATEWAY', name: 'Hosted Payment Gateway', isEnabled: false, moduleCode: 'M25' },
     { flagKey: 'FEATURE_WHATSAPP_BUSINESS_API', name: 'WhatsApp Business Notifications', isEnabled: false, moduleCode: 'M35' },
     { flagKey: 'FEATURE_CYBER_LAB_REMOTE_PROVISIONER', name: 'Remote Hypervisor Provisioner', isEnabled: false, moduleCode: 'M21' },
-    { flagKey: 'FEATURE_AI_ORCHESTRATION', name: 'AI Advisory Assistant (Human-in-the-Loop)', isEnabled: true, moduleCode: 'M34' },
+    { flagKey: 'FEATURE_AI_ORCHESTRATION', name: 'AI Advisory Assistant (Human-in-the-Loop)', isEnabled: false, moduleCode: 'M34' },
   ]);
 
   // 6. Academic Program Architecture (Common Foundation + OF, DF, GV x Basic, Intermediate, Advanced)
@@ -786,11 +789,13 @@ export async function seedEnterpriseDatabase(db: AppDatabase): Promise<{ seeded:
     },
   ]);
 
+  // Regional delivery fixtures keep trainer, certification and rate card in the cohort tenant.
+  // National trainer mobility requires an explicit authorized allocation model, not a cross-tenant FK.
   // 8. Trainer Master, Certifications, Rate Cards, Assignment, Timesheet, Credits Ledger & Fee Calculation
   const [trainer1] = await db
     .insert(trainers)
     .values({
-      tenantId: hqTenant!.id,
+      tenantId: jktTenant!.id,
       userId: trainerUserId,
       trainerCode: 'TRN-0001',
       fullName: 'Dimas Nugroho, OSCP',
@@ -813,7 +818,7 @@ export async function seedEnterpriseDatabase(db: AppDatabase): Promise<{ seeded:
     .returning();
 
   await db.insert(trainerCertifications).values({
-    tenantId: hqTenant!.id,
+    tenantId: jktTenant!.id,
     trainerId: trainer1!.id,
     certificationName: 'Offensive Security Certified Professional (OSCP)',
     issuingBody: 'OffSec',
@@ -826,7 +831,7 @@ export async function seedEnterpriseDatabase(db: AppDatabase): Promise<{ seeded:
   const [rateCardT4Lead] = await db
     .insert(trainerRateCards)
     .values({
-      tenantId: hqTenant!.id,
+      tenantId: jktTenant!.id,
       rateCardCode: 'RC-T4-LEAD-OF-MD',
       trainerGrade: 'T4',
       trainerRole: 'lead_trainer',

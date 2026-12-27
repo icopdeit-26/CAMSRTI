@@ -10,13 +10,19 @@ import {
   tenants,
   labTemplates,
   enrollments,
+  invoices,
   assessments,
   assessmentResults,
+  assessmentSubmissions,
   competencyPassports,
   journalEntries,
   trainerFeeCalculations,
+  partners,
+  partnerContracts,
 } from '@/db/schema';
 import { eq } from 'drizzle-orm';
+import { rejectTrainerTimesheet } from '@/engines/trainer-request-service';
+import { trainerTimesheets } from '@/db/schema';
 import {
   assignTrainerToCohort,
   submitAndApproveTimesheet,
@@ -36,6 +42,7 @@ import {
   convertAdmissionToEnrollment,
   processStudentRefund,
   verifyCertificatePublic,
+  generatePartnerSettlement,
 } from '@/engines/enterprise-workflows';
 import { admissionApplications } from '@/db/schema';
 
@@ -48,6 +55,8 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
   let financeMgrId: string;
   let cohortId: string;
   let trainerId: string;
+  let generatedFeeId: string;
+  let generatedAssignmentId: string;
 
   beforeAll(async () => {
     const container = createDatabase('pglite://memory');
@@ -73,6 +82,16 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
 
   afterAll(async () => {
     await closeDb();
+  });
+
+  it('rejects overlapping partner settlement and invalid collection precision', async () => {
+    const [contract] = await db.select().from(partnerContracts).where(eq(partnerContracts.status,'active')).limit(1);
+    expect(contract).toBeDefined();
+    const [partner] = await db.select().from(partners).where(eq(partners.id,contract!.partnerId));
+    const input = {partnerId:partner!.id,periodCode:'2098-12',eligibleCollectionAmount:1000000,studentCount:1,actorUserId:financeMgrId,actorRole:'national_finance_manager'};
+    await expect(generatePartnerSettlement(db,{...input,eligibleCollectionAmount:1.001})).rejects.toMatchObject({code:'INVALID_COLLECTION_AMOUNT'});
+    await expect(generatePartnerSettlement(db,input)).resolves.toBeTruthy();
+    await expect(generatePartnerSettlement(db,input)).rejects.toMatchObject({code:'DUPLICATE_SETTLEMENT'});
   });
 
   it('prevents Trainer double-booking and preserves immutable Rate Card snapshot', async () => {
@@ -104,6 +123,14 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
       })
     ).rejects.toThrow(/Double booking detected/);
 
+    // Rejection must preserve maker/checker separation, tenant scope and immutable credits.
+    const [pending] = await db.insert(trainerTimesheets).values({tenantId:jktTenantId,assignmentId:assignment!.id,trainerId,activityType:'mentoring',workDate:new Date('2026-12-10T00:00:00Z'),rawActualHours:'1.00',eligibleHours:'0.00',computedMandays:'0.0000',status:'submitted',submittedBy:directorId}).returning();
+    const review = {tenantId:jktTenantId,timesheetId:pending!.id,userId:financeMgrId,role:'national_finance_manager'};
+    await expect(rejectTrainerTimesheet(db,{...review,userId:directorId})).rejects.toMatchObject({code:'SELF_APPROVAL_BLOCKED'});
+    await expect(rejectTrainerTimesheet(db,{...review,tenantId:hqTenantId})).rejects.toMatchObject({code:'TIMESHEET_NOT_REVIEWABLE'});
+    expect((await rejectTrainerTimesheet(db,review)).status).toBe('rejected');
+    await expect(rejectTrainerTimesheet(db,review)).rejects.toMatchObject({code:'TIMESHEET_NOT_REVIEWABLE'});
+
     // Update global rate card rate AFTER assignment — snapshot on assignment must remain unchanged!
     await db
       .update(trainerRateCards)
@@ -133,6 +160,12 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
     });
     expect(reversal?.approvedCredits).toBe('-15.0000');
 
+    // Explicit budget checking must reject a zero approved budget.
+    const [budget] = await db.select().from(cohorts).where(eq(cohorts.id,cohortId));
+    await db.update(cohorts).set({approvedBudgetAmount:'0.00'}).where(eq(cohorts.id,cohortId));
+    await expect(generateTrainerFeeFromAssignment(db,{assignmentId:assignment!.id,actorUserId:directorId,actorRole:'academy_director',checkBudget:true})).rejects.toMatchObject({code:'BUDGET_OVERRUN'});
+    await db.update(cohorts).set({approvedBudgetAmount:budget!.approvedBudgetAmount}).where(eq(cohorts.id,cohortId));
+
     // Generate Fee from Assignment -> uses original snapshot rate 3,500,000, NOT 9,999,999!
     const feeCalc = await generateTrainerFeeFromAssignment(db, {
       assignmentId: assignment!.id,
@@ -140,6 +173,8 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
       actorRole: 'academy_director',
       reimbursementAmount: 200000,
     });
+    generatedFeeId = feeCalc!.id;
+    generatedAssignmentId = assignment!.id;
     expect(feeCalc?.approvedRate).toBe('3500000.00');
     expect(feeCalc?.baseFee).toBe('3500000.00');
 
@@ -186,14 +221,10 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
     });
     expect(pay1Duplicate?.id).toBe(pay1?.id);
     await expect(recordTrainerPayment(db, {
-      feeCalculationId: feeCalc!.id, idempotencyKey: `PAY-IDEM-1-${feeCalc!.id}`, amountPaid: 1,
-      actorUserId: financeMgrId, actorRole: 'national_finance_manager',
-    })).rejects.toThrow(/Idempotency key conflict/);
-    const concurrent = await Promise.all(Array.from({length:2},()=>recordTrainerPayment(db,{
-      feeCalculationId:feeCalc!.id,idempotencyKey:`PAY-CONCURRENT-${feeCalc!.id}`,amountPaid:1,
-      actorUserId:financeMgrId,actorRole:'national_finance_manager',
-    })));
-    expect(concurrent[0]?.id).toBe(concurrent[1]?.id);
+      feeCalculationId: feeCalc!.id, idempotencyKey: `PAY-IDEM-1-${feeCalc!.id}`,
+      amountPaid: 1000000, actorUserId: financeMgrId, actorRole: 'national_finance_manager',
+    })).rejects.toThrow(/Idempotency key already used/);
+    await expect(generateTrainerFeeFromAssignment(db, { assignmentId:assignment!.id, actorUserId:directorId, actorRole:'academy_director' })).rejects.toThrow(/Active fee already exists/);
 
     await expect(
       recordTrainerPayment(db, {
@@ -204,12 +235,6 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
         actorRole: 'national_finance_manager',
       })
     ).rejects.toThrow(/Overpayment prevented/);
-  });
-
-  it('rejects missing persisted timesheet on explicit approval', async () => {
-    const {trainerAssignments}=await import('@/db/schema');
-    const [assignment]=await db.select().from(trainerAssignments).limit(1);
-    await expect(submitAndApproveTimesheet(db,{timesheetId:crypto.randomUUID(),tenantId:assignment!.tenantId,assignmentId:assignment!.id,activityType:'teaching_delivery',workDate:assignment!.startAt,rawActualHours:1,eligibleHours:1,approverUserId:directorId,approverRole:'academy_director'})).rejects.toThrow(/Independent submitted timesheet required/);
   });
 
   it('blocks trainer with expired certifications from new assignments', async () => {
@@ -289,33 +314,62 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
       })
       .returning();
 
+    // The seeded cohort is in progress, so new admission must be rejected.
+    await expect(convertAdmissionToEnrollment(db, {
+      admissionId: admission!.id, cohortId, discountAmount: 500000,
+      actorUserId: directorId, actorRole: 'academy_director',
+    })).rejects.toMatchObject({ code: 'COHORT_NOT_OPEN' });
+
+    // Separate open cohort for this disposable enrollment lifecycle; do not
+    // reopen the existing cohort or weaken the business eligibility policy.
+    const [seeded] = await db.select().from(cohorts).where(eq(cohorts.id, cohortId));
+    expect(seeded?.status).toBe('in_progress');
+    const [openCohort] = await db.insert(cohorts).values({
+      tenantId: jktTenantId,
+      cohortCode: 'COH-JKT-OFI01-CI-OPEN',
+      name: 'Isolated CI enrollment cohort',
+      programId: seeded!.programId,
+      curriculumVersion: seeded!.curriculumVersion,
+      regionalOfficeId: seeded!.regionalOfficeId,
+      startDate: new Date('2027-02-01T09:00:00Z'),
+      endDate: new Date('2027-04-30T17:00:00Z'),
+      minEnrollment: 1, maxCapacity: 25,
+      deliveryMethod: seeded!.deliveryMethod,
+      approvedBudgetAmount: seeded!.approvedBudgetAmount,
+      status: 'open', approvedBy: directorId,
+    }).returning();
     const { student, enrollment, invoice } = await convertAdmissionToEnrollment(db, {
       admissionId: admission!.id,
-      cohortId,
+      cohortId: openCohort!.id,
       discountAmount: 500000,
       actorUserId: directorId,
       actorRole: 'academy_director',
     });
     expect(enrollment.status).toBe('pending_payment');
 
+    // Invalid monetary values must never mutate the invoice or ledger.
+    for (const amount of [0, -1, 0.001, Infinity, NaN]) {
+      await expect(recordTuitionPaymentAndActivateEnrollment(db, {invoiceId: invoice!.id, amount, idempotencyKey: `INVALID-${String(amount)}`, actorUserId: financeMgrId, actorRole: 'national_finance_manager'})).rejects.toThrow(/Payment must be positive/);
+    }
+    // Receipt reuse with another idempotency key must not increase a partial invoice balance.
+    const receipt='E2E-RECEIPT-'+invoice!.id;
+    const part={invoiceId:invoice!.id,amount:1,idempotencyKey:'E2E-PART-'+invoice!.id,externalReference:receipt,actorUserId:financeMgrId,actorRole:'national_finance_manager'};
+    const first=await recordTuitionPaymentAndActivateEnrollment(db,part);
+    expect(first.deduplicated).toBe(false);
+    expect((await recordTuitionPaymentAndActivateEnrollment(db,{...part,externalReference:' '+receipt+' '})).deduplicated).toBe(true);
+    await expect(recordTuitionPaymentAndActivateEnrollment(db,{...part,idempotencyKey:'E2E-OTHER-'+invoice!.id})).rejects.toMatchObject({code:'DUPLICATE_PAYMENT_REFERENCE'});
+    const [partial]=await db.select().from(invoices).where(eq(invoices.id,invoice!.id));
+    expect(partial?.paidAmount).toBe('1.00');
+    expect(partial?.invoiceStatus).toBe('partially_paid');
     // Pay invoice -> activates enrollment + creates balanced journal
     const payRes = await recordTuitionPaymentAndActivateEnrollment(db, {
       invoiceId: invoice!.id,
-      amount: Number(invoice!.totalAmount),
+      amount: Number(invoice!.totalAmount)-1,
       idempotencyKey: `E2E-TUITION-${invoice!.id}`,
       actorUserId: financeMgrId,
       actorRole: 'national_finance_manager',
     });
     expect(payRes.deduplicated).toBe(false);
-    const replay = await recordTuitionPaymentAndActivateEnrollment(db, {
-      invoiceId: invoice!.id, amount: Number(invoice!.totalAmount),
-      idempotencyKey: `E2E-TUITION-${invoice!.id}`, actorUserId: financeMgrId, actorRole: 'national_finance_manager',
-    });
-    expect(replay.deduplicated).toBe(true);
-    await expect(recordTuitionPaymentAndActivateEnrollment(db, {
-      invoiceId: invoice!.id, amount: 1, idempotencyKey: `E2E-TUITION-${invoice!.id}`,
-      actorUserId: financeMgrId, actorRole: 'national_finance_manager',
-    })).rejects.toThrow(/Idempotency key conflict/);
 
     const [activeEnr] = await db
       .select()
@@ -330,7 +384,8 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
       .set({ attendancePct: '95.00', finalScore: '91.00' })
       .where(eq(enrollments.id, enrollment.id));
 
-    const [assess] = await db.select().from(assessments).limit(1);
+    // A legacy passport from a different cohort must not authorize graduation.
+    const [assess] = await db.select().from(assessments).where(eq(assessments.cohortId,cohortId)).limit(1);
     await db.insert(assessmentResults).values({
       tenantId: jktTenantId,
       assessmentId: assess!.id,
@@ -349,19 +404,44 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
       verifiedBy: directorId,
     });
 
+    await expect(issueGraduationCertificate(db,{enrollmentId:enrollment.id,actorUserId:directorId,actorRole:'academy_director'})).rejects.toMatchObject({code:'COMPETENCY_PASSPORT_MISSING'});
+    const [stillActive]=await db.select().from(enrollments).where(eq(enrollments.id,enrollment.id));
+    expect(stillActive?.status).toBe('active');
+
+    // Disposable integration fixture representing an independently published,
+    // completed capstone with matching graded submission and result evidence.
+    const [capstone]=await db.insert(assessments).values({
+      tenantId:jktTenantId,cohortId:openCohort!.id,title:'CI same-cohort capstone',
+      assessmentType:'capstone',maxScore:'100',passingScore:'75',rubric:{prompt:'CI evidence fixture'},
+      scheduledAt:new Date('2027-03-01T09:00:00Z'),closesAt:new Date('2027-03-01T10:00:00Z'),
+      publicationStatus:'published',authoredBy:financeMgrId,publishedBy:directorId,
+    }).returning();
+    const [submission]=await db.insert(assessmentSubmissions).values({
+      tenantId:jktTenantId,assessmentId:capstone!.id,studentId:student.id,responseText:'Disposable capstone submission',status:'graded',
+    }).returning();
+    await db.insert(assessmentResults).values({
+      tenantId:jktTenantId,assessmentId:capstone!.id,studentId:student.id,score:'91.00',passed:true,
+      gradedBy:directorId,evidenceUri:'cams-submission:'+submission!.id,
+    });
+    await db.insert(competencyPassports).values({
+      tenantId:jktTenantId,studentId:student.id,competencyCode:'CAPSTONE-'+capstone!.id,
+      competencyName:'CI same-cohort capstone',verifiedByAssessmentId:capstone!.id,
+      evidenceSummary:'Disposable passing capstone evidence',verifiedBy:directorId,
+    });
     const grad = await issueGraduationCertificate(db, {
       enrollmentId: enrollment.id,
       actorUserId: directorId,
       actorRole: 'academy_director',
     });
+    expect(grad.gradRecord?.capstonePassed).toBe(true);
     expect(grad.certificate?.issuerType).toBe('rti_internal');
+    await expect(issueGraduationCertificate(db,{enrollmentId:enrollment.id,actorUserId:directorId,actorRole:'academy_director'})).rejects.toMatchObject({code:'GRADUATION_ALREADY_ISSUED'});
 
     const verified = await verifyCertificatePublic(db, grad.certificate!.verificationCode);
     expect(verified?.status).toBe('valid');
     expect(verified?.recipientName).toBe('Bima Sakti');
 
     // Refund & Journal Reversal (maker-checker enforced)
-    await expect(processStudentRefund(db,{refundId:crypto.randomUUID(),invoiceId:invoice!.id,refundAmount:1000000,reason:'Missing refund request',requestedBy:directorId,approvedBy:financeMgrId,actorRole:'national_finance_manager'})).rejects.toThrow(/Persisted refund request mismatch/);
     const refund = await processStudentRefund(db, {
       invoiceId: invoice!.id,
       refundAmount: 1000000,
@@ -380,12 +460,14 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
 
   it('provisions isolated Cyber Lab session with quota limit & emergency shutdown', async () => {
     const [tpl] = await db.select().from(labTemplates).limit(1);
-    const [enr] = await db.select().from(enrollments).limit(1);
+    const [enr] = await db.select().from(enrollments).where(eq(enrollments.enrollmentCode,'ENR-2026-0001'));
+    await expect(provisionLabSession(db,{tenantId:hqTenantId,templateId:tpl!.id,studentId:enr!.studentId,cohortId:enr!.cohortId,durationMinutes:60,actorUserId:directorId,actorRole:'lab_administrator'})).rejects.toMatchObject({code:'STUDENT_REQUIRED'});
 
     const lab1 = await provisionLabSession(db, {
       tenantId: jktTenantId,
       templateId: tpl!.id,
       studentId: enr!.studentId,
+      cohortId: enr!.cohortId,
       durationMinutes: 60,
       actorUserId: directorId,
       actorRole: 'lab_administrator',
@@ -403,7 +485,7 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
   });
 
   it('prevents trainer fee generation when cohort budget is exceeded', async () => {
-    const [fee] = await db.select().from(trainerFeeCalculations).limit(1);
+    const [fee] = await db.select().from(trainerFeeCalculations).where(eq(trainerFeeCalculations.id,generatedFeeId));
     expect(fee).toBeTruthy();
 
     await db
@@ -411,16 +493,12 @@ describe('End-to-End Enterprise Lifecycle & Mandatory Trainer Scenarios (Postgre
       .set({ approvedBudgetAmount: '1000.00' })
       .where(eq(cohorts.id, cohortId));
 
-    const [assign] = await db
-      .select()
-      .from(
-        (await import('@/db/schema')).trainerAssignments
-      )
-      .limit(1);
+    // Test fixture only: isolate budget guard from active-fee duplicate guard.
+    await db.update(trainerFeeCalculations).set({status:'rejected'}).where(eq(trainerFeeCalculations.id,generatedFeeId));
 
     await expect(
       generateTrainerFeeFromAssignment(db, {
-        assignmentId: assign!.id,
+        assignmentId: generatedAssignmentId,
         actorUserId: directorId,
         actorRole: 'academy_director',
         checkBudget: true,

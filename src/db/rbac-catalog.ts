@@ -70,9 +70,10 @@ export const PERMISSION_DEFINITIONS = [
   { code: 'graduation:approve', moduleCode: 'M29', action: 'approve' },
   { code: 'career:view', moduleCode: 'M30', action: 'view' },
   { code: 'governance:audit', moduleCode: 'M32', action: 'audit' },
-  { code: 'ai:advisory', moduleCode: 'M34', action: 'create' },
   { code: 'system:configure', moduleCode: 'M35', action: 'configure' },
+  { code: 'ai:advisory', moduleCode: 'M34', action: 'create' },
 ] as const;
+
 export const rolePermMap: Record<string, string[]> = {
     // Super Admin explicitly gets NO finance/fee/settlement/refund approval permissions!
     super_admin: [

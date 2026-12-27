@@ -1,0 +1,70 @@
+name: Flatted registry-backed patch rehearsal
+on:
+  push:
+    branches: ['fix/flatted-350-security']
+    paths: ['.github/workflows/flatted-patch-rehearsal.yml']
+  pull_request:
+    branches: ['feature/enterprise-module-activation-01']
+    paths: ['.github/workflows/flatted-patch-rehearsal.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  resolve:
+    if: github.ref == 'refs/heads/fix/flatted-350-security' || github.head_ref == 'fix/flatted-350-security'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Resolve exact registry patch
+        run: |
+          set -euo pipefail
+          npm view flatted@3.5.0 version dist.integrity dist.tarball --json --registry=https://registry.npmjs.org
+          npm pkg set overrides.flatted=3.5.0
+          npm install --package-lock-only --ignore-scripts --registry=https://registry.npmjs.org
+          node - <<'NODE'
+          const assert = require('node:assert/strict');
+          const lock = require('./package-lock.json');
+          const entries = Object.entries(lock.packages).filter(([p]) => p.endsWith('/flatted'));
+          assert.ok(entries.length);
+          for (const [p, entry] of entries) {
+            assert.equal(entry.version, '3.5.0');
+            assert.match(entry.integrity, /^sha512-/);
+            console.log('FLATTED_PATCH_ENTRY '+JSON.stringify({path:p,entry}));
+          }
+          NODE
+          git diff --stat -- package.json package-lock.json
+          git diff -- package.json package-lock.json
+      - name: Validate clean install and application
+        run: |
+          set -euo pipefail
+          npm ci
+          npm ls flatted --all
+          npm run lint
+          npm run typecheck
+          npm test
+      - name: High severity audit
+        run: npm audit --audit-level=high
+      - name: Production-only clean build
+        env:
+          NODE_ENV: production
+          DATABASE_URL: postgresql://build:build@127.0.0.1:5432/build
+          SESSION_SECRET: ci-build-placeholder-secret-not-for-production-use-only
+        run: |
+          npm ci --omit=dev
+          npm run build
+          test -f .next/standalone/server.js
+      - name: Preserve candidate manifest and lockfile
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: flatted-patch-candidate
+          path: |
+            package.json
+            package-lock.json
+          retention-days: 7

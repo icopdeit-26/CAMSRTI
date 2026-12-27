@@ -15,7 +15,7 @@ describe('Production bootstrap',()=>{it('creates only an MFA administrator and r
  const rows=await db.db.select().from(users);
  expect(rows).toHaveLength(1);expect(rows[0]?.mfaEnabled).toBe(true);expect(rows[0]?.passwordHash).not.toBe(input.password);
  expect(await verifyPassword(input.password,rows[0]!.passwordHash)).toBe(true);
- const flags=await db.db.select().from(featureFlags);expect(flags).toHaveLength(12);expect(flags.every(f=>!f.isEnabled)).toBe(true);
+ const flags=await db.db.select().from(featureFlags);expect(flags).toHaveLength(13);expect(flags.every(f=>!f.isEnabled)).toBe(true);
  const admin=(await db.db.select().from(roles)).find(r=>r.code==='super_admin');expect(admin?.canApproveFinance).toBe(false);
  const memberships=await db.db.select().from(tenantMemberships);expect(memberships).toHaveLength(1);expect(memberships[0]?.roleId).toBe(admin?.id);
  const grants=(await db.db.select().from(rolePermissions)).filter(r=>r.roleId===admin?.id);const codes=(await db.db.select().from(permissions)).filter(p=>grants.some(g=>g.permissionId===p.id)).map(p=>p.code);expect(codes).not.toContain('refund:approve');expect(codes).not.toContain('finance:approve');

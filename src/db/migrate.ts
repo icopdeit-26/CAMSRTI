@@ -1,7 +1,8 @@
-import { getDbContainer, runSqlMigrations } from './client';
+import { runSqlMigrations } from './client';
+import {createOperatorDatabase} from './operator';
 
 async function main() {
-  const container = getDbContainer();
+  const container = createOperatorDatabase();
   console.log(`[db:migrate] Dialect: ${container.dialect}`);
   const applied = await runSqlMigrations(container);
   if (applied.length === 0) {
@@ -13,6 +14,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('[db:migrate] Failed:', err);
+  console.error('[db:migrate] Failed; inspect protected operator diagnostics. Error type:', err instanceof Error ? err.name : 'Unknown');
   process.exit(1);
 });

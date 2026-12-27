@@ -1,0 +1,3 @@
+# Native PostgreSQL 16 acceptance (B02)
+The separate PR workflow uses an ephemeral PostgreSQL 16 service, never production credentials. Two tests assert real rollback of organization + audit, and eight simultaneous writers committing with a valid hash chain and unique audit sequence.
+The tests refuse non-local targets or a database other than cams_ci_test. They skip in the ordinary suite when the explicit CI URL is absent; the dedicated workflow sets the URL. No claim that PostgreSQL row-level security or all business workflows have been certified. The global advisory lock is limited to covered API writes; direct service callers and other audit writers remain outstanding.

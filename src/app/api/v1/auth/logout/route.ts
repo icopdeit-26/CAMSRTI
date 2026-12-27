@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { SESSION_COOKIE_NAME } from '@/lib/security/auth';
 import { getRequestSession, getCorrelationId, apiSuccess } from '@/lib/http/api';
 import { getDb } from '@/db/client';
+import {withTenantTransaction} from '@/db/tenant-context';
 import { userSessions } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 
@@ -9,11 +10,10 @@ export async function POST(request: Request) {
   const corrId = getCorrelationId(request);
   const session = await getRequestSession(request);
   if (session?.sessionId) {
-    const db = getDb();
-    await db
+    await withTenantTransaction(getDb(),session.tenantId,async db=>{await db
       .update(userSessions)
       .set({ revokedAt: new Date() })
-      .where(eq(userSessions.id, session.sessionId));
+      .where(eq(userSessions.id, session.sessionId));});
   }
 
   const res = apiSuccess({ loggedOut: true }, 200, corrId);

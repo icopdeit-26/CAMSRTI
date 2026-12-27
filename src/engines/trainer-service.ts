@@ -1,4 +1,6 @@
-import { eq, and, lte, desc, sql } from 'drizzle-orm';
+import { withAtomicDatabaseMutation } from '@/db/atomic';
+import { assertTrainerPaymentAmount, assertTrainerPaymentReplay } from './trainer-payment-policy';
+import { eq, and, lte, desc } from 'drizzle-orm';
 import type { AppDatabase } from '@/db/client';
 import {
   trainers,
@@ -47,13 +49,11 @@ export async function assignTrainerToCohort(
     actorRole: string;
   }
 ) {
-  return db.transaction(async transaction => {
-    await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
-    const db = transaction as unknown as AppDatabase;
-  if (params.endAt <= params.startAt) {
+  return withAtomicDatabaseMutation(db, async db => {
+  if (!Number.isFinite(params.startAt.getTime()) || !Number.isFinite(params.endAt.getTime()) || params.endAt <= params.startAt) {
     throw new DomainValidationError('Assignment endAt must be after startAt.', 'INVALID_DATE_RANGE');
   }
-  if (params.plannedHours <= 0) {
+  if (!Number.isFinite(params.plannedHours) || params.plannedHours <= 0 || params.plannedHours > (params.endAt.getTime() - params.startAt.getTime()) / 3600000) {
     throw new DomainValidationError('Planned hours must be greater than zero.', 'INVALID_PLANNED_HOURS');
   }
 
@@ -66,6 +66,7 @@ export async function assignTrainerToCohort(
   if (!cohort) {
     throw new DomainValidationError('Cohort not found.', 'COHORT_NOT_FOUND');
   }
+  if (cohort.tenantId !== params.tenantId) throw new DomainValidationError('Cohort tenant mismatch.', 'TENANT_MISMATCH', 403);
   const [program] = await db.select().from(programs).where(eq(programs.id, cohort.programId));
   if (!program) {
     throw new DomainValidationError('Program not found.', 'PROGRAM_NOT_FOUND');
@@ -146,7 +147,7 @@ export async function assignTrainerToCohort(
   const rateCard =
     candidateCards.find(
       (rc) => !rc.expiryDate || new Date(rc.expiryDate) >= params.startAt
-    ) ?? candidateCards[0];
+    );
 
   if (!rateCard) {
     throw new DomainValidationError(
@@ -256,9 +257,7 @@ export async function submitAndApproveTimesheet(
     creditWeight?: number;
   }
 ) {
-  return db.transaction(async transaction => {
-    await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
-    const db = transaction as unknown as AppDatabase;
+  return withAtomicDatabaseMutation(db, async db => {
   const [assignment] = await db
     .select()
     .from(trainerAssignments)
@@ -274,8 +273,12 @@ export async function submitAndApproveTimesheet(
     throw new DomainValidationError('Trainer not found.', 'TRAINER_NOT_FOUND');
   }
 
+  if (assignment.tenantId !== params.tenantId) throw new DomainValidationError('Assignment tenant mismatch.', 'TENANT_MISMATCH',403);
+  if (!Number.isFinite(params.workDate.getTime()) || params.eligibleHours > params.rawActualHours) throw new DomainValidationError('Invalid timesheet.', 'INVALID_TIMESHEET');
+  const day = new Date(params.workDate); day.setUTCHours(0,0,0,0);
+  const existing = await db.select().from(trainerTimesheets).where(and(eq(trainerTimesheets.assignmentId, assignment.id),eq(trainerTimesheets.activityType,params.activityType)));
+  if (existing.some(t => t.id !== params.timesheetId && t.status !== 'rejected' && t.workDate.toISOString().slice(0,10) === day.toISOString().slice(0,10))) throw new DomainValidationError('Activity already recorded for this assignment and date.', 'DUPLICATE_TIMESHEET',409);
   assertNoSelfApproval(params.approverUserId, trainer.userId, 'timesheet');
-  if (assignment.tenantId !== params.tenantId) throw new DomainValidationError('Tenant mismatch.','TENANT_MISMATCH',403);
 
   const mandays = calculateTrainerMandays({
     rawActualHours: params.rawActualHours,
@@ -284,11 +287,19 @@ export async function submitAndApproveTimesheet(
     roundingRule: 'exact',
   });
 
-  const [pending] = params.timesheetId ? await db.select().from(trainerTimesheets).where(eq(trainerTimesheets.id,params.timesheetId)) : [];
-  if(params.timesheetId && (!pending || pending.status!=='submitted' || pending.tenantId!==params.tenantId || pending.assignmentId!==assignment.id || !pending.submittedBy || pending.submittedBy===params.approverUserId)) throw new DomainValidationError('Independent submitted timesheet required.','INVALID_TIMESHEET_APPROVAL',403);
-  if(pending && (pending.activityType!==params.activityType || pending.workDate.getTime()!==params.workDate.getTime() || !D(pending.rawActualHours).eq(params.rawActualHours) || !D(pending.eligibleHours).eq(params.eligibleHours) || pending.trainerId!==trainer.id)) throw new DomainValidationError('Submitted timesheet values cannot be changed.','TIMESHEET_IMMUTABLE',409);
-  if(!pending && process.env.NODE_ENV==='production') throw new DomainValidationError('Persisted submission required.','TIMESHEET_SUBMISSION_REQUIRED',403);
-  const [timesheet] = pending ? await db.update(trainerTimesheets).set({status:'approved',verifiedBy:params.approverUserId,verifiedAt:new Date()}).where(eq(trainerTimesheets.id,pending.id)).returning() : await db
+  if (!params.timesheetId && process.env.NODE_ENV === 'production') throw new DomainValidationError('Persisted submission required.', 'TIMESHEET_SUBMISSION_REQUIRED',403);
+  const submitted = params.timesheetId ? existing.find(t => t.id === params.timesheetId) : undefined;
+  if (params.timesheetId && (!submitted || submitted.status !== 'submitted' || !submitted.submittedBy || submitted.tenantId !== params.tenantId || submitted.trainerId !== trainer.id)) {
+    throw new DomainValidationError('Submitted timesheet not found or not reviewable.', 'TIMESHEET_NOT_REVIEWABLE',409);
+  }
+  if (submitted) assertNoSelfApproval(params.approverUserId,submitted.submittedBy,'submitted timesheet');
+  if (submitted && (!D(submitted.rawActualHours).eq(D(params.rawActualHours)) || submitted.workDate.getTime() !== params.workDate.getTime() || D(params.eligibleHours).gt(D(submitted.rawActualHours)))) {
+    throw new DomainValidationError('Persisted timesheet evidence does not match review.', 'TIMESHEET_EVIDENCE_MISMATCH',409);
+  }
+  const [timesheet] = submitted ? await db.update(trainerTimesheets).set({
+    eligibleHours: mandays.eligibleHours, computedMandays: mandays.computedMandays,
+    status:'approved', verifiedBy:params.approverUserId,verifiedAt:new Date(),
+  }).where(and(eq(trainerTimesheets.id,submitted.id),eq(trainerTimesheets.status,'submitted'))).returning() : await db
     .insert(trainerTimesheets)
     .values({
       tenantId: params.tenantId,
@@ -376,9 +387,7 @@ export async function reverseTrainerCreditEntry(
     reason: string;
   }
 ) {
-  return db.transaction(async transaction => {
-    await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
-    const db = transaction as unknown as AppDatabase;
+  return withAtomicDatabaseMutation(db, async db => {
   const [original] = await db
     .select()
     .from(trainerCreditLedger)
@@ -453,9 +462,7 @@ export async function generateTrainerFeeFromAssignment(
     checkBudget?: boolean;
   }
 ) {
-  return db.transaction(async transaction => {
-    await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
-    const db = transaction as unknown as AppDatabase;
+  return withAtomicDatabaseMutation(db, async db => {
   const [assignment] = await db
     .select()
     .from(trainerAssignments)
@@ -480,6 +487,9 @@ export async function generateTrainerFeeFromAssignment(
       )
     );
 
+  if (!approvedTimesheets.length) throw new DomainValidationError('Approved timesheet required before fee generation.', 'TIMESHEET_REQUIRED',409);
+  const priorFees = await db.select().from(trainerFeeCalculations).where(eq(trainerFeeCalculations.assignmentId,assignment.id));
+  if (priorFees.some(f => !['cancelled','rejected','reversed'].includes(f.status))) throw new DomainValidationError('Active fee already exists for this assignment.', 'DUPLICATE_FEE',409);
   const snapshot = assignment.rateCardSnapshot as {
     feeUnit: string;
     baseRate: string;
@@ -524,20 +534,15 @@ export async function generateTrainerFeeFromAssignment(
     isTaxable: snapshot.isTaxable ?? true,
   });
 
-  if (params.checkBudget) {
-    const existing = await db.select().from(trainerFeeCalculations).where(and(
-      eq(trainerFeeCalculations.tenantId, assignment.tenantId),
-      eq(trainerFeeCalculations.cohortId, cohort.id)
-    ));
-    // Conservative reservation: disputed and paid fees remain reserved; only explicit
-    // cancelled/rejected/reversed records are excluded, pending full reversal certification.
-    const reserved = existing.filter(f => !['cancelled','rejected','reversed'].includes(f.status));
-    const committed = reserved.reduce((sum,f)=>sum.plus(D(f.grossFee)),D(0));
-    if (D(cohort.approvedBudgetAmount).lte(0) || committed.plus(D(calc.grossFee)).gt(D(cohort.approvedBudgetAmount))) {
-      throw new DomainValidationError('Budget overrun blocked: aggregate trainer fees exceed approved cohort budget.','BUDGET_OVERRUN',422);
-    }
-    if (reserved.some(f=>f.assignmentId===assignment.id)) {
-      throw new DomainValidationError('An active fee already exists for this assignment.','DUPLICATE_TRAINER_FEE',409);
+  if (params.checkBudget || process.env.NODE_ENV === 'production') {
+    const committed = await db.select().from(trainerFeeCalculations).where(and(eq(trainerFeeCalculations.cohortId,cohort.id),eq(trainerFeeCalculations.tenantId,assignment.tenantId)));
+    const committedAmount = committed.filter(f => !['cancelled','rejected','reversed'].includes(f.status)).reduce((sum,f)=>sum.plus(D(f.grossFee)),D(0));
+    if (D(cohort.approvedBudgetAmount).lte(0) || committedAmount.plus(D(calc.grossFee)).gt(D(cohort.approvedBudgetAmount))) {
+      throw new DomainValidationError(
+        `Budget overrun blocked: trainer gross fee (${calc.grossFee}) exceeds cohort approved budget (${cohort.approvedBudgetAmount}).`,
+        'BUDGET_OVERRUN',
+        422
+      );
     }
   }
 
@@ -598,9 +603,7 @@ export async function transitionTrainerFeeStatus(
     disputeReason?: string;
   }
 ) {
-  return db.transaction(async transaction => {
-    await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
-    const db = transaction as unknown as AppDatabase;
+  return withAtomicDatabaseMutation(db, async db => {
   const [fee] = await db
     .select()
     .from(trainerFeeCalculations)
@@ -667,16 +670,15 @@ export async function recordTrainerPayment(
     actorRole: string;
   }
 ) {
-  return db.transaction(async transaction => {
-    await transaction.execute(sql`SELECT pg_advisory_xact_lock(79132603)`);
-    const db = transaction as unknown as AppDatabase;
+  return withAtomicDatabaseMutation(db, async db => {
+  assertTrainerPaymentAmount(params.amountPaid);
   const existing = await db
     .select()
     .from(trainerPayments)
     .where(eq(trainerPayments.idempotencyKey, params.idempotencyKey));
   if (existing[0]) {
-    if (existing[0].feeCalculationId !== params.feeCalculationId || !D(existing[0].amountPaid).eq(D(params.amountPaid))) throw new DomainValidationError('Idempotency key conflict.', 'IDEMPOTENCY_CONFLICT', 409);
-    return existing[0]; // Idempotent return
+    assertTrainerPaymentReplay(existing[0],params);
+    return existing[0];
   }
 
   const [fee] = await db
@@ -686,14 +688,15 @@ export async function recordTrainerPayment(
   if (!fee) {
     throw new DomainValidationError('Fee calculation not found.', 'FEE_NOT_FOUND');
   }
-  if (!['approved', 'payable_posted', 'payment_scheduled', 'paid'].includes(fee.status)) {
+  if (!['approved', 'payable_posted', 'payment_scheduled'].includes(fee.status)) {
     throw new DomainValidationError(
       `Cannot pay trainer fee in status ${fee.status}.`,
       'FEE_NOT_APPROVED'
     );
   }
 
-  if (!Number.isFinite(params.amountPaid) || D(params.amountPaid).lte(0) || !D(roundMoney(params.amountPaid)).eq(D(params.amountPaid))) throw new DomainValidationError('Invalid payment amount.', 'INVALID_PAYMENT_AMOUNT');
+  const [payee] = await db.select().from(trainers).where(eq(trainers.id,fee.trainerId));
+  assertNoSelfApproval(params.actorUserId,payee?.userId,'trainer payment');
   const priorPayments = await db
     .select()
     .from(trainerPayments)

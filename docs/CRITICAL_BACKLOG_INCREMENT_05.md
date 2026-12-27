@@ -1,0 +1,5 @@
+# Critical backlog increment 05
+B01: preserve CI evidence in a diagnostic artifact on failure, with pipefail retained. No tests disabled. Runner-start failures still require GitHub Actions diagnosis.
+B09: shared catalog restricted to national academic roles; authored draft and independent publication, curriculum version scope, legacy published material preserved, draft hidden from learner, published items immutable through these APIs. Full immutable cohort snapshots, attachments, video hosting, draft editing and retirement remain open.
+B10: cohort-bound timed written assessment, independent publication, paid-enrollment eligibility, persisted single submission, assignment-scoped manual grading after closing and audit. Legacy assessments not made deliverable automatically. MCQ, proctoring, accommodations, attempts policy, capstone artifact upload, competency award and final grade calculation remain open.
+B11: 22 policy cases added, not executed evidence. B02/B03/B04/B05/B06/B07/B08/B12 remain subject to prior outstanding release gates. No production migration, deployment or external posting.
